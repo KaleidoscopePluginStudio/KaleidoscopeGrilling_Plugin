@@ -1,0 +1,17 @@
+{
+  "parent": "kaleidoscope_grilling:item/ported/plate_dynamic/plate",
+  "elements": [
+    {
+      "from": [1, -2.875, 0.25],
+      "to": [15, -0.875, 14.25],
+      "faces": {
+        "north": {"uv": [1, 2, 15, 0], "texture": "#1"},
+        "east": {"uv": [1, 2, 15, 0], "texture": "#1"},
+        "south": {"uv": [1, 2, 15, 0], "texture": "#1"},
+        "west": {"uv": [1, 2, 15, 0], "texture": "#1"},
+        "up": {"uv": [1, 1, 15, 15], "texture": "#1"},
+        "down": {"uv": [1, 1, 15, 15], "texture": "#1"}
+      }
+    }
+  ]
+}

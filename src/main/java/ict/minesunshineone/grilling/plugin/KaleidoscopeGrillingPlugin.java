@@ -74,6 +74,7 @@ import ict.minesunshineone.grilling.recipe.SkewerBookRecipe;
 import ict.minesunshineone.grilling.recipe.SkewerRecipes;
 import ict.minesunshineone.grilling.recipe.SkewerVisualMigration;
 import ict.minesunshineone.grilling.recipe.SkewerVisuals;
+import ict.minesunshineone.grilling.recipe.TransformRecipeBrowser;
 import ict.minesunshineone.grilling.recipe.VatFluids;
 import ict.minesunshineone.grilling.worldgen.FortressWartReplacement;
 import ict.minesunshineone.grilling.worldgen.PepperWorldgen;
@@ -716,6 +717,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         manage(new ColdHouttuyniaRecipe(this));
         SkewerBookRecipe.register(this);
         manage(SkewerBookRecipe::restoreRemainders);
+        getServer().getPluginManager().registerEvents(manage(new TransformRecipeBrowser(CraftEngine.instance().recipeManager())), this);
         ItemBehaviors.register(Key.of("kaleidoscope_grilling:skewer_book"), (pack, path, id, section) ->
                 new SkewerBookUse(this, FurnitureItemBehavior.FACTORY.create(pack, path, id, section)));
         FurnitureBehaviors.register(Key.of("kaleidoscope_grilling:skewer_book"),

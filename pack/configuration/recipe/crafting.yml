@@ -1,4 +1,16 @@
 recipes:
+  kaleidoscope_grilling:empty_seasoning_bottle:
+    type: shaped
+    pattern:
+      - ' B '
+      - GGG
+      - GGG
+    ingredients:
+      B: '#minecraft:wooden_buttons'
+      G: minecraft:glass
+    result:
+      id: kaleidoscope_grilling:empty_seasoning_bottle
+      count: 1
   kaleidoscope_grilling:clear_seasoning_empty:
     type: shapeless_transform
     merge_components: false
@@ -68,18 +80,6 @@ recipes:
       U: minecraft:bucket
     result:
       id: kaleidoscope_grilling:big_vat
-      count: 1
-  kaleidoscope_grilling:empty_seasoning_bottle:
-    type: shaped
-    pattern:
-      - ' B '
-      - GGG
-      - GGG
-    ingredients:
-      B: '#minecraft:wooden_buttons'
-      G: minecraft:glass
-    result:
-      id: kaleidoscope_grilling:empty_seasoning_bottle
       count: 1
   kaleidoscope_grilling:grill:
     type: shaped
@@ -196,7 +196,9 @@ recipes:
     result:
       id: kaleidoscope_grilling:roasted_chicken_wing
       count: 1
-    time: 200
+    time:
+      $$>=26.3: 200
+      $$<26.3: 100
     experience: 0.35
   kaleidoscope_grilling:roasted_sweet_potato:
     type: smelting
@@ -226,7 +228,9 @@ recipes:
     result:
       id: kaleidoscope_grilling:roasted_sweet_potato
       count: 1
-    time: 200
+    time:
+      $$>=26.3: 200
+      $$<26.3: 100
     experience: 0.35
   kaleidoscope_grilling:secret_chili_oil:
     type: shapeless

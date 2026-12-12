@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.item.PlacementTooltips;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SeasoningRules;
 import ict.minesunshineone.grilling.recipe.SkewerVisualRules;
@@ -10,6 +11,7 @@ import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.util.VersionHelper;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -115,36 +117,60 @@ public final class SeasoningData {
         if (finished(item)) { wrapped.setJavaComponent("minecraft:max_damage", SeasoningRules.MAX_USES); wrapped.setJavaComponent("minecraft:damage", used(item)); }
         ItemStack display=(ItemStack)wrapped.platformItem();item.setItemMeta(display.getItemMeta());
         GrillingItemComponents.setCustomModelData(item,floats,previous==null?List.of():previous.flags(),previous==null?List.of():previous.strings(),modelColors);
-        List<Component> lore = new ArrayList<>();
-        if (finished(item)) lore.add(Component.text("剩余调味次数：" + (16 - used(item)) + "/16", NamedTextColor.GRAY));
-        else {
-            lore.add(Component.text("调料：" + ingredients.size() + "/8", NamedTextColor.GRAY));
-            var missing = plugin.seasonings().bases().stream().filter(id -> !ingredients.contains(id)).toList();
-            lore.add(Component.text(missing.isEmpty() && !ingredients.isEmpty() ? "拿起后持续右键4秒摇匀" : "需要青椒粉、花椒和洋葱粉三种基料", missing.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.RED));
+        List<Component> generated = new ArrayList<>();
+        boolean isPending = Items.id(item).equals("kaleidoscope_grilling:pending_seasoning");
+        if (finished(item)) {
+            generated.add(Component.text("剩余调味次数：" + (16 - used(item)) + "/16", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        } else {
+            generated.add(Component.text("调料：" + ingredients.size() + "/8", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            if (ingredients.isEmpty()) {
+                generated.add(Component.translatable("tooltip.kaleidoscope_grilling.seasoning.place_and_shake").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
+            } else {
+                List<String> missing = plugin.seasonings().bases().stream().filter(id -> !ingredients.contains(id)).toList();
+                generated.add(Component.text(missing.isEmpty() ? "拿起后持续右键4秒摇匀" : "需要青椒粉、花椒和洋葱粉三种基料",
+                        missing.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+            }
         }
         for (String id : ingredients) {
             ItemStack ingredient = Items.create(id, 1);
-            lore.add(Component.text("- ", NamedTextColor.DARK_GRAY).append(ingredient == null ? Component.text(id) : GrillingItemComponents.effectiveName(ingredient)));
+            generated.add(Component.text("- ", NamedTextColor.DARK_GRAY)
+                    .append(ingredient == null ? Component.text(id) : GrillingItemComponents.effectiveName(ingredient))
+                    .decoration(TextDecoration.ITALIC, false));
         }
-        List<Component> generated=lore.stream().map(line->line.decoration(TextDecoration.ITALIC,false)).toList();var combined=new ArrayList<>(generated);combined.addAll(custom);
-        item.editMeta(meta->meta.lore(combined));
-        String marker=String.join("\n",item.getItemMeta().lore().subList(0,generated.size()).stream().map(GsonComponentSerializer.gson()::serialize).toList());
-        GrillingItemComponents.editPdc(item,tags->tags.set(LORE,PersistentDataType.STRING,marker));
+        String placeKey = isPending ? PlacementTooltips.KEY_PLACEABLE_SNEAK : PlacementTooltips.KEY_PLACEABLE;
+        generated.add(Component.translatable(placeKey).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+        List<Component> combined = new ArrayList<>(generated);
+        combined.addAll(custom);
+        item.editMeta(meta -> meta.lore(combined));
+        String marker = String.join("\n", item.getItemMeta().lore().subList(0, generated.size()).stream().map(GsonComponentSerializer.gson()::serialize).toList());
+        GrillingItemComponents.editPdc(item, tags -> tags.set(LORE, PersistentDataType.STRING, marker));
     }
+
+    private static boolean isDefaultSeasoningHint(Component line) {
+        if (!(line instanceof TranslatableComponent translated)) {
+            return false;
+        }
+        String key = translated.key();
+        return key.equals("tooltip.kaleidoscope_grilling.seasoning.place_and_shake")
+                || key.equals(PlacementTooltips.KEY_PLACEABLE)
+                || key.equals(PlacementTooltips.KEY_PLACEABLE_SNEAK);
+    }
+
     private static List<Component> customLore(ItemStack item){
         var lore=item.getItemMeta().lore();if(lore==null)return List.of();var remaining=new ArrayList<>(lore);String marker=item.getPersistentDataContainer().get(LORE,PersistentDataType.STRING);
         if(marker!=null){
-            if(marker.length()>262144)return remaining;var owned=marker.split("\n",-1);if(owned.length>10)return remaining;
+            if(marker.length()>262144)return remaining;var owned=marker.split("\n",-1);if(owned.length>16)return remaining;
             var encoded=new ArrayList<>(remaining.stream().map(GsonComponentSerializer.gson()::serialize).toList());for(String line:owned){int index=encoded.indexOf(line);if(index>=0){encoded.remove(index);remaining.remove(index);}}return remaining;
         }
-        if(lore.isEmpty()||!(lore.getFirst() instanceof TextComponent first)||!NamedTextColor.GRAY.equals(first.color())||first.decoration(TextDecoration.ITALIC)!=TextDecoration.State.FALSE)return remaining;
+        remaining.removeIf(SeasoningData::isDefaultSeasoningHint);
+        if(remaining.isEmpty()||!(remaining.getFirst() instanceof TextComponent first)||!NamedTextColor.GRAY.equals(first.color())||first.decoration(TextDecoration.ITALIC)!=TextDecoration.State.FALSE)return remaining;
         int header,count;String text=first.content();
-        if(text.matches("调料：[0-8]/8")){header=2;count=Character.digit(text.charAt(3),10);if(lore.size()<2||!(lore.get(1) instanceof TextComponent second)||!Set.of("拿起后持续右键4秒摇匀","需要青椒粉、花椒和洋葱粉三种基料").contains(second.content()))return remaining;}
+        if(text.matches("调料：[0-8]/8")){header=2;count=Character.digit(text.charAt(3),10);if(remaining.size()<2||!(remaining.get(1) instanceof TextComponent second)||!Set.of("拿起后持续右键4秒摇匀","需要青椒粉、花椒和洋葱粉三种基料").contains(second.content()))return remaining;}
         else if(text.matches("剩余调味次数：(1[0-6]|[0-9])/16")){header=1;count=ingredients(item).size();}
         else return remaining;
-        if(lore.size()<header+count)return remaining;
-        for(int index=header;index<header+count;index++)if(!(lore.get(index) instanceof TextComponent line)||!line.content().equals("- ")||!NamedTextColor.DARK_GRAY.equals(line.color())||line.decoration(TextDecoration.ITALIC)!=TextDecoration.State.FALSE)return remaining;
-        return List.copyOf(lore.subList(header+count,lore.size()));
+        if(remaining.size()<header+count)return remaining;
+        for(int index=header;index<header+count;index++)if(!(remaining.get(index) instanceof TextComponent line)||!line.content().equals("- ")||!NamedTextColor.DARK_GRAY.equals(line.color())||line.decoration(TextDecoration.ITALIC)!=TextDecoration.State.FALSE)return remaining;
+        return List.copyOf(remaining.subList(header+count,remaining.size()));
     }
 
     public static void apply(LivingEntity player, ItemStack food, KaleidoscopeGrillingPlugin plugin) {

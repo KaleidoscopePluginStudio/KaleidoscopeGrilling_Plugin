@@ -7,6 +7,11 @@ items:
       item_name: <!i><white>油菜籽
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.canola_seeds>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
+      $$>=26.3:
+        components:
+          minecraft:compostable:
+            layers: minecraft:compostable/low
     model: kaleidoscope_grilling:item/canola_seeds
     behavior:
       type: block_item
@@ -27,8 +32,12 @@ items:
         minecraft:consumable:
           consume_seconds: 1.6
           animation: eat
+        $$>=26.3:
+          minecraft:compostable:
+            layers: minecraft:compostable/medium
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.houttuynia>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     model: kaleidoscope_grilling:item/houttuynia
     behavior:
       type: block_item
@@ -47,6 +56,11 @@ items:
       item_name: <!i><white>洋葱
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.onion>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
+      $$>=26.3:
+        components:
+          minecraft:compostable:
+            layers: minecraft:compostable/medium
     model: kaleidoscope_grilling:item/onion
     behavior:
       type: block_item
@@ -65,8 +79,12 @@ items:
         minecraft:consumable:
           consume_seconds: 1.6
           animation: eat
+        $$>=26.3:
+          minecraft:compostable:
+            layers: minecraft:compostable/medium
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.sweet_potato>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     model: kaleidoscope_grilling:item/sweet_potato
     behavior:
       type: block_item

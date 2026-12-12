@@ -90,11 +90,12 @@ public final class SkewerBookData {
             meta.getPersistentDataContainer().set(RESULT, PersistentDataType.STRING, Items.id(recorded));
             meta.itemName(Component.translatable("item.kaleidoscope_grilling.skewer_recipe_book.recorded", recipeName(recorded)));
             List<Component> lore = new ArrayList<>();
-            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.usage").color(NamedTextColor.GRAY));
-            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.wall_usage").color(NamedTextColor.DARK_GRAY));
+            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.usage").color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.wall_usage").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
             List<ItemStack> ingredients = SkewerData.secret(recorded) ? SkewerData.raw(recorded) : plugin.skewers().display(Items.id(recorded));
-            for (ItemStack ingredient : ingredients) lore.add(Component.text("- ", NamedTextColor.GRAY).append(GrillingItemComponents.effectiveName(ingredient)));
-            meta.lore(lore.stream().map(line -> line.decoration(TextDecoration.ITALIC, false)).toList());
+            for (ItemStack ingredient : ingredients) lore.add(Component.text("- ", NamedTextColor.GRAY).append(GrillingItemComponents.effectiveName(ingredient)).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.place_wall").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+            meta.lore(lore);
         });
         if (book.serializeAsBytes().length > 2_097_152) throw new IllegalArgumentException("Skewer book data is too large");
     }
