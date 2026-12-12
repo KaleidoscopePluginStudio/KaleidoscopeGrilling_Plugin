@@ -9,6 +9,7 @@ items:
       lore:
         - <!i><dark_gray><lang:tooltip.kaleidoscope_grilling.recipe_book_empty>
         - <!i><gray><lang:tooltip.kaleidoscope_grilling.recipe_book.recording>
+        - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.recipe_book.place_wall_empty>
     model: kaleidoscope_grilling:item/skewer_recipe_book
     behavior:
       type: kaleidoscope_grilling:skewer_book

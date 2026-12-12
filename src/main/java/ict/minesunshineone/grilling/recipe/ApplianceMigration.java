@@ -13,7 +13,7 @@ import org.yaml.snakeyaml.nodes.*;
 
 /** Replace recognized prototype definitions before CE loads them; saved workstation data keeps its key. */
 public final class ApplianceMigration {
-    private static final String NS="kaleidoscope_grilling:",FILE="configuration/appliance/workstations.yml",CRAFTING="configuration/recipe/crafting.yml";
+    private static final String NS="kaleidoscope_grilling:",FILE="configuration/appliance/workstations.yml";
     private static final String ITEMS = "configuration/item/items.yml";
     private static final String POWDER = NS + "sweet_potato_powder";
     private static final String CONSUMABLE = "minecraft:consumable";
@@ -24,18 +24,18 @@ public final class ApplianceMigration {
     private ApplianceMigration(){ }
     public static int apply(Path pack,InputStream source)throws IOException {
         if(source==null)throw new IOException("Missing appliance pack template");
-        String appliances=null,chopping=null,skewers=null,tags=null,crafting=null,vat=null,press=null,items=null;
+        String appliances=null,chopping=null,skewers=null,tags=null,vat=null,press=null,items=null;
         try(var zip=new ZipInputStream(source)){java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null){
-            if(!Set.of(FILE,"compat/cookery.yml","configuration/recipe/skewers.yml","migrations/skewer-tags.json",CRAFTING,VAT,PRESS,ITEMS).contains(entry.getName()))continue;
+            if(!Set.of(FILE,"compat/cookery.yml","configuration/recipe/skewers.yml","migrations/skewer-tags.json",VAT,PRESS,ITEMS).contains(entry.getName()))continue;
             byte[] bytes=zip.readNBytes(8_388_609);if(bytes.length>8_388_608)throw new IOException("Oversized appliance template");
             String text=new String(bytes,StandardCharsets.UTF_8);
-            switch(entry.getName()){case FILE->appliances=text;case "compat/cookery.yml"->chopping=text;case "configuration/recipe/skewers.yml"->skewers=text;case "migrations/skewer-tags.json"->tags=text;case CRAFTING->crafting=text;case VAT->vat=text;case PRESS->press=text;case ITEMS->items=text;}
-            if(appliances!=null&&chopping!=null&&skewers!=null&&tags!=null&&crafting!=null&&vat!=null&&press!=null&&items!=null)break;
+            switch(entry.getName()){case FILE->appliances=text;case "compat/cookery.yml"->chopping=text;case "configuration/recipe/skewers.yml"->skewers=text;case "migrations/skewer-tags.json"->tags=text;case VAT->vat=text;case PRESS->press=text;case ITEMS->items=text;}
+            if(appliances!=null&&chopping!=null&&skewers!=null&&tags!=null&&vat!=null&&press!=null&&items!=null)break;
         }}
         if(appliances==null||chopping==null)throw new IOException("Missing grill configuration template");
         int changed=apply(pack,appliances,tags,items)+chopping(pack.toRealPath(),chopping)+skewerBookTag(pack.toRealPath());
         return changed+(skewers!=null&&tags!=null?skewerIngredients(pack.toRealPath(),skewers,tags):0)
-                +(crafting!=null?stockSmokingTiming(pack,crafting):0)+(vat!=null?stockVatCarrier(pack,vat):0)+(press!=null?stockPressCarrier(pack,press):0);
+                +(vat!=null?stockVatCarrier(pack,vat):0)+(press!=null?stockPressCarrier(pack,press):0);
     }
     /** Replace only the previous shipped barrier carrier, never an operator's customized vat. */
     static int stockVatCarrier(Path pack,String replacement)throws IOException {
@@ -74,40 +74,6 @@ public final class ApplianceMigration {
         }
         save(file,original,replacement);
         return 1;
-    }
-    /** In 26.3 the smoker divides the recipe's work by the ordinary fuel multiplier (2). */
-    @SuppressWarnings("unchecked") static int stockSmokingTiming(Path pack,String source)throws IOException {
-        Path root=pack.toRealPath(),logical=root.resolve(CRAFTING);
-        if(!Files.exists(logical))return 0;
-        Path file=logical.toRealPath();if(!file.startsWith(root))throw new IOException("Cooking configuration points outside pack");
-        byte[] original=Files.readAllBytes(file);String text=new String(original,StandardCharsets.UTF_8);
-        var expected=load(source).getConfigurationSection("recipes");var current=load(text).getConfigurationSection("recipes");
-        if(expected==null)throw new IOException("Missing supplied stock smoking definitions");
-        if(current==null)return 0;
-        var options=new LoaderOptions();options.setProcessComments(true);options.setAllowDuplicateKeys(false);options.setCodePointLimit(8_388_608);
-        var dump=new DumperOptions();dump.setProcessComments(true);
-        var yaml=new Yaml(new org.yaml.snakeyaml.constructor.SafeConstructor(options),new org.yaml.snakeyaml.representer.Representer(dump),dump,options);
-        Node tree;
-        try{yaml.load(text);tree=yaml.compose(new StringReader(text));}catch(org.yaml.snakeyaml.error.YAMLException invalid){throw new IOException("Invalid cooking configuration; original retained",invalid);}
-        int changed=0;
-        for(String id:List.of(NS+"roasted_chicken_wing_smoking",NS+"roasted_sweet_potato_smoking")) {
-            var spec=expected.getConfigurationSection(id);
-            if(spec==null||!"smoking".equals(spec.getString("type"))||spec.getInt("time")!=200)throw new IOException("Invalid supplied smoker timing for "+id);
-            var old=(Map<String,Object>)value(spec);old.put("time",100);
-            if(!Objects.equals(old,value(current.getConfigurationSection(id))))continue;
-            if(!(at(tree,"recipes",id) instanceof MappingNode recipe))throw new IOException("Missing stock smoker mapping: "+id);
-            var values=recipe.getValue();
-            for(int i=0;i<values.size();i++){
-                var entry=values.get(i);
-                if(entry.getKeyNode() instanceof ScalarNode key&&key.getValue().equals("time")&&entry.getValueNode() instanceof ScalarNode scalar){
-                    var next=new ScalarNode(Tag.INT,"200",null,null,scalar.getScalarStyle());
-                    next.setBlockComments(scalar.getBlockComments());next.setInLineComments(scalar.getInLineComments());next.setEndComments(scalar.getEndComments());
-                    values.set(i,new NodeTuple(key,next));changed++;break;
-                }
-            }
-        }
-        if(changed>0){var out=new StringWriter();yaml.serialize(tree,out);save(file,original,out.toString());}
-        return changed;
     }
     static int apply(Path pack,String source)throws IOException {
         return apply(pack,source,null,null);

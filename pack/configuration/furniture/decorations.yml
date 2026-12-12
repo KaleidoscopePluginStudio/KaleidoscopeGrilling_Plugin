@@ -3,6 +3,8 @@ items:
     material: minecraft:paper
     data:
       item_name: <!i><white>高级厨具架
+      lore:
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     model: kaleidoscope_grilling:item/advanced_rack
     behavior:
       type: kaleidoscope_grilling:advanced_rack

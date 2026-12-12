@@ -5,6 +5,7 @@ import ict.minesunshineone.grilling.recipe.SkewerPlateRules;
 import ict.minesunshineone.grilling.recipe.SkewerVisualRules;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.*;
@@ -57,23 +58,32 @@ public final class SkewerPlateData {
                 SkewerVisualRules.prefix(previous==null?List.of():previous.colors(),data.colors()));
         plugin.skewerVisuals().markPlate(result,data);
         List<Component> lore = new ArrayList<>();
-        lore.add(Component.translatable("tooltip.kaleidoscope_grilling.skewer_plate.count", Component.text(values.size()), Component.text(SkewerPlateRules.CAPACITY)).color(NamedTextColor.GRAY));
-        lore.add(Component.translatable("tooltip.kaleidoscope_grilling.skewer_plate.use").color(NamedTextColor.YELLOW));
-        lore.add(Component.translatable("tooltip.kaleidoscope_grilling.skewer_plate.place").color(NamedTextColor.DARK_GRAY));
-        for (ItemStack skewer : values) lore.add(Component.text("- ", NamedTextColor.DARK_GRAY).append(GrillingItemComponents.effectiveName(skewer)));
+        lore.add(Component.translatable("tooltip.kaleidoscope_grilling.skewer_plate.count", Component.text(values.size()), Component.text(SkewerPlateRules.CAPACITY)).color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.translatable("tooltip.kaleidoscope_grilling.skewer_plate.use").color(NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE_SNEAK).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+        for (ItemStack skewer : values) lore.add(Component.text("- ", NamedTextColor.DARK_GRAY).append(GrillingItemComponents.effectiveName(skewer)).decoration(TextDecoration.ITALIC, false));
         lore.addAll(custom);
-        result.editMeta(meta -> meta.lore(lore.stream().map(line -> line.decoration(TextDecoration.ITALIC, false)).toList()));
+        result.editMeta(meta -> meta.lore(lore));
         if (result.serializeAsBytes().length > 2_097_152) throw new IllegalArgumentException("Skewer plate data is too large");
         return result;
     }
     private static List<Component> customLore(ItemStack stack) {
         var lore = stack.getItemMeta().lore(); if (lore == null) return List.of();
-        String[] keys = {"count", "use", "place"}; boolean generated = lore.size() >= 3;
-        for (int index = 0; generated && index < 3; index++) generated = lore.get(index) instanceof net.kyori.adventure.text.TranslatableComponent line
-                && line.key().equals("tooltip.kaleidoscope_grilling.skewer_plate." + keys[index]);
-        if (!generated) return List.copyOf(lore);
+        boolean generated = lore.size() >= 3
+                && isTranslation(lore.get(0), "tooltip.kaleidoscope_grilling.skewer_plate.count")
+                && isTranslation(lore.get(1), "tooltip.kaleidoscope_grilling.skewer_plate.use")
+                && (isTranslation(lore.get(2), PlacementTooltips.KEY_PLACEABLE_SNEAK)
+                        || isTranslation(lore.get(2), "tooltip.kaleidoscope_grilling.skewer_plate.place"));
+        if (!generated) {
+            List<Component> filtered = new ArrayList<>(lore);
+            filtered.removeIf(line -> isTranslation(line, PlacementTooltips.KEY_PLACEABLE_SNEAK));
+            return List.copyOf(filtered);
+        }
         var container = GrillingItemComponents.getContainer(stack); int size = container == null ? 0 : (int) container.stream().filter(item -> !item.isEmpty()).count();
         return List.copyOf(lore.subList(Math.min(lore.size(), 3 + size), lore.size()));
+    }
+    private static boolean isTranslation(Component component, String key) {
+        return component instanceof net.kyori.adventure.text.TranslatableComponent line && line.key().equals(key);
     }
     public static ItemStack template(ItemStack packed) {
         ItemStack result = packed.asOne(); List<Component> lore = customLore(result);

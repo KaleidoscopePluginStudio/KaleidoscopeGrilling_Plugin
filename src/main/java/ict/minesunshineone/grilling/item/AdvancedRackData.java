@@ -40,10 +40,10 @@ public final class AdvancedRackData {
             if(previous!=null){if(start<0)lore.addAll(previous);else{lore.addAll(previous.subList(0,start));lore.addAll(previous.subList(start+oldLines,previous.size()));}}
             int customLines=lore.size();
             boolean any=false;for(int i=0;i<9;i++)if(!contents.items.get(i).isEmpty()||!contents.filters.get(i).isEmpty())any=true;
-            if(any){lore.add(Component.translatable("tooltip.kaleidoscope_grilling.advanced_rack.saved_contents").color(NamedTextColor.GRAY));
-                for(int i=0;i<9;i++){var item=contents.items.get(i);var shown=item.isEmpty()?contents.filters.get(i):item;if(!shown.isEmpty())lore.add(Component.text("- ",NamedTextColor.DARK_GRAY).append(GrillingItemComponents.effectiveName(shown)).append(Component.text(" x "+item.getAmount())));}}
+            if(any){lore.add(Component.translatable("tooltip.kaleidoscope_grilling.advanced_rack.saved_contents").color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC,false));
+                for(int i=0;i<9;i++){var item=contents.items.get(i);var shown=item.isEmpty()?contents.filters.get(i):item;if(!shown.isEmpty())lore.add(Component.text("- ",NamedTextColor.DARK_GRAY).append(GrillingItemComponents.effectiveName(shown)).append(Component.text(" x "+item.getAmount())).decoration(TextDecoration.ITALIC,false));}}
             meta.getPersistentDataContainer().set(LORE_LINES,PersistentDataType.INTEGER,lore.size()-customLines);
-            meta.lore(lore.stream().map(line->line.decoration(TextDecoration.ITALIC,false)).toList());});
+            meta.lore(lore);});
         if(result.serializeAsBytes().length>2_097_152)throw new IllegalArgumentException("Packed rack data is too large");return result;
     }
 }

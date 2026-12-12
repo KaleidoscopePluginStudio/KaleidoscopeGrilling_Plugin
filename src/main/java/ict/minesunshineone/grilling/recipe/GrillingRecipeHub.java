@@ -3,30 +3,16 @@ package ict.minesunshineone.grilling.recipe;
 import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import net.kaleidoscope.lib.recipe.RecipeBook;
 import net.kaleidoscope.lib.recipe.RecipeEntry;
 import net.kaleidoscope.lib.recipe.RecipeHub;
 import net.kaleidoscope.lib.recipe.StationRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomCampfireRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomCookingRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomShapedRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomShapelessRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomSmeltingRecipe;
-import net.momirealms.craftengine.core.item.recipe.CustomSmokingRecipe;
-import net.momirealms.craftengine.core.item.recipe.Ingredient;
-import net.momirealms.craftengine.core.item.recipe.Recipe;
-import net.momirealms.craftengine.core.item.recipe.RecipeType;
-import net.momirealms.craftengine.core.item.recipe.result.CustomRecipeResult;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Key;
-import net.momirealms.craftengine.core.util.UniqueKey;
 
 /**
  * Live RecipeHub station definitions for Kaleidoscope Grilling.
@@ -34,21 +20,7 @@ import net.momirealms.craftengine.core.util.UniqueKey;
  * Excludes kitchen compat recipes (pot/stockpot/chopping/millstone) already listed in /kcrecipe.
  */
 public final class GrillingRecipeHub {
-    private static final String NAMESPACE = "kaleidoscope_grilling";
     private static final List<String> FILLED_POTS = List.of(OilPotData.FILLED, OilPotData.FALLBACK);
-    // The kitchen owns both workbench recipes. Show its live definitions, never a second local recipe.
-    private static final Set<String> KITCHEN_POT_RECIPES = Set.of(
-            "kaleidoscopecookery:craft_oil_pot_empty",
-            "kaleidoscopecookery:craftless_oil_pot_from_empty_oil_pot_oil"
-    );
-    private static final Set<String> SPECIAL_CRAFTING_IDS = Set.of(
-            "kaleidoscope_grilling:record_skewer_recipe",
-            "kaleidoscope_grilling:clear_skewer_recipe_book",
-            "kaleidoscope_grilling:clear_seasoning_empty",
-            "kaleidoscope_grilling:clear_seasoning_pending",
-            "kaleidoscope_grilling:clear_seasoning_special",
-            "kaleidoscope_grilling:cold_houttuynia"
-    );
 
     private GrillingRecipeHub() { }
 
@@ -88,13 +60,6 @@ public final class GrillingRecipeHub {
                         "kaleidoscope_grilling:big_vat",
                         List.of("红薯粉皮手搓、凉拌折耳根、烤串书记录/清空", "大油缸流体存取与油壶热效换装"),
                         () -> specialAndVatRecipes(plugin)
-                ),
-                RecipeHub.Station.of(
-                        "crafting",
-                        "工作台与炉具",
-                        "minecraft:crafting_table",
-                        List.of("烟火烧烤设备、油品与食材的工作台/熔炉/烟熏/营火配方"),
-                        () -> craftingAndFurnaceRecipes()
                 )
         );
     }
@@ -392,104 +357,6 @@ public final class GrillingRecipeHub {
                 .build());
 
         return entries;
-    }
-
-    private static List<RecipeEntry> craftingAndFurnaceRecipes() {
-        List<RecipeEntry> entries = new ArrayList<>();
-        var manager = CraftEngine.instance().recipeManager();
-        collectCraftEngineRecipes(manager.recipesByType(RecipeType.CRAFTING), "工作台", entries);
-        collectCraftEngineRecipes(manager.recipesByType(RecipeType.SMELTING), "熔炉烧炼", entries);
-        collectCraftEngineRecipes(manager.recipesByType(RecipeType.SMOKING), "烟熏炉", entries);
-        collectCraftEngineRecipes(manager.recipesByType(RecipeType.CAMPFIRE_COOKING), "营火烤制", entries);
-        return entries;
-    }
-
-    private static void collectCraftEngineRecipes(List<Recipe> recipes, String stationLabel, List<RecipeEntry> out) {
-        if (recipes == null || recipes.isEmpty()) {
-            return;
-        }
-        for (Recipe recipe : recipes) {
-            Key id = recipe.id();
-            if (id == null || SPECIAL_CRAFTING_IDS.contains(id.asString())
-                    || (!NAMESPACE.equals(id.namespace()) && !KITCHEN_POT_RECIPES.contains(id.asString()))) {
-                continue;
-            }
-            if (recipe instanceof CustomShapedRecipe shaped) {
-                CustomRecipeResult result = shaped.result();
-                if (result == null || result.item() == null) {
-                    continue;
-                }
-                RecipeEntry.Builder builder = RecipeEntry.builder("craft/" + id.asString(),
-                                result.item().id().asString(), Math.clamp(result.count(), 1, 64))
-                        .note("方式：工作台有序合成")
-                        .searchTerm(stationLabel);
-                addGroupedIngredients(builder, extractShapedIngredients(shaped));
-                out.add(builder.build());
-            } else if (recipe instanceof CustomShapelessRecipe shapeless) {
-                CustomRecipeResult result = shapeless.result();
-                if (result == null || result.item() == null) {
-                    continue;
-                }
-                RecipeEntry.Builder builder = RecipeEntry.builder("craft/" + id.asString(),
-                                result.item().id().asString(), Math.clamp(result.count(), 1, 64))
-                        .note("方式：工作台无序合成")
-                        .searchTerm(stationLabel);
-                addGroupedIngredients(builder, shapeless.ingredientsInUse());
-                out.add(builder.build());
-            } else if (recipe instanceof CustomCookingRecipe cooking) {
-                CustomRecipeResult result = cooking.result();
-                if (result == null || result.item() == null) {
-                    continue;
-                }
-                String label = cooking instanceof CustomSmeltingRecipe ? "熔炉烧炼"
-                        : (cooking instanceof CustomSmokingRecipe ? "烟熏炉"
-                        : (cooking instanceof CustomCampfireRecipe ? "营火烤制" : stationLabel));
-                RecipeEntry.Builder builder = RecipeEntry.builder("cook/" + id.asString(),
-                                result.item().id().asString(), Math.clamp(result.count(), 1, 64))
-                        .note("方式：" + label)
-                        .note("加工时长：" + formatTicks(cooking.cookingTime()))
-                        .searchTerm(label);
-                addGroupedIngredients(builder, List.of(cooking.ingredient()));
-                out.add(builder.build());
-            }
-        }
-    }
-
-    private static List<Ingredient> extractShapedIngredients(CustomShapedRecipe shaped) {
-        List<Ingredient> list = new ArrayList<>();
-        Optional<Ingredient>[] patternSlots = shaped.parsedPattern().ingredients();
-        for (Optional<Ingredient> slot : patternSlots) {
-            slot.ifPresent(list::add);
-        }
-        return list;
-    }
-
-    private static void addGroupedIngredients(RecipeEntry.Builder builder, List<Ingredient> ingredients) {
-        Map<List<String>, Integer> grouped = new LinkedHashMap<>();
-        for (Ingredient ingredient : ingredients) {
-            if (ingredient == null || ingredient.isEmpty()) {
-                continue;
-            }
-            List<String> choices = ingredient.items().stream()
-                    .map(UniqueKey::key)
-                    .map(Key::asString)
-                    .distinct()
-                    .sorted()
-                    .toList();
-            if (choices.isEmpty()) {
-                continue;
-            }
-            int count = Math.max(1, ingredient.count());
-            grouped.merge(choices, count, Integer::sum);
-        }
-        int added = 0;
-        for (Map.Entry<List<String>, Integer> entry : grouped.entrySet()) {
-            if (added >= RecipeEntry.MAX_INPUTS) {
-                break;
-            }
-            builder.input(entry.getKey(), Math.clamp(entry.getValue(), 1, 64));
-            added++;
-        }
     }
 
     private static List<String> resolvePressTools(KaleidoscopeGrillingPlugin plugin) {

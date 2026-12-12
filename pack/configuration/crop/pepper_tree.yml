@@ -3,9 +3,17 @@ items:
     material: minecraft:paper
     data:
       item_name: <!i><white>花椒原木
+      lore:
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
+      $$>=26.3:
+        components:
+          minecraft:cooking_fuel:
+            burn_time: 300
+            speed_multiplier: 1.0
     model: kaleidoscope_grilling:item/pepper_log
     settings:
-      fuel_time: 300
+      $$<26.3:
+        fuel_time: 300
       tags:
         - minecraft:logs
         - minecraft:logs_that_burn
@@ -16,6 +24,12 @@ items:
     material: minecraft:paper
     data:
       item_name: <!i><white>花椒树叶
+      lore:
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
+      $$>=26.3:
+        components:
+          minecraft:compostable:
+            layers: minecraft:compostable/low
     model: kaleidoscope_grilling:item/pepper_leaves
     settings:
       compost_probability: 0.3
@@ -26,9 +40,19 @@ items:
     material: minecraft:paper
     data:
       item_name: <!i><white>花椒树苗
+      lore:
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
+      $$>=26.3:
+        components:
+          minecraft:cooking_fuel:
+            burn_time: 100
+            speed_multiplier: 1.0
+          minecraft:compostable:
+            layers: minecraft:compostable/low
     model: kaleidoscope_grilling:item/pepper_sapling
     settings:
-      fuel_time: 100
+      $$<26.3:
+        fuel_time: 100
       compost_probability: 0.3
     behavior:
       type: block_item

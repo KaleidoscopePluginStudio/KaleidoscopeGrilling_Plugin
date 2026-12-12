@@ -4,6 +4,7 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import ict.minesunshineone.grilling.recipe.SkewerNutrition;
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -39,8 +40,14 @@ public final class SkewerData {
         ItemStack described = recorded.asOne(); updateFood(described);
         List<Component> previousLore = recorded.getItemMeta().lore(), generated = described.getItemMeta().lore();
         List<Component> customLore = previousLore == null ? List.of() : previousLore;
-        if (generated != null && customLore.size() >= generated.size() && customLore.subList(0, generated.size()).equals(generated))
+        if (generated != null && customLore.size() >= generated.size() && customLore.subList(0, generated.size()).equals(generated)) {
             customLore = List.copyOf(customLore.subList(generated.size(), customLore.size()));
+        } else if (generated != null && generated.size() > 1) {
+            List<Component> legacyGenerated = generated.subList(0, generated.size() - 1);
+            if (customLore.size() >= legacyGenerated.size() && customLore.subList(0, legacyGenerated.size()).equals(legacyGenerated)) {
+                customLore = List.copyOf(customLore.subList(legacyGenerated.size(), customLore.size()));
+            }
+        }
         var copy = ItemStackUtils.wrap(recorded.asOne()).customId(net.momirealms.craftengine.core.util.Key.of("kaleidoscope_grilling:raw_secret_skewer"));
         var rawTemplate = ItemStackUtils.wrap(raw);
         GrillingItemComponents.copyModel(rawTemplate, copy);
@@ -166,6 +173,7 @@ public final class SkewerData {
         lore.add(Component.text("由 " + creator + " 亲手穿成的串", NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC));
         lore.add(Component.text(cooked(stack) ? "熟串" : "生串", cooked(stack) ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
         if (duplicate) lore.add(Component.text("食材重复，营养有所降低", NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE_SNEAK).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
         stack.editMeta(meta -> meta.lore(lore));
     }
     public static void stripMergeIgnored(ItemStack stack) {

@@ -44,16 +44,46 @@ public final class SkewerPlateItemBehavior extends BlockItemBehavior {
         var pos = context.getClickedPos(); var world = (org.bukkit.World) context.getLevel().platformWorld();
         org.bukkit.Location location = new org.bukkit.Location(world, pos.x(), pos.y(), pos.z());
         if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(location) || !org.bukkit.Bukkit.isOwnedByCurrentRegion(location.clone().add(0, 1, 0))) return InteractionResult.FAIL;
-        var state = CraftEngineBlocks.getCustomBlockState(location.getBlock());
+        org.bukkit.block.Block clicked = location.getBlock();
+        net.momirealms.craftengine.core.block.ImmutableBlockState state = CraftEngineBlocks.getCustomBlockState(clicked);
         boolean table = plugin.cookeryTable(state);
         if (table && !plugin.getConfig().getBoolean("skewers.intercept-kitchen-table", true)) return InteractionResult.PASS;
-        if (!table) {
-            var boxes = location.getBlock().getCollisionShape().getBoundingBoxes();
-            if (boxes.size() != 1) return InteractionResult.PASS;
-            var box = boxes.iterator().next();
-            if (box.getMinX() != 0 || box.getMinY() != 0 || box.getMinZ() != 0 || box.getMaxX() != 1 || box.getMaxY() != 1 || box.getMaxZ() != 1) return InteractionResult.PASS;
-        }
+        if (!table && !supportsSkewerPlate(clicked, state)) return InteractionResult.PASS;
         return place(new BlockPlaceContext(context));
+    }
+
+    private static boolean supportsSkewerPlate(org.bukkit.block.Block block, net.momirealms.craftengine.core.block.ImmutableBlockState state) {
+        if (state != null) {
+            if (isTableOrCounterBlock(state)) {
+                return true;
+            }
+            return hasFullTopCollision(block);
+        }
+        if (block.getBlockData().isFaceSturdy(org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockSupport.FULL)) {
+            return true;
+        }
+        return hasFullTopCollision(block);
+    }
+
+    private static boolean hasFullTopCollision(org.bukkit.block.Block block) {
+        for (org.bukkit.util.BoundingBox box : block.getCollisionShape().getBoundingBoxes()) {
+            if (box.getMinX() <= 0.0 && box.getMaxX() >= 1.0
+                    && box.getMinZ() <= 0.0 && box.getMaxZ() >= 1.0
+                    && box.getMaxY() >= 1.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTableOrCounterBlock(net.momirealms.craftengine.core.block.ImmutableBlockState state) {
+        String path = state.owner().value().id().value().toLowerCase(Locale.ROOT);
+        for (String segment : path.split("[_./-]")) {
+            if ("table".equals(segment) || "counter".equals(segment) || "cabinet".equals(segment)) {
+                return true;
+            }
+        }
+        return false;
     }
     @Override public InteractionResult place(BlockPlaceContext context) {
         ItemStack source = (ItemStack) context.getItem().platformItem();

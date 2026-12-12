@@ -35,100 +35,125 @@ blocks:
           default: 0
       appearances:
         facing=north,spice_level=0:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_0
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_0
+            yaw: 180
         facing=east,spice_level=0:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_0
-            y: 90
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_0
+            yaw: 270
         facing=south,spice_level=0:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_0
-            y: 180
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_0
+            yaw: 0
         facing=west,spice_level=0:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_0
-            y: 270
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_0
+            yaw: 90
         facing=north,spice_level=1:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_1
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_1
+            yaw: 180
         facing=east,spice_level=1:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_1
-            y: 90
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_1
+            yaw: 270
         facing=south,spice_level=1:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_1
-            y: 180
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_1
+            yaw: 0
         facing=west,spice_level=1:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_1
-            y: 270
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_1
+            yaw: 90
         facing=north,spice_level=2:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_2
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_2
+            yaw: 180
         facing=east,spice_level=2:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_2
-            y: 90
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_2
+            yaw: 270
         facing=south,spice_level=2:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_2
-            y: 180
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_2
+            yaw: 0
         facing=west,spice_level=2:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_2
-            y: 270
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_2
+            yaw: 90
         facing=north,spice_level=3:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_3
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_3
+            yaw: 180
         facing=east,spice_level=3:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_3
-            y: 90
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_3
+            yaw: 270
         facing=south,spice_level=3:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_3
-            y: 180
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_3
+            yaw: 0
         facing=west,spice_level=3:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_3
-            y: 270
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_3
+            yaw: 90
         facing=north,spice_level=4:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_4
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_4
+            yaw: 180
         facing=east,spice_level=4:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_4
-            y: 90
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_4
+            yaw: 270
         facing=south,spice_level=4:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_4
-            y: 180
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_4
+            yaw: 0
         facing=west,spice_level=4:
-          auto_state: solid
-          model:
-            path: kaleidoscope_grilling:block/advanced_rack_4
-            y: 270
+          state: minecraft:barrier
+          transparent: true
+          entity_renderer:
+            item: show:kaleidoscope_grilling/visual/advanced_rack_4
+            yaw: 90
       variants:
         facing=north,spice_level=0:
           appearance: facing=north,spice_level=0
@@ -186,3 +211,19 @@ kaleidoscope_grilling:rack_items:
       - '#kaleidoscopecookery:kitchen_knife'
       - '#kaleidoscopecookery:kitchen_shovel'
       - minecraft:flint_and_steel
+
+# Open geometry must not cull adjacent faces. Use the original block meshes as display items.
+config_factory#advanced_rack_visuals:
+  instances:
+    - path: advanced_rack_0
+    - path: advanced_rack_1
+    - path: advanced_rack_2
+    - path: advanced_rack_3
+    - path: advanced_rack_4
+  blueprint:
+    items:
+      show:kaleidoscope_grilling/visual/${path}:
+        material: minecraft:paper
+        model: kaleidoscope_grilling:block/${path}
+        data:
+          item_name: <!i><gray>展示模型
