@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.item.PlacementTooltips;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -28,7 +29,11 @@ public final class SeasoningData {
     private static final NamespacedKey USES = new NamespacedKey("kaleidoscope_grilling", "seasoning_uses");
     private static final NamespacedKey VARIANT = new NamespacedKey("kaleidoscope_grilling", "seasoning_variant");
     private static final NamespacedKey LORE = new NamespacedKey("kaleidoscope_grilling", "seasoning_lore");
-    private static final Set<String> BOTTLES = Set.of("kaleidoscope_grilling:empty_seasoning_bottle", "kaleidoscope_grilling:pending_seasoning", "kaleidoscope_grilling:special_seasoning");
+    private static final Set<String> BOTTLES = Set.of(
+            GrillingKeys.EMPTY_SEASONING_BOTTLE,
+            GrillingKeys.PENDING_SEASONING,
+            GrillingKeys.SPECIAL_SEASONING
+    );
     private SeasoningData() { }
 
     public static List<String> ingredients(ItemStack item) {
@@ -49,7 +54,7 @@ public final class SeasoningData {
     }
     public static boolean bottle(ItemStack item) { return BOTTLES.contains(Items.id(item)); }
     public static boolean hasData(ItemStack item) { return item.getPersistentDataContainer().has(INGREDIENTS); }
-    public static boolean finished(ItemStack item) { return Items.id(item).equals("kaleidoscope_grilling:special_seasoning"); }
+    public static boolean finished(ItemStack item) { return Items.id(item).equals(GrillingKeys.SPECIAL_SEASONING); }
     public static int used(ItemStack item) { return Math.clamp(item.getPersistentDataContainer().getOrDefault(USES, PersistentDataType.INTEGER, 0), 0, SeasoningRules.MAX_USES); }
     public static int variant(ItemStack item) { return Math.clamp(item.getPersistentDataContainer().getOrDefault(VARIANT, PersistentDataType.INTEGER, 0), 0, 7); }
     public static ItemStack append(ItemStack bottle, String ingredient, KaleidoscopeGrillingPlugin plugin) {
@@ -58,12 +63,12 @@ public final class SeasoningData {
         if (values.size() >= SeasoningRules.CAPACITY) return null;
         values.add(ingredient);
         ItemStack result=bottle.asOne();ingredients(result,values);
-        if(Items.id(result).equals("kaleidoscope_grilling:empty_seasoning_bottle")&&plugin.seasonings().hasBase(values))return pending(result,plugin);
+        if (Items.id(result).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) && plugin.seasonings().hasBase(values)) return pending(result, plugin);
         refresh(result, plugin); return result;
     }
-    public static ItemStack pending(ItemStack bottle,KaleidoscopeGrillingPlugin plugin){
-        if(!Items.id(bottle).equals("kaleidoscope_grilling:empty_seasoning_bottle")||bottle.getAmount()!=1||!plugin.seasonings().hasBase(ingredients(bottle)))return null;
-        ItemStack result=changeType(bottle,"kaleidoscope_grilling:pending_seasoning");if(result!=null)refresh(result,plugin);return result;
+    public static ItemStack pending(ItemStack bottle, KaleidoscopeGrillingPlugin plugin) {
+        if (!Items.id(bottle).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) || bottle.getAmount() != 1 || !plugin.seasonings().hasBase(ingredients(bottle))) return null;
+        ItemStack result = changeType(bottle, GrillingKeys.PENDING_SEASONING); if (result != null) refresh(result, plugin); return result;
     }
     private static ItemStack changeType(ItemStack original,String id){
         ItemStack defaults=Items.create(id,1);if(defaults==null)return null;List<Component> custom=customLore(original);var next=ItemStackUtils.wrap(original.asOne()).customId(Key.of(id));var base=ItemStackUtils.wrap(defaults);
@@ -80,9 +85,9 @@ public final class SeasoningData {
         ItemStack result=(ItemStack)next.platformItem();result.editMeta(meta->{meta.lore(custom.isEmpty()?null:custom);meta.getPersistentDataContainer().remove(LORE);});return result;
     }
     public static ItemStack finish(ItemStack pending, KaleidoscopeGrillingPlugin plugin) {
-        if (!Items.id(pending).equals("kaleidoscope_grilling:pending_seasoning")||pending.getAmount()!=1) throw new IllegalArgumentException("Only one pending seasoning bottle can be shaken");
+        if (!Items.id(pending).equals(GrillingKeys.PENDING_SEASONING) || pending.getAmount() != 1) throw new IllegalArgumentException("Only one pending seasoning bottle can be shaken");
         List<String> values = ingredients(pending);
-        ItemStack result = changeType(pending,"kaleidoscope_grilling:special_seasoning");
+        ItemStack result = changeType(pending, GrillingKeys.SPECIAL_SEASONING);
         if (result == null) return null;
         ingredients(result, values);
         result.editMeta(meta -> { meta.getPersistentDataContainer().set(USES, PersistentDataType.INTEGER, 0);
@@ -97,10 +102,10 @@ public final class SeasoningData {
         result.editMeta(meta -> meta.getPersistentDataContainer().set(USES, PersistentDataType.INTEGER, used));
         refresh(result, plugin); return result;
     }
-    public static boolean clearable(ItemStack item){if(!bottle(item)||item.getAmount()!=1)return false;var values=ingredients(item);return !Items.id(item).equals("kaleidoscope_grilling:empty_seasoning_bottle")||!values.isEmpty();}
-    public static ItemStack clear(ItemStack original,KaleidoscopeGrillingPlugin plugin){return clearable(original)?emptied(original,plugin):null;}
-    private static ItemStack emptied(ItemStack original,KaleidoscopeGrillingPlugin plugin){
-        ItemStack empty=changeType(original,"kaleidoscope_grilling:empty_seasoning_bottle");if(empty==null)return null;
+    public static boolean clearable(ItemStack item) { if (!bottle(item) || item.getAmount() != 1) return false; var values = ingredients(item); return !Items.id(item).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) || !values.isEmpty(); }
+    public static ItemStack clear(ItemStack original, KaleidoscopeGrillingPlugin plugin) { return clearable(original) ? emptied(original, plugin) : null; }
+    private static ItemStack emptied(ItemStack original, KaleidoscopeGrillingPlugin plugin) {
+        ItemStack empty = changeType(original, GrillingKeys.EMPTY_SEASONING_BOTTLE); if (empty == null) return null;
         empty.editMeta(meta->{var tags=meta.getPersistentDataContainer();tags.remove(INGREDIENTS);tags.remove(USES);tags.remove(VARIANT);});refresh(empty,plugin);return empty;
     }
     public static void refresh(ItemStack item, KaleidoscopeGrillingPlugin plugin) {
@@ -118,7 +123,7 @@ public final class SeasoningData {
         ItemStack display=(ItemStack)wrapped.platformItem();item.setItemMeta(display.getItemMeta());
         GrillingItemComponents.setCustomModelData(item,floats,previous==null?List.of():previous.flags(),previous==null?List.of():previous.strings(),modelColors);
         List<Component> generated = new ArrayList<>();
-        boolean isPending = Items.id(item).equals("kaleidoscope_grilling:pending_seasoning");
+        boolean isPending = Items.id(item).equals(GrillingKeys.PENDING_SEASONING);
         if (finished(item)) {
             generated.add(Component.text("剩余调味次数：" + (16 - used(item)) + "/16", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         } else {

@@ -80,6 +80,24 @@ sourceSets.named('compat') {
     runtimeClasspath = output + compileClasspath
 }
 
+sourceSets.named('test') {
+    compileClasspath += sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.compileClasspath
+}
+
+tasks.named('test') { failOnNoDiscoveredTests = false }
+
+def verifyGrillingContracts = tasks.register('verifyGrillingContracts', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass.set('ict.minesunshineone.grilling.GrillingContracts')
+    workingDir = projectDir
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) })
+}
+
+tasks.named('check') {
+    dependsOn verifyGrillingContracts
+}
+
 tasks.named('compileCompatJava') {
     doFirst {
         if (!serverDir.isPresent() || nativeRuntimeFile == null || !nativeRuntimeFile.isFile()

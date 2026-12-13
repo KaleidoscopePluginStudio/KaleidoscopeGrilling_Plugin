@@ -2,6 +2,10 @@ package ict.minesunshineone.grilling.block.entity.render;
 
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -10,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.kaleidoscope.lib.block.DisplayTickSampling;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.util.EntityUtils;
@@ -23,16 +28,48 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
-/** Block owners publish snapshots; each player emits particles and sound packets on their own region. */
+/** Block owners publish lock-free chunk snapshots; each player emits particles and sound packets on their own region. */
 public final class GrillAmbience implements AutoCloseable {
     // Source Ogg: 1,363,968 samples at 48 kHz; checked against the bundled asset.
     public static final long LOOP_NANOS = 28_416_000_000L;
 
+    private static final class Snapshot {
+        static final Snapshot EMPTY = new Snapshot(
+                new Long2ObjectOpenHashMap<>(0),
+                Integer.MAX_VALUE,
+                Integer.MIN_VALUE,
+                Integer.MAX_VALUE,
+                Integer.MIN_VALUE
+        );
+
+        final Long2ObjectOpenHashMap<SourceEntry[]> chunks;
+        final int minCx;
+        final int maxCx;
+        final int minCz;
+        final int maxCz;
+
+        Snapshot(Long2ObjectOpenHashMap<SourceEntry[]> chunks, int minCx, int maxCx, int minCz, int maxCz) {
+            this.chunks = chunks;
+            this.minCx = minCx;
+            this.maxCx = maxCx;
+            this.minCz = minCz;
+            this.maxCz = maxCz;
+        }
+    }
+
+    private record SourceEntry(BlockPos pos, Source source) { }
+
+    private static final class WorldState {
+        final Long2ObjectOpenHashMap<Map<BlockPos, Source>> mutable = new Long2ObjectOpenHashMap<>();
+        volatile Snapshot snapshot = Snapshot.EMPTY;
+    }
+
     private final KaleidoscopeGrillingPlugin plugin;
     private final GrillSoundPackets sounds = new GrillSoundPackets();
-    private final ConcurrentMap<UUID, ConcurrentMap<Long, ConcurrentMap<BlockPos, Source>>> active = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, WorldState> worlds = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, Session> sessions = new ConcurrentHashMap<>();
-    private final PlayerTickDispatcher dispatcher;
+    private final AtomicInteger activeCount = new AtomicInteger();
+    private final AutoCloseable tickHandle;
     private volatile boolean closed;
 
     private static final class Source {
@@ -110,7 +147,12 @@ public final class GrillAmbience implements AutoCloseable {
 
     public GrillAmbience(KaleidoscopeGrillingPlugin plugin) {
         this.plugin = plugin;
-        this.dispatcher = new PlayerTickDispatcher(plugin, this::tickPlayer, this::onQuit);
+        this.tickHandle = PlayerTickDispatcher.register(
+                plugin,
+                () -> !this.closed && (this.activeCount.get() > 0 || !this.sessions.isEmpty()),
+                this::tickPlayer,
+                this::onQuit
+        );
     }
 
     private static long chunk(int x, int z) {
@@ -121,100 +163,206 @@ public final class GrillAmbience implements AutoCloseable {
         if (this.closed) {
             return;
         }
-        this.active.compute(world, (id, chunks) -> {
-            if (chunks == null) {
-                if (!lit) {
-                    return null;
-                }
-                chunks = new ConcurrentHashMap<>();
-            }
-            chunks.compute(chunk(pos.x() >> 4, pos.z() >> 4), (key, positions) -> {
-                if (positions == null) {
-                    if (!lit) {
-                        return null;
-                    }
-                    positions = new ConcurrentHashMap<>();
-                }
-                if (lit && !this.closed) {
-                    Source previous = positions.get(pos);
-                    if (previous == null || previous.owner != owner) {
-                        positions.put(pos, new Source(owner, pos, occupied));
-                    } else {
-                        previous.occupied = occupied;
-                    }
-                } else {
-                    Source previous = positions.get(pos);
-                    if (previous != null && previous.owner == owner) {
-                        positions.remove(pos, previous);
-                    }
-                }
-                return positions.isEmpty() ? null : positions;
-            });
-            return chunks.isEmpty() ? null : chunks;
-        });
-        if (this.closed) {
-            this.active.clear();
+        WorldState state = lit
+                ? this.worlds.computeIfAbsent(world, ignored -> new WorldState())
+                : this.worlds.get(world);
+        if (state == null) {
+            return;
         }
+        long key = chunk(pos.x() >> 4, pos.z() >> 4);
+        int delta = 0;
+        boolean rebuild = false;
+        synchronized (state) {
+            if (this.closed) {
+                return;
+            }
+            Map<BlockPos, Source> positions = state.mutable.get(key);
+            if (lit) {
+                if (positions == null) {
+                    positions = new HashMap<>(2);
+                    state.mutable.put(key, positions);
+                }
+                Source previous = positions.get(pos);
+                if (previous == null) {
+                    positions.put(pos, new Source(owner, pos, occupied));
+                    delta = 1;
+                    rebuild = true;
+                } else if (previous.owner != owner) {
+                    positions.put(pos, new Source(owner, pos, occupied));
+                    rebuild = true;
+                } else {
+                    previous.occupied = occupied;
+                }
+            } else if (positions != null) {
+                Source previous = positions.get(pos);
+                if (previous != null && previous.owner == owner && positions.remove(pos, previous)) {
+                    delta = -1;
+                    rebuild = true;
+                    if (positions.isEmpty()) {
+                        state.mutable.remove(key);
+                    }
+                }
+            }
+            if (rebuild) {
+                state.snapshot = buildSnapshot(state.mutable);
+            }
+        }
+        if (delta != 0) {
+            this.activeCount.addAndGet(delta);
+        }
+        if (this.closed) {
+            this.worlds.clear();
+        }
+    }
+
+    private static Snapshot buildSnapshot(Long2ObjectOpenHashMap<Map<BlockPos, Source>> mutable) {
+        if (mutable.isEmpty()) {
+            return Snapshot.EMPTY;
+        }
+        Long2ObjectOpenHashMap<SourceEntry[]> chunks = new Long2ObjectOpenHashMap<>(mutable.size());
+        int minCx = Integer.MAX_VALUE;
+        int maxCx = Integer.MIN_VALUE;
+        int minCz = Integer.MAX_VALUE;
+        int maxCz = Integer.MIN_VALUE;
+        ObjectIterator<Long2ObjectMap.Entry<Map<BlockPos, Source>>> iterator = mutable.long2ObjectEntrySet().fastIterator();
+        while (iterator.hasNext()) {
+            Long2ObjectMap.Entry<Map<BlockPos, Source>> entry = iterator.next();
+            long key = entry.getLongKey();
+            Map<BlockPos, Source> map = entry.getValue();
+            SourceEntry[] array = new SourceEntry[map.size()];
+            int idx = 0;
+            for (Map.Entry<BlockPos, Source> item : map.entrySet()) {
+                array[idx++] = new SourceEntry(item.getKey(), item.getValue());
+            }
+            chunks.put(key, array);
+            int cx = (int) key;
+            int cz = (int) (key >>> 32);
+            if (cx < minCx) {
+                minCx = cx;
+            }
+            if (cx > maxCx) {
+                maxCx = cx;
+            }
+            if (cz < minCz) {
+                minCz = cz;
+            }
+            if (cz > maxCz) {
+                maxCz = cz;
+            }
+        }
+        return new Snapshot(chunks, minCx, maxCx, minCz, maxCz);
+    }
+
+    private void stopSession(UUID playerId, Session existing) {
+        synchronized (existing) {
+            existing.stop();
+        }
+        this.sessions.remove(playerId, existing);
     }
 
     private void tickPlayer(Player player) {
         if (this.closed || !this.plugin.isEnabled() || !Bukkit.isOwnedByCurrentRegion(player)) {
             return;
         }
-        if (!this.active.containsKey(player.getWorld().getUID()) && !this.sessions.containsKey(player.getUniqueId())) {
+        UUID playerId = player.getUniqueId();
+        WorldState state = this.worlds.get(player.getWorld().getUID());
+        Snapshot snap = state == null ? Snapshot.EMPTY : state.snapshot;
+        Session existing = this.sessions.get(playerId);
+        if (existing != null && existing.player != player) {
+            stopSession(playerId, existing);
+            existing = null;
+        }
+        if (snap.chunks.isEmpty()) {
+            if (existing != null) {
+                stopSession(playerId, existing);
+            }
             return;
         }
-        Session session = this.sessions.compute(player.getUniqueId(),
-                (id, old) -> old != null && old.player == player ? old : new Session(player));
-        synchronized (session) {
-            if (this.closed) {
-                session.stop();
-                this.sessions.remove(player.getUniqueId(), session);
-                return;
+        Location point = player.getLocation();
+        int x = point.getBlockX();
+        int y = point.getBlockY();
+        int z = point.getBlockZ();
+        int cMinX = (x - 31) >> 4;
+        int cMaxX = (x + 31) >> 4;
+        int cMinZ = (z - 31) >> 4;
+        int cMaxZ = (z + 31) >> 4;
+        if (cMaxX < snap.minCx || cMinX > snap.maxCx || cMaxZ < snap.minCz || cMinZ > snap.maxCz) {
+            if (existing != null) {
+                stopSession(playerId, existing);
             }
-            session.frame++;
-            long now = System.nanoTime();
-            Location point = player.getLocation();
-            int x = point.getBlockX();
-            int y = point.getBlockY();
-            int z = point.getBlockZ();
-            ThreadLocalRandom random = ThreadLocalRandom.current();
-            ConcurrentMap<Long, ConcurrentMap<BlockPos, Source>> chunks = this.active.get(player.getWorld().getUID());
-            if (chunks != null) {
-                for (int cx = (x - 31) >> 4; cx <= (x + 31) >> 4; cx++) {
-                    for (int cz = (z - 31) >> 4; cz <= (z + 31) >> 4; cz++) {
-                        long key = chunk(cx, cz);
-                        ConcurrentMap<BlockPos, Source> positions = chunks.get(key);
-                        if (positions == null || !player.isChunkSent(key)) {
-                            continue;
-                        }
-                        for (Map.Entry<BlockPos, Source> entry : positions.entrySet()) {
-                            BlockPos pos = entry.getKey();
-                            Source source = entry.getValue();
-                            int count = DisplayTickSampling.sample(pos.x() - x, pos.y() - y, pos.z() - z, random);
-                            for (int i = 0; i < count; i++) {
-                                if (random.nextInt(3) == 0) {
-                                    player.spawnParticle(Particle.SMOKE,
-                                            pos.x() + 0.25 + random.nextDouble() * 0.5, pos.y() + 0.22,
-                                            pos.z() + 0.25 + random.nextDouble() * 0.5, 0, 0, 0.02, 0, 1);
-                                }
-                                if (random.nextInt(8) == 0) {
-                                    player.spawnParticle(Particle.FLAME,
-                                            pos.x() + 0.3 + random.nextDouble() * 0.4, pos.y() + 0.18,
-                                            pos.z() + 0.3 + random.nextDouble() * 0.4, 0, 0, 0.01, 0, 1);
-                                }
+            return;
+        }
+        int startX = Math.max(cMinX, snap.minCx);
+        int endX = Math.min(cMaxX, snap.maxCx);
+        int startZ = Math.max(cMinZ, snap.minCz);
+        int endZ = Math.min(cMaxZ, snap.maxCz);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double px = point.getX();
+        double py = point.getY();
+        double pz = point.getZ();
+        List<Source> audible = null;
+
+        for (int cx = startX; cx <= endX; cx++) {
+            for (int cz = startZ; cz <= endZ; cz++) {
+                long key = chunk(cx, cz);
+                SourceEntry[] entries = snap.chunks.get(key);
+                if (entries == null || !player.isChunkSent(key)) {
+                    continue;
+                }
+                for (SourceEntry entry : entries) {
+                    BlockPos pos = entry.pos;
+                    Source source = entry.source;
+                    emitParticles(player, pos, x, y, z, random);
+                    if (source.occupied) {
+                        double dx = pos.x() + 0.5 - px;
+                        double dy = pos.y() + 0.35 - py;
+                        double dz = pos.z() + 0.5 - pz;
+                        if (dx * dx + dy * dy + dz * dz < 256) {
+                            if (audible == null) {
+                                audible = new ArrayList<>(2);
                             }
-                            double dx = pos.x() + 0.5 - point.getX();
-                            double dy = pos.y() + 0.35 - point.getY();
-                            double dz = pos.z() + 0.5 - point.getZ();
-                            if (source.occupied && dx * dx + dy * dy + dz * dz < 256) {
-                                session.play(source, now);
-                            }
+                            audible.add(source);
                         }
                     }
                 }
             }
+        }
+        if (audible == null) {
+            if (existing != null) {
+                stopSession(playerId, existing);
+            }
+            return;
+        }
+        Session session = existing != null ? existing
+                : this.sessions.compute(playerId, (id, old) -> old != null && old.player == player ? old : new Session(player));
+        synchronized (session) {
+            if (this.closed) {
+                session.stop();
+                this.sessions.remove(playerId, session);
+                return;
+            }
+            session.frame++;
+            long now = System.nanoTime();
+            for (Source source : audible) {
+                session.play(source, now);
+            }
             session.finish();
+        }
+    }
+
+    private static void emitParticles(Player player, BlockPos pos, int x, int y, int z, ThreadLocalRandom random) {
+        int count = DisplayTickSampling.sample(pos.x() - x, pos.y() - y, pos.z() - z, random);
+        for (int i = 0; i < count; i++) {
+            if (random.nextInt(3) == 0) {
+                player.spawnParticle(Particle.SMOKE,
+                        pos.x() + 0.25 + random.nextDouble() * 0.5, pos.y() + 0.22,
+                        pos.z() + 0.25 + random.nextDouble() * 0.5, 0, 0, 0.02, 0, 1);
+            }
+            if (random.nextInt(8) == 0) {
+                player.spawnParticle(Particle.FLAME,
+                        pos.x() + 0.3 + random.nextDouble() * 0.4, pos.y() + 0.18,
+                        pos.z() + 0.3 + random.nextDouble() * 0.4, 0, 0, 0.01, 0, 1);
+            }
         }
     }
 
@@ -225,8 +373,11 @@ public final class GrillAmbience implements AutoCloseable {
     @Override
     public void close() {
         this.closed = true;
-        this.dispatcher.close();
-        this.active.clear();
+        this.activeCount.set(0);
+        try {
+            this.tickHandle.close();
+        } catch (Exception ignored) { }
+        this.worlds.clear();
         this.sessions.values().forEach(Session::stop);
         this.sessions.clear();
     }

@@ -4,12 +4,14 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.HotFoodBadgeModels;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.core.item.*;
+import net.momirealms.craftengine.core.item.component.DataComponentKeys;
 import net.momirealms.craftengine.core.item.network.*;
 import net.momirealms.craftengine.core.item.processor.NetworkItemProcessor;
 import net.momirealms.craftengine.core.pack.AbstractPackManager;
 import net.momirealms.craftengine.core.pack.workflow.PackWorkflowContext;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.*;
+import net.momirealms.craftengine.proxy.minecraft.nbt.CompoundTagProxy;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.DoubleChestInventory;
@@ -73,16 +75,53 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
     }
     @Override public void apply(ItemBuildContext context){if(context instanceof NetworkItemBuildContext network)applyNetworkItem(network,null);}
     public HotFoodBadgeClock clock(net.momirealms.craftengine.core.entity.player.Player player){if(closed||player==null)return null;var clock=viewers.get(player.uuid());return clock!=null&&clock.active&&clock.actor==player.platformPlayer()?clock:null;}
-    @Override public boolean applyNetworkItem(NetworkItemBuildContext context,NetworkItemData data){
-        if(closed||context.player()==null)return false;
-        try{
-            var viewer=viewers.get(context.player().uuid());if(viewer==null||!viewer.active||viewer.actor!=context.player().platformPlayer())return false;
-            Item item=context.item();Object until=item.getTagAsJava("PublicBukkitValues",HEAT);boolean hot=until instanceof Long value&&viewer.observe(value);
-            Object marker=item.getTagAsJava("PublicBukkitValues",HotFoodBadgeModels.MARKER);if(hot&&marker instanceof Byte value&&value==1||!hot&&marker==null)return false;
-            if(!viewer.active||viewers.get(context.player().uuid())!=viewer)return false;
-            if(data!=null)data.saveComponentPatch(DATA);
-            Item copy=item.copy();if(hot)copy.setTag((byte)1,"PublicBukkitValues",HotFoodBadgeModels.MARKER);else copy.removeTag("PublicBukkitValues",HotFoodBadgeModels.MARKER);context.setItem(copy);return true;
-        }catch(RuntimeException|LinkageError error){report(error);return false;}
+    @Override
+    public boolean applyNetworkItem(NetworkItemBuildContext context, NetworkItemData data) {
+        if (this.closed || context.player() == null) {
+            return false;
+        }
+        try {
+            HotFoodBadgeClock viewer = this.viewers.get(context.player().uuid());
+            if (viewer == null || !viewer.active || viewer.actor != context.player().platformPlayer()) {
+                return false;
+            }
+            Item item = context.item();
+            if (!item.hasComponent(DataComponentKeys.CUSTOM_DATA)) {
+                return false;
+            }
+            Object pbv = item.getMinecraftTag("PublicBukkitValues");
+            if (pbv == null || !CompoundTagProxy.CLASS.isInstance(pbv)) {
+                return false;
+            }
+            Object heatTag = CompoundTagProxy.INSTANCE.get(pbv, HEAT);
+            Object markerTag = CompoundTagProxy.INSTANCE.get(pbv, HotFoodBadgeModels.MARKER);
+            if (heatTag == null && markerTag == null) {
+                return false;
+            }
+            Object until = heatTag != null ? item.getTagAsJava("PublicBukkitValues", HEAT) : null;
+            boolean hot = until instanceof Long value && viewer.observe(value);
+            Object marker = markerTag != null ? item.getTagAsJava("PublicBukkitValues", HotFoodBadgeModels.MARKER) : null;
+            if ((hot && marker instanceof Byte value && value == 1) || (!hot && marker == null)) {
+                return false;
+            }
+            if (!viewer.active || this.viewers.get(context.player().uuid()) != viewer) {
+                return false;
+            }
+            if (data != null) {
+                data.saveComponentPatch(DATA);
+            }
+            Item copy = item.copy();
+            if (hot) {
+                copy.setTag((byte) 1, "PublicBukkitValues", HotFoodBadgeModels.MARKER);
+            } else {
+                copy.removeTag("PublicBukkitValues", HotFoodBadgeModels.MARKER);
+            }
+            context.setItem(copy);
+            return true;
+        } catch (RuntimeException | LinkageError error) {
+            report(error);
+            return false;
+        }
     }
     public void tick(Player player){
         if(closed)return;UUID id=player.getUniqueId(),world=player.getWorld().getUID();long ticks=player.getWorld().getGameTime(),millis=System.currentTimeMillis();

@@ -4,9 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.kaleidoscope.lib.effect.EffectProfiles.Effect;
 import net.kaleidoscope.lib.effect.EffectTooltipText;
@@ -30,25 +30,47 @@ import org.bukkit.potion.PotionEffectType;
 /** Add source food effect hints to client copies; inventory contents stay unchanged. */
 public final class GrillingFoodTooltips implements NetworkItemProcessor, Listener, AutoCloseable {
     private static final Key ID = Key.of("kaleidoscope_grilling:food_tooltips");
+    private static final int MAX_CACHE_SIZE = 2048;
     private static final GsonComponentSerializer JSON = GsonComponentSerializer.gson();
     private static final JsonElement EMPTY_LINE_JSON = JSON.serializeToTree(Component.empty());
 
     private record CachedLore(List<Component> components, List<JsonElement> jsonLines) { }
 
     private final KaleidoscopeGrillingPlugin plugin;
-    private final Map<List<Effect>, CachedLore> cache = new ConcurrentHashMap<>();
+    private final Map<List<Effect>, CachedLore> cache = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<List<Effect>, CachedLore> eldest) {
+            return size() > MAX_CACHE_SIZE;
+        }
+    };
     private final AtomicBoolean reported = new AtomicBoolean();
+    private volatile boolean hasVanillaEffects;
     private volatile boolean closed;
 
     public GrillingFoodTooltips(KaleidoscopeGrillingPlugin plugin) {
         this.plugin = plugin;
+        refreshVanillaFlag();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         CraftEngine.instance().itemManager().registerGlobalNetworkItemProcessor(ID, 150, this);
     }
 
+    private void refreshVanillaFlag() {
+        boolean found = false;
+        for (String id : this.plugin.effectProfiles().items()) {
+            if (id.startsWith("minecraft:")) {
+                found = true;
+                break;
+            }
+        }
+        this.hasVanillaEffects = found;
+    }
+
     @EventHandler
     public void reload(CraftEngineReloadEvent event) {
-        this.cache.clear();
+        synchronized (this.cache) {
+            this.cache.clear();
+        }
+        refreshVanillaFlag();
         this.reported.set(false);
     }
 
@@ -71,11 +93,17 @@ public final class GrillingFoodTooltips implements NetworkItemProcessor, Listene
         }
         try {
             var item = context.item();
+            if (!item.isCustomItem() && !this.hasVanillaEffects) {
+                return false;
+            }
+            if (!this.plugin.effectProfiles().contains(item.id().asString())) {
+                return false;
+            }
             List<Effect> effects = GrillingListener.effects(item, this.plugin);
             if (effects.isEmpty()) {
                 return false;
             }
-            CachedLore generated = this.cache.computeIfAbsent(effects, GrillingFoodTooltips::describeCached);
+            CachedLore generated = lookupOrBuild(effects);
             if (generated.jsonLines.isEmpty()) {
                 return false;
             }
@@ -183,10 +211,30 @@ public final class GrillingFoodTooltips implements NetworkItemProcessor, Listene
         return List.copyOf(lines);
     }
 
+    private CachedLore lookupOrBuild(List<Effect> effects) {
+        synchronized (this.cache) {
+            CachedLore existing = this.cache.get(effects);
+            if (existing != null) {
+                return existing;
+            }
+        }
+        CachedLore computed = describeCached(effects);
+        synchronized (this.cache) {
+            CachedLore existing = this.cache.get(effects);
+            if (existing != null) {
+                return existing;
+            }
+            this.cache.put(effects, computed);
+            return computed;
+        }
+    }
+
     @Override
     public void close() {
         this.closed = true;
-        this.cache.clear();
+        synchronized (this.cache) {
+            this.cache.clear();
+        }
         HandlerList.unregisterAll(this);
         CraftEngine.instance().itemManager().unregisterGlobalNetworkItemProcessor(ID);
     }

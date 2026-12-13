@@ -25,7 +25,11 @@ public final class GrillContents {
     private float[] heights={0,0,0};
     private long started=GrillRenderRules.NO_ANIMATION,generation=-1,cookingGeneration=-1;
     private boolean dirty=true,wasMoving,reported;
-    public GrillContents(KaleidoscopeGrillingPlugin plugin,BlockPos pos){this.plugin=plugin;position=pos.asLong();display=new ItemDisplaySlots(plugin,pos,3,1);}
+    public GrillContents(KaleidoscopeGrillingPlugin plugin, BlockPos pos) {
+        this.plugin = plugin;
+        this.position = pos.asLong();
+        this.display = ItemDisplaySlots.forContainer(plugin, pos, 3, 1);
+    }
     public void invalidate(){dirty=true;}
     public void load(){observed=-1;started=GrillRenderRules.NO_ANIMATION;generation=-1;dirty=true;display.activate();}
     public void unload(){display.deactivate();Arrays.fill(snapshots,null);Arrays.fill(models,null);dirty=true;}

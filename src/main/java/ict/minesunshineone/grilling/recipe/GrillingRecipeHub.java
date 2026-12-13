@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.item.WeddingCandy;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -51,7 +52,7 @@ public final class GrillingRecipeHub {
                 RecipeHub.Station.of(
                         "seasoning",
                         "调料瓶调配",
-                        "kaleidoscope_grilling:special_seasoning",
+                        GrillingKeys.SPECIAL_SEASONING,
                         List.of("最多 8 味粉料（含 3 种必需基料），摇匀 4 秒", "点击各粉料查看属性与增益效果"),
                         () -> seasoningRecipes(plugin)
                 ),
@@ -226,9 +227,9 @@ public final class GrillingRecipeHub {
         List<RecipeEntry> entries = new ArrayList<>();
 
         // Overview mixing rule card
-        RecipeEntry.Builder mixBuilder = RecipeEntry.builder("seasoning/00_mix_rule", "kaleidoscope_grilling:special_seasoning", 1)
+        RecipeEntry.Builder mixBuilder = RecipeEntry.builder("seasoning/00_mix_rule", GrillingKeys.SPECIAL_SEASONING, 1)
                 .resultName("特制调料（调配与摇匀规则）")
-                .carrier("kaleidoscope_grilling:empty_seasoning_bottle")
+                .carrier(GrillingKeys.EMPTY_SEASONING_BOTTLE)
                 .note("1. 向空调料瓶装入全部 " + bases.size() + " 种必需基料（花椒、青椒粉、洋葱粉）")
                 .note("2. 最多可装入 " + SeasoningRules.CAPACITY + " 味粉料，装瓶后变为「待摇晃的调料」")
                 .note("3. 手持「待摇晃的调料」长按右键 4 秒摇匀，制成 16 次可用的特制调料")
@@ -266,7 +267,7 @@ public final class GrillingRecipeHub {
                             itemId,
                             1)
                     .input(itemId, 1)
-                    .carrier("kaleidoscope_grilling:empty_seasoning_bottle")
+                    .carrier(GrillingKeys.EMPTY_SEASONING_BOTTLE)
                     .note(info.base() ? "定位：必需基料（摇匀前必须至少加入 1 份）" : "定位：可选功能粉料（可多份叠加）")
                     .note("效果：" + kindDesc)
                     .note("最多 8 味装瓶后长按右键 4 秒摇匀制成 16 次可用特制调料")
@@ -328,11 +329,11 @@ public final class GrillingRecipeHub {
                 .build());
 
         // 5. Clear seasoning bottle
-        entries.add(RecipeEntry.builder("special/05_clear_seasoning_bottle", "kaleidoscope_grilling:empty_seasoning_bottle", 1)
+        entries.add(RecipeEntry.builder("special/05_clear_seasoning_bottle", GrillingKeys.EMPTY_SEASONING_BOTTLE, 1)
                 .input(List.of(
-                        "kaleidoscope_grilling:empty_seasoning_bottle",
-                        "kaleidoscope_grilling:pending_seasoning",
-                        "kaleidoscope_grilling:special_seasoning"
+                        GrillingKeys.EMPTY_SEASONING_BOTTLE,
+                        GrillingKeys.PENDING_SEASONING,
+                        GrillingKeys.SPECIAL_SEASONING
                 ), 1)
                 .note("工作台无序合成：将装有粉料或已摇匀的调料瓶单独放入即可倒空还原")
                 .searchTerm("调料瓶")

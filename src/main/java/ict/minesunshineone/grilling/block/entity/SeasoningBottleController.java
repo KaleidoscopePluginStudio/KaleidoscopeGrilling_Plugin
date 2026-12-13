@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.block.WorkstationController;
 import net.kaleidoscope.lib.block.ItemDisplaySlots;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -28,7 +29,10 @@ public final class SeasoningBottleController extends WorkstationController {
     private final ItemDisplaySlots display;
     private boolean dirty = true, countDirty = true, suppressDrops;
     private long paletteRevision = -1;
-    public SeasoningBottleController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) { super(entity, plugin, "seasoning_bottle"); display = new ItemDisplaySlots(plugin, entity.pos, 4); }
+    public SeasoningBottleController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
+        super(entity, plugin, "seasoning_bottle");
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 4);
+    }
     private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) plugin; }
     private Location location() { return new Location((World) blockEntity.world.world().platformWorld(), blockEntity.pos.x(), blockEntity.pos.y(), blockEntity.pos.z()); }
     @Override public void loadCustomDataFromItem(Item item) {
@@ -54,7 +58,7 @@ public final class SeasoningBottleController extends WorkstationController {
             if (inputs.isEmpty()) return true;
             ItemStack result = inputs.getLast().asOne();
             var values = SeasoningData.ingredients(result);
-            if (Items.id(result).equals("kaleidoscope_grilling:empty_seasoning_bottle") && grilling().seasonings().hasBase(values)) {
+            if (Items.id(result).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) && grilling().seasonings().hasBase(values)) {
                 result = SeasoningData.pending(result,grilling());
                 if (result == null) return false;
                 SeasoningData.ingredients(result, values);

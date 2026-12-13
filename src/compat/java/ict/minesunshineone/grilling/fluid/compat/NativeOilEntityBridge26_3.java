@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityFluidInteraction;
@@ -18,6 +19,10 @@ import net.minecraft.world.level.material.Fluid;
 
 /** MC 26.3+ server-loader bridge (0 inner classes) for EntityFluidInteraction oil tracking. */
 public final class NativeOilEntityBridge26_3 {
+    private static final int BUCKET_MASK = 255;
+    private static final AtomicIntegerArray inOilBuckets = new AtomicIntegerArray(BUCKET_MASK + 1);
+    private static final Object inOilStateLock = new Object();
+
     public static final AtomicBoolean installed = new AtomicBoolean();
     public static final AtomicBoolean active = new AtomicBoolean();
     public static final AtomicBoolean failed = new AtomicBoolean();
@@ -34,15 +39,49 @@ public final class NativeOilEntityBridge26_3 {
 
     private NativeOilEntityBridge26_3() { }
 
+    private static int bucket(UUID id) {
+        int h = id.hashCode();
+        return (h ^ (h >>> 16)) & BUCKET_MASK;
+    }
+
+    private static void markInOil(UUID id) {
+        synchronized (inOilStateLock) {
+            if (inOil.add(id)) {
+                inOilBuckets.incrementAndGet(bucket(id));
+                anyInOil.set(true);
+            }
+        }
+    }
+
+    private static void forgetIfPresent(Entity entity) {
+        UUID id = entity.getUUID();
+        if (inOilBuckets.get(bucket(id)) > 0 && inOil.contains(id)) {
+            forget(id);
+        }
+    }
+
     public static void forget(UUID id) {
-        if (id != null && inOil.remove(id) && inOil.isEmpty()) {
-            anyInOil.set(false);
+        if (id == null) {
+            return;
+        }
+        synchronized (inOilStateLock) {
+            if (inOil.remove(id)) {
+                inOilBuckets.decrementAndGet(bucket(id));
+                if (inOil.isEmpty()) {
+                    anyInOil.set(false);
+                }
+            }
         }
     }
 
     public static void clearInOil() {
-        inOil.clear();
-        anyInOil.set(false);
+        synchronized (inOilStateLock) {
+            inOil.clear();
+            for (int i = 0; i < inOilBuckets.length(); i++) {
+                inOilBuckets.set(i, 0);
+            }
+            anyInOil.set(false);
+        }
     }
 
     public static Object accumulator(Object holder, Map<Object, Object> values) {
@@ -77,25 +116,35 @@ public final class NativeOilEntityBridge26_3 {
             int trackerCount = trackerList.size();
             if (trackerCount == 0) {
                 if (anyInOil.get()) {
-                    forget(entity.getUUID());
+                    forgetIfPresent(entity);
                 }
                 return;
             }
             Map<Object, Object> oilTypes = types;
             boolean inside = false;
+            boolean hasOilTracker = false;
             for (int i = 0; i < trackerCount; i++) {
                 Object tracker = trackerList.get(i);
-                if (oilTypes.containsKey((Object) fluidType.invokeExact(tracker)) && (double) height.invokeExact(tracker) > 0) {
-                    inside = true;
-                    break;
+                if (oilTypes.containsKey((Object) fluidType.invokeExact(tracker))) {
+                    hasOilTracker = true;
+                    if ((double) height.invokeExact(tracker) > 0) {
+                        inside = true;
+                        break;
+                    }
                 }
             }
             if (inside) {
-                if (inOil.add(entity.getUUID())) {
-                    anyInOil.set(true);
+                UUID uuid = entity.getUUID();
+                if (!inOil.contains(uuid)) {
+                    markInOil(uuid);
                 }
-            } else if (anyInOil.get()) {
-                forget(entity.getUUID());
+            } else {
+                if (anyInOil.get()) {
+                    forgetIfPresent(entity);
+                }
+                if (!hasOilTracker) {
+                    return;
+                }
             }
             Map<?, ?> values = (Map<?, ?>) (Object) currents.invokeExact(interaction);
             if (!inside && values.isEmpty()) {

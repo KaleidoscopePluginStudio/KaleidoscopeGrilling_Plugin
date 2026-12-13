@@ -13,6 +13,7 @@ import net.kaleidoscope.lib.compat.RegistryCompat;
 import net.kaleidoscope.lib.effect.EffectCategory;
 import net.kaleidoscope.lib.effect.EffectService;
 import net.kaleidoscope.lib.effect.LivingEffects;
+import net.kaleidoscope.lib.effect.TrackedLivingEffect;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.core.util.Key;
@@ -58,6 +59,7 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
 
     private final AutoCloseable healthSave;
     private final NumbProjection numb = new NumbProjection();
+    private final TrackedLivingEffect numbTracked;
     private final AddonPlugin owner;
     private final AtomicBoolean healthFailure = new AtomicBoolean();
     private volatile boolean stopping;
@@ -65,8 +67,15 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     public GrillingEffects(AddonPlugin plugin) {
         super(plugin, "kaleidoscope_grilling");
         this.owner = plugin;
+        this.numbTracked = new TrackedLivingEffect(plugin, "numb_tracked/v1");
         NativeInvincibleOrbit.validate();
         this.healthSave = installHealthSave(this::prepareHealthSave);
+    }
+
+    @Override
+    public void start() {
+        this.numbTracked.start();
+        super.start();
     }
 
     private static AutoCloseable installHealthSave(Function<LivingEntity, Runnable> callback) {
@@ -171,9 +180,11 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     @Override
     protected void changed(LivingEntity player) {
         updateDragonHealth(player, false);
+        boolean isNumb = has(player, NUMB);
         if (player instanceof Player human) {
-            this.numb.update(human, has(human, NUMB), false);
+            this.numb.update(human, isNumb, false);
         }
+        this.numbTracked.update(player, isNumb);
     }
 
     @Override
@@ -181,6 +192,7 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         if (player instanceof Player human) {
             this.numb.departed(human);
         }
+        this.numbTracked.departed(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -194,7 +206,12 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     }
 
     private void rebindNumb(Player actor) {
-        SafeScheduler.runEntity(this.owner, actor, () -> this.numb.update(actor, has(actor, NUMB), true));
+        SafeScheduler.runEntity(this.owner, actor, () -> {
+            boolean isNumb = has(actor, NUMB);
+            this.numb.update(actor, isNumb, true);
+            this.numbTracked.departed(actor);
+            this.numbTracked.update(actor, isNumb);
+        });
     }
 
     private void updateDragonHealth(LivingEntity player, boolean sourceTick) {
@@ -380,12 +397,16 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
             this.numb.close();
         } finally {
             try {
-                super.close();
+                this.numbTracked.close();
             } finally {
                 try {
-                    this.healthSave.close();
-                } catch (Exception error) {
-                    throw new IllegalStateException("Cannot close dragon health save hook", error);
+                    super.close();
+                } finally {
+                    try {
+                        this.healthSave.close();
+                    } catch (Exception error) {
+                        throw new IllegalStateException("Cannot close dragon health save hook", error);
+                    }
                 }
             }
         }

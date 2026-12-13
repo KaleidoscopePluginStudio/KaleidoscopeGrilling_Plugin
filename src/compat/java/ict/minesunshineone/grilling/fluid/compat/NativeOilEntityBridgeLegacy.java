@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +22,10 @@ import org.bukkit.Bukkit;
 
 /** MC 1.21.1-26.2 server-loader bridge (0 inner classes) for Entity.fluidHeight / fluidOnEyes oil tracking. */
 public final class NativeOilEntityBridgeLegacy {
+    private static final int BUCKET_MASK = 255;
+    private static final AtomicIntegerArray inOilBuckets = new AtomicIntegerArray(BUCKET_MASK + 1);
+    private static final Object inOilStateLock = new Object();
+
     public static final AtomicBoolean installed = new AtomicBoolean();
     public static final AtomicBoolean active = new AtomicBoolean();
     public static final AtomicBoolean failed = new AtomicBoolean();
@@ -41,15 +46,49 @@ public final class NativeOilEntityBridgeLegacy {
 
     private NativeOilEntityBridgeLegacy() { }
 
+    private static int bucket(UUID id) {
+        int h = id.hashCode();
+        return (h ^ (h >>> 16)) & BUCKET_MASK;
+    }
+
+    private static void markInOil(UUID id) {
+        synchronized (inOilStateLock) {
+            if (inOil.add(id)) {
+                inOilBuckets.incrementAndGet(bucket(id));
+                anyInOil.set(true);
+            }
+        }
+    }
+
+    private static void forgetIfPresent(Entity entity) {
+        UUID id = entity.getUUID();
+        if (inOilBuckets.get(bucket(id)) > 0 && inOil.contains(id)) {
+            forget(id);
+        }
+    }
+
     public static void forget(UUID id) {
-        if (id != null && inOil.remove(id) && inOil.isEmpty()) {
-            anyInOil.set(false);
+        if (id == null) {
+            return;
+        }
+        synchronized (inOilStateLock) {
+            if (inOil.remove(id)) {
+                inOilBuckets.decrementAndGet(bucket(id));
+                if (inOil.isEmpty()) {
+                    anyInOil.set(false);
+                }
+            }
         }
     }
 
     public static void clearInOil() {
-        inOil.clear();
-        anyInOil.set(false);
+        synchronized (inOilStateLock) {
+            inOil.clear();
+            for (int i = 0; i < inOilBuckets.length(); i++) {
+                inOilBuckets.set(i, 0);
+            }
+            anyInOil.set(false);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -148,8 +187,9 @@ public final class NativeOilEntityBridgeLegacy {
                 }
             }
             if (inside) {
-                if (inOil.add(entity.getUUID())) {
-                    anyInOil.set(true);
+                UUID uuid = entity.getUUID();
+                if (!inOil.contains(uuid)) {
+                    markInOil(uuid);
                 }
                 if (boatClass == null || !boatClass.isInstance(entity.getVehicle())) {
                     if (fallDistanceIsFloat) {
@@ -162,7 +202,7 @@ public final class NativeOilEntityBridgeLegacy {
                 }
                 remember(actor);
             } else if (anyInOil.get()) {
-                forget(entity.getUUID());
+                forgetIfPresent(entity);
             }
         } catch (Throwable error) {
             disable(error);

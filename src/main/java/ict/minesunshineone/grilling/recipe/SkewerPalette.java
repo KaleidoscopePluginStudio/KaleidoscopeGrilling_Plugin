@@ -1,8 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import java.nio.file.*;
 import java.util.*;
 
 /** Source color-grid algorithm; default sprites are sampled at pack generation, not during rendering. */
@@ -288,20 +286,22 @@ public final class SkewerPalette {
   }
 
 
-  public static List<Integer> colors(List<int[]> palettes,int stage,boolean cookedIngredients) {
-    if(stage<0||stage>5||palettes.size()>3||palettes.stream().anyMatch(palette->palette.length!=16))throw new IllegalArgumentException("Invalid skewer visual palette");
-    Integer[] colors=new Integer[352];Arrays.fill(colors,0xFFFFFF);
-    for(int slot=0;slot<palettes.size();slot++)for(int face=0;face<6;face++)for(int cell=0;cell<16;cell++)colors[slot*128+face*16+cell]=stageColor(stage,cookedIngredients,shadeForFace(palettes.get(slot)[cell],face),cell);
+  public static List<Integer> colors(List<int[]> palettes, int stage, boolean cookedIngredients) {
+    if (stage < 0 || stage > 5 || palettes.size() > 3 || palettes.stream().anyMatch(palette -> palette.length != 16)) {
+      throw new IllegalArgumentException("Invalid skewer visual palette");
+    }
+    Integer[] colors = new Integer[352];
+    Arrays.fill(colors, 0xFFFFFF);
+    for (int slot = 0; slot < palettes.size(); slot++) {
+      for (int face = 0; face < 6; face++) {
+        for (int cell = 0; cell < 16; cell++) {
+          colors[slot * 128 + face * 16 + cell] =
+              stageColor(stage, cookedIngredients, shadeForFace(palettes.get(slot)[cell], face), cell);
+        }
+      }
+    }
     return List.of(colors);
   }
-  public static void main(String[] args)throws Exception {
-    if(args.length!=1)throw new IllegalArgumentException("Expected sprite manifest");
-    for(String line:Files.readAllLines(Path.of(args[0]))) {
-      String[] row=line.split("\t");if(row.length!=5)throw new IllegalArgumentException("Invalid sprite row");
-      var image=ImageIO.read(Path.of(row[1]).toFile());if(image==null)throw new IllegalArgumentException("Invalid sprite image");
-      int[] colors=sample(image,Integer.parseInt(row[2]),Integer.parseInt(row[3]),Integer.parseInt(row[4]));
-      System.out.print(row[0]);for(int color:colors)System.out.print(","+color);System.out.println();
-    }
-  }
-  private SkewerPalette(){ }
+
+  private SkewerPalette() { }
 }

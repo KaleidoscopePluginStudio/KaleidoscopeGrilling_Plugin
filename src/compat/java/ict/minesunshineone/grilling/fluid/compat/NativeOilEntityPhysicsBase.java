@@ -1,5 +1,8 @@
 package ict.minesunshineone.grilling.fluid.compat;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.ref.WeakReference;
 import java.util.Collection;
 import java.util.Collections;
@@ -47,6 +50,8 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
     private final AtomicBoolean failed;
     private final AtomicBoolean anyInOil;
     private final Set<UUID> inOil;
+    private final MethodHandle forgetHandle;
+    private final MethodHandle clearInOilHandle;
     private volatile boolean closed;
 
     protected NativeOilEntityPhysicsBase(
@@ -72,7 +77,17 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
             this.itemBridge = NativeHookInstaller.injectClass(serverLoader, itemBridgeClass);
             this.livingBridge = NativeHookInstaller.injectClass(serverLoader, NativeOilLivingBridge.class);
             this.motionBridge = NativeHookInstaller.injectClass(serverLoader, motionBridgeClass);
-            this.pathBridge = NativeHookInstaller.injectClass(serverLoader, NativeOilPathBridge.class);
+            this.pathBridge = NativeHookInstaller.injectClass(
+                    serverLoader,
+                    NativeOilPathBridge.class,
+                    NativeOilPathBridge.CacheMeta.class,
+                    NativeOilPathBridge.WeakKey.class,
+                    NativeOilPathBridge.LookupKey.class);
+            MethodHandles.Lookup publicLookup = MethodHandles.publicLookup();
+            this.forgetHandle = publicLookup.unreflect(this.bridge.getMethod("forget", UUID.class))
+                    .asType(MethodType.methodType(void.class, UUID.class));
+            this.clearInOilHandle = publicLookup.unreflect(this.bridge.getMethod("clearInOil"))
+                    .asType(MethodType.methodType(void.class));
             this.installed = (AtomicBoolean) this.bridge.getField("installed").get(null);
             this.active = (AtomicBoolean) this.bridge.getField("active").get(null);
             this.failed = (AtomicBoolean) this.bridge.getField("failed").get(null);
@@ -97,8 +112,7 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
                     helper.getField("anyInOil").set(null, this.anyInOil);
                     helper.getField("inOil").set(null, this.inOil);
                 }
-                this.inOil.clear();
-                this.anyInOil.set(false);
+                clearTrackedOil();
                 this.failed.set(false);
                 this.active.set(false);
             } catch (ReflectiveOperationException error) {
@@ -161,8 +175,7 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
         boolean next = value && !this.closed && !this.failed.get();
         this.active.set(next);
         if (!next) {
-            this.inOil.clear();
-            this.anyInOil.set(false);
+            clearTrackedOil();
         }
     }
 
@@ -173,7 +186,29 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
 
     @Override
     public void forget(UUID id) {
-        if (id != null && this.inOil.remove(id) && this.inOil.isEmpty()) {
+        if (id == null) {
+            return;
+        }
+        try {
+            this.forgetHandle.invokeExact(id);
+        } catch (Throwable error) {
+            if (error instanceof Error fatal) {
+                throw fatal;
+            }
+            if (this.inOil.remove(id) && this.inOil.isEmpty()) {
+                this.anyInOil.set(false);
+            }
+        }
+    }
+
+    private void clearTrackedOil() {
+        try {
+            this.clearInOilHandle.invokeExact();
+        } catch (Throwable error) {
+            if (error instanceof Error fatal) {
+                throw fatal;
+            }
+            this.inOil.clear();
             this.anyInOil.set(false);
         }
     }
@@ -186,8 +221,7 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
         }
         this.closed = true;
         this.active.set(false);
-        this.inOil.clear();
-        this.anyInOil.set(false);
+        clearTrackedOil();
         RuntimeException failure = null;
         try {
             NativeOilCommon.clearPaths(this.pathBridge, this.paths);

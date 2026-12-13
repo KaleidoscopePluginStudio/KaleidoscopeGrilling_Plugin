@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import net.momirealms.craftengine.bukkit.api.CraftEngineItems;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
@@ -7,7 +8,11 @@ import java.util.*;
 
 /** Repair single legacy buckets without truncating oversized stacks or replacing operator settings. */
 public final class OilBucketItems {
-    private static final Set<String> IDS=Set.of("kaleidoscope_grilling:canola_oil_bucket","kaleidoscope_grilling:secret_chili_oil_bucket","kaleidoscope_grilling:premium_chili_oil_bucket");
+    private static final Set<String> IDS = Set.of(
+            GrillingKeys.CANOLA_OIL_BUCKET,
+            GrillingKeys.SECRET_CHILI_OIL_BUCKET,
+            GrillingKeys.PREMIUM_CHILI_OIL_BUCKET
+    );
     private static final Map<Object,Boolean> SINGLE=new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.atomic.AtomicBoolean REPORTED=new java.util.concurrent.atomic.AtomicBoolean();
     private OilBucketItems(){ }

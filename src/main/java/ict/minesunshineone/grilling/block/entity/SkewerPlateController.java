@@ -25,7 +25,10 @@ public final class SkewerPlateController extends WorkstationController {
     private ItemStack template;
     private boolean dirty = true, suppressDrops;
     private long generation = -1;
-    public SkewerPlateController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) { super(entity, plugin, "skewer_plate"); display = new ItemDisplaySlots(plugin, entity.pos, 5); }
+    public SkewerPlateController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
+        super(entity, plugin, "skewer_plate");
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 5);
+    }
     private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) plugin; }
     private Location location() { return new Location((World) blockEntity.world.world().platformWorld(), blockEntity.pos.x(), blockEntity.pos.y(), blockEntity.pos.z()); }
     @Override public void loadCustomDataFromItem(Item item) {
