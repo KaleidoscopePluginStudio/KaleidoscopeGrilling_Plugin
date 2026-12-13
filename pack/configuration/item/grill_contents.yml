@@ -691,7 +691,7 @@ items:
       index: 0
       fallback:
         type: model
-        model: kaleidoscope_grilling:item/secret_skewer
+        model: kaleidoscope_grilling:item/skewer_states/state_21
         tints:
           - type: custom_model_data
             index: 0
@@ -43347,7 +43347,7 @@ items:
         index: 0
         fallback:
           type: model
-          model: kaleidoscope_grilling:item/mysterious_skewer
+          model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
         entries:
           - threshold: 16
             model:
@@ -43650,6 +43650,33 @@ items:
               type: model
               model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_fried_egg_skewer
             entries: []
+        - threshold: 17
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+            entries: []
+        - threshold: 18
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_beef_skewer
+            entries: []
+        - threshold: 19
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+            entries: []
   show:kaleidoscope_grilling/grill/dark_grilling:
     material: minecraft:paper
     model:
@@ -43662,7 +43689,7 @@ items:
         index: 0
         fallback:
           type: model
-          model: kaleidoscope_grilling:item/dark_grilling
+          model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
         entries:
           - threshold: 16
             model:
@@ -43964,6 +43991,33 @@ items:
             fallback:
               type: model
               model: kaleidoscope_grilling:item/failure_skewers/dark_raw_fried_egg_skewer
+            entries: []
+        - threshold: 17
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+            entries: []
+        - threshold: 18
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
+            entries: []
+        - threshold: 19
+          model:
+            type: range_dispatch
+            property: custom_model_data
+            index: 0
+            fallback:
+              type: model
+              model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
             entries: []
 kaleidoscope_grilling:skewer_visuals:
   kaleidoscope_grilling:grill:

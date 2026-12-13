@@ -2,6 +2,7 @@ package ict.minesunshineone.grilling.item;
 
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.*;
 import net.momirealms.craftengine.core.item.Item;
@@ -94,7 +95,7 @@ public final class SkewerBookData {
             lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.wall_usage").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
             List<ItemStack> ingredients = SkewerData.secret(recorded) ? SkewerData.raw(recorded) : plugin.skewers().display(Items.id(recorded));
             for (ItemStack ingredient : ingredients) lore.add(Component.text("- ", NamedTextColor.GRAY).append(GrillingItemComponents.effectiveName(ingredient)).decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.translatable("tooltip.kaleidoscope_grilling.recipe_book.place_wall").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+            lore.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
             meta.lore(lore);
         });
         if (book.serializeAsBytes().length > 2_097_152) throw new IllegalArgumentException("Skewer book data is too large");

@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.recipe;
 
 import ict.minesunshineone.grilling.item.BowlFoods;
+import net.kaleidoscope.lib.plugin.ContentInstaller;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
@@ -63,12 +64,14 @@ public final class BowlFoodMigration {
             if (Files.exists(backup)) {
                 if (!Arrays.equals(Files.readAllBytes(backup), original)) throw new IOException("Conflicting bowl migration backup: " + backup);
             } else Files.write(backup, original, StandardOpenOption.CREATE_NEW);
+            byte[] next = yaml.saveToString().getBytes(StandardCharsets.UTF_8);
             Path temp = Files.createTempFile(file.getParent(), "grilling-bowl-", ".tmp");
             try {
-                Files.writeString(temp, yaml.saveToString(), StandardCharsets.UTF_8);
+                Files.write(temp, next);
                 try { Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
                 catch (AtomicMoveNotSupportedException unsupported) { Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING); }
             } finally { Files.deleteIfExists(temp); }
+            ContentInstaller.recordMigration(root, file, original, next, ApplianceMigration.stockHashes());
             changed++;
         }
         return changed;

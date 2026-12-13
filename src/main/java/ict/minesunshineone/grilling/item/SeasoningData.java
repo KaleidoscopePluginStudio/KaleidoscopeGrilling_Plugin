@@ -123,9 +123,7 @@ public final class SeasoningData {
             generated.add(Component.text("剩余调味次数：" + (16 - used(item)) + "/16", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         } else {
             generated.add(Component.text("调料：" + ingredients.size() + "/8", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-            if (ingredients.isEmpty()) {
-                generated.add(Component.translatable("tooltip.kaleidoscope_grilling.seasoning.place_and_shake").color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
-            } else {
+            if (!ingredients.isEmpty()) {
                 List<String> missing = plugin.seasonings().bases().stream().filter(id -> !ingredients.contains(id)).toList();
                 generated.add(Component.text(missing.isEmpty() ? "拿起后持续右键4秒摇匀" : "需要青椒粉、花椒和洋葱粉三种基料",
                         missing.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));

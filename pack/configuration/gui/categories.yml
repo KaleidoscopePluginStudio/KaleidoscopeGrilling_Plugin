@@ -26,7 +26,6 @@ categories:
       - kaleidoscope_grilling:empty_seasoning_bottle
       - kaleidoscope_grilling:special_seasoning
       - kaleidoscope_grilling:skewer_recipe_book
-      - kaleidoscope_grilling:skewer_plate
 
   kaleidoscope_grilling:crops:
     hidden: true

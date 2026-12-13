@@ -2,7 +2,7 @@ items:
   kaleidoscope_grilling:skewer_plate:
     material: minecraft:paper
     data:
-      item_name: <!i><white>有烤串的盘子
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.skewer_plate>
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
       components:
@@ -433,6 +433,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -880,6 +892,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -1637,6 +1661,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -2084,6 +2120,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -2835,6 +2883,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -3282,6 +3342,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -4039,6 +4111,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -4486,6 +4570,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -5237,6 +5333,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -5684,6 +5792,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -6435,6 +6555,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -6882,6 +7014,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -7639,6 +7783,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -8086,6 +8242,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -8837,6 +9005,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -9284,6 +9464,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -10035,6 +10227,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -10482,6 +10686,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -11233,6 +11449,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -11680,6 +11908,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -12437,6 +12677,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -12884,6 +13136,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -13635,6 +13899,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -14082,6 +14358,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -14833,6 +15121,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -15280,6 +15580,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -16031,6 +16343,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -16478,6 +16802,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model
@@ -17229,6 +17565,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_dark_raw_beef_skewer
                   - when: kaleidoscope_grilling:grilled_beef_skewer
                     model:
                       type: model
@@ -17676,6 +18024,18 @@ items:
                           model:
                             type: model
                             model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_fried_egg_skewer
+                        - threshold: 17
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 18
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
+                        - threshold: 19
+                          model:
+                            type: model
+                            model: kaleidoscope_grilling:item/ported/plate_dynamic/item_failure_skewers_mysterious_raw_beef_skewer
                   - when: kaleidoscope_grilling:ordinary_skewer
                     model:
                       type: model

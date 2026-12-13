@@ -1,7 +1,4 @@
-block_state_mappings:
-  # Dry double brick slabs and full bricks have the same shape, texture and mining properties.
-  # Only the visual proxy is reserved; the actual vanilla slab in the world remains a slab.
-  minecraft:brick_slab[type=double,waterlogged=false]: minecraft:bricks
+# CE maps vanilla unwaxed grates to waxed ones. This transparent visual keeps adjacent faces visible.
 blocks:
   kaleidoscope_grilling:big_vat:
     settings:
@@ -11,6 +8,8 @@ blocks:
       item: kaleidoscope_grilling:big_vat
       is_suffocating: false
       is_view_blocking: false
+      can_occlude: false
+      light_block: 0
       require_correct_tools: true
       respect_tool_component: true
       tags:
@@ -19,9 +18,7 @@ blocks:
       type: kaleidoscope_grilling:oil_appliance
       station: big_vat
     state:
-      # The reserved dry double slab is full-sized,
-      # hardness 2, mineable by pickaxe and requires the correct tool, like the Mod vat.
-      state: minecraft:brick_slab[type=double,waterlogged=false]
+      state: minecraft:weathered_copper_grate[waterlogged=false]
       model: kaleidoscope_grilling:block/vat_mining_carrier
       transparent: true
       entity_renderer:

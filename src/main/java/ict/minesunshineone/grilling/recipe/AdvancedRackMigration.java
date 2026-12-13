@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.recipe;
 
 import ict.minesunshineone.grilling.item.AdvancedRackData;
+import net.kaleidoscope.lib.plugin.ContentInstaller;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
@@ -25,10 +26,13 @@ public final class AdvancedRackMigration {
         String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)).substring(0,16);}catch(NoSuchAlgorithmException error){throw new IllegalStateException(error);}
         Path backup=file.resolveSibling(file.getFileName()+".pre-advanced-rack-"+hash+".bak");
         if(Files.exists(backup)){if(!Arrays.equals(Files.readAllBytes(backup),original))throw new IOException("Conflicting rack backup");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
-        Path temp=Files.createTempFile(file.getParent(),"advanced-rack-",".tmp");try{Files.writeString(temp,yaml.saveToString(),StandardCharsets.UTF_8);
+        byte[] next=yaml.saveToString().getBytes(StandardCharsets.UTF_8);
+        Path temp=Files.createTempFile(file.getParent(),"advanced-rack-",".tmp");try{Files.write(temp,next);
             if(!Arrays.equals(Files.readAllBytes(file),original))throw new IOException("Rack configuration changed during migration");
             try{Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException unavailable){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}
-        }finally{Files.deleteIfExists(temp);}return 1;
+        }finally{Files.deleteIfExists(temp);}
+        ContentInstaller.recordMigration(root,file,original,next,ApplianceMigration.stockHashes());
+        return 1;
     }
     private static boolean type(String value,String expected){return value.equals(expected)||value.equals("craftengine:"+expected);}
     private static Object value(Object object){if(object instanceof ConfigurationSection section)return value(section.getValues(false));if(object instanceof Map<?,?> map){var result=new LinkedHashMap<String,Object>();map.forEach((key,item)->result.put(key.toString(),value(item)));return result;}if(object instanceof List<?> list)return list.stream().map(AdvancedRackMigration::value).collect(java.util.stream.Collectors.toCollection(ArrayList::new));return object;}

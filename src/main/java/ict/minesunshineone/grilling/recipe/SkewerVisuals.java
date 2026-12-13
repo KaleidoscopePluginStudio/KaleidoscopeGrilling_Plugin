@@ -26,7 +26,14 @@ public final class SkewerVisuals extends RetainingSectionParser {
     private record Data(int shape,int source,List<Integer> colors) { }
     public record PlateData(List<Float> floats,List<String> strings,List<Integer> colors,String revision) { }
     private static final NamespacedKey REVISION=new NamespacedKey("kaleidoscope_grilling","visual_revision");
-    private static final String PLATE_REVISION="plate-2:";
+    private static final String PLATE_REVISION="plate-3:";
+    private static final int DEFAULT_PREVIEW_SHAPE=21;
+    private static final String DEFAULT_DARK_SOURCE="kaleidoscope_grilling:raw_beef_skewer";
+    private static final List<String> DEFAULT_SECRET_INGREDIENTS=List.of(
+            "minecraft:apple",
+            "kaleidoscope_grilling:beef_chunks",
+            "minecraft:brown_mushroom"
+    );
     private final KaleidoscopeGrillingPlugin plugin;
     private final LoadingStage stage=new LoadingStage("grilling skewer visuals");
     private View pending;
@@ -140,11 +147,29 @@ public final class SkewerVisuals extends RetainingSectionParser {
     }
     private Data metadata(View current,ItemStack stack,int stage) {
         var data=SkewerData.visualIngredients(stack,stage);var ingredients=data.ingredients();String id=Items.id(stack);
-        int shape=SkewerVisualRules.state(id,ingredients.size(),SkewerData.variants(stack));
-        if(SkewerData.failed(stack))return new Data(shape,current.sources.getOrDefault(SkewerData.failedSource(stack),0),List.of());
-        var palettes=ingredients.stream().map(ingredient->current.palettes.getOrDefault(Items.id(ingredient),FALLBACK)).toList();
-        // The second float selects a failure source only on failed items; assembled items use it for GUI masks.
-        int gui=SkewerGui.state(SkewerData.raw(stack).stream().map(Items::id).toList(),SkewerData.variants(stack),ingredients.size());
-        return new Data(shape,gui,SkewerGui.colors(SkewerPalette.colors(palettes,stage,data.hasCooked()),ingredients.size()));
+        int[] variants=SkewerData.variants(stack);
+        int shape=SkewerVisualRules.state(id,ingredients.size(),variants);
+        if(SkewerData.failed(stack)){
+            int source=current.sources.getOrDefault(SkewerData.failedSource(stack),0);
+            if(source==0&&shape==0){
+                if(id.equals("kaleidoscope_grilling:dark_grilling"))source=current.sources.getOrDefault(DEFAULT_DARK_SOURCE,1);
+                else if(id.equals("kaleidoscope_grilling:mysterious_skewer"))shape=DEFAULT_PREVIEW_SHAPE;
+            }
+            return new Data(shape,source,List.of());
+        }
+        List<int[]> palettes;
+        int gui;
+        int visibleCount=ingredients.size();
+        if(visibleCount==0&&SkewerData.secret(stack)){
+            shape=DEFAULT_PREVIEW_SHAPE;
+            visibleCount=DEFAULT_SECRET_INGREDIENTS.size();
+            palettes=DEFAULT_SECRET_INGREDIENTS.stream().map(ingredient->current.palettes.getOrDefault(ingredient,FALLBACK)).toList();
+            gui=SkewerGui.state(DEFAULT_SECRET_INGREDIENTS,new int[0],visibleCount);
+        }else{
+            palettes=ingredients.stream().map(ingredient->current.palettes.getOrDefault(Items.id(ingredient),FALLBACK)).toList();
+            // The second float selects a failure source only on failed items; assembled items use it for GUI masks.
+            gui=SkewerGui.state(SkewerData.raw(stack).stream().map(Items::id).toList(),variants,visibleCount);
+        }
+        return new Data(shape,gui,SkewerGui.colors(SkewerPalette.colors(palettes,stage,data.hasCooked()),visibleCount));
     }
 }

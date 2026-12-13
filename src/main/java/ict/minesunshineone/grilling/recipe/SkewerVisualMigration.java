@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.recipe;
 
 import com.google.gson.*;
+import net.kaleidoscope.lib.plugin.ContentInstaller;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
@@ -63,7 +64,7 @@ public final class SkewerVisualMigration {
             }
             if(count>0)changes.add(new Change(file,before,current,count));
         }
-        int changed=0;for(var change:changes){save(change);changed+=change.count;}return changed;
+        int changed=0;for(var change:changes){save(root,change);changed+=change.count;}return changed;
     }
     private static Path inside(Path root,String name)throws IOException {Path file=root.resolve(name).toRealPath();if(!file.startsWith(root))throw new IOException("Skewer configuration points outside pack");return file;}
     private static YamlConfiguration load(String value)throws IOException {return net.kaleidoscope.lib.util.CeYaml.load(value);}
@@ -75,13 +76,15 @@ public final class SkewerVisualMigration {
         else if(value.isJsonObject()){text.append('{');boolean first=true;for(var key:new TreeSet<>(value.getAsJsonObject().keySet())){if(!first)text.append(',');first=false;text.append(new JsonPrimitive(key)).append(':');canonical(value.getAsJsonObject().get(key),text);}text.append('}');}
         else text.append("null");
     }
-    private static void save(Change change)throws IOException {
+    private static void save(Path root,Change change)throws IOException {
+        byte[] next=change.after.saveToString().getBytes(StandardCharsets.UTF_8);
         String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(change.before)).substring(0,16);}catch(NoSuchAlgorithmException error){throw new IllegalStateException(error);}
         Path backup=change.file.resolveSibling(change.file.getFileName()+".pre-skewer-models-"+hash+".bak");
         if(Files.exists(backup)){if(!Arrays.equals(Files.readAllBytes(backup),change.before))throw new IOException("Conflicting skewer model backup");}else Files.write(backup,change.before,StandardOpenOption.CREATE_NEW);
         Path temporary=Files.createTempFile(change.file.getParent(),"skewer-models-",".tmp");
-        try{Files.writeString(temporary,change.after.saveToString(),StandardCharsets.UTF_8);if(!Arrays.equals(Files.readAllBytes(change.file),change.before))throw new IOException("Skewer configuration changed during migration");
+        try{Files.write(temporary,next);if(!Arrays.equals(Files.readAllBytes(change.file),change.before))throw new IOException("Skewer configuration changed during migration");
             try{Files.move(temporary,change.file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException unavailable){Files.move(temporary,change.file,StandardCopyOption.REPLACE_EXISTING);}
         }finally{Files.deleteIfExists(temporary);}
+        ContentInstaller.recordMigration(root,change.file,change.before,next,ApplianceMigration.stockHashes());
     }
 }

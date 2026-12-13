@@ -55,6 +55,53 @@ furniture:
           entries:
             - type: item
               item: kaleidoscope_grilling:pepper_leaves
+              conditions:
+                - type: any_of
+                  terms:
+                    - type: match_item
+                      id: minecraft:shears
+                    - type: enchantment
+                      predicate: minecraft:silk_touch>=1
+        - rolls: 1
+          conditions:
+            - type: inverted
+              term:
+                type: any_of
+                terms:
+                  - type: match_item
+                    id: minecraft:shears
+                  - type: enchantment
+                    predicate: minecraft:silk_touch>=1
+            - type: table_bonus
+              enchantment: minecraft:fortune
+              chances:
+                - 0.1
+                - 0.125
+                - 0.16667
+                - 0.2
+          entries:
+            - type: item
+              item: kaleidoscope_grilling:pepper_sapling
+        - rolls: 1
+          conditions:
+            - type: inverted
+              term:
+                type: any_of
+                terms:
+                  - type: match_item
+                    id: minecraft:shears
+                  - type: enchantment
+                    predicate: minecraft:silk_touch>=1
+            - type: table_bonus
+              enchantment: minecraft:fortune
+              chances:
+                - 0.02
+                - 0.02222
+                - 0.025
+                - 0.03333
+          entries:
+            - type: item
+              item: minecraft:stick
   kaleidoscope_grilling:pepper_sapling:
     settings:
       item: kaleidoscope_grilling:pepper_sapling
