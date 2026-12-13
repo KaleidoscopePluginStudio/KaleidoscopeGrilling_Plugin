@@ -4,6 +4,8 @@ import java.util.*;
 
 public final class OilPressProcess {
     public static final int CAPACITY = 4, REQUIRED = 16, COOLDOWN = 10, IMPACT = 6;
+    static final List<String> PHASES = List.of("empty", "cake_1", "cake_2", "cake_3", "cake_4",
+            "press_1", "press_2", "press_3", "press_4");
     private record Impact(UUID player, int amount, long due) { }
     private final Map<UUID, Long> cooldowns = new HashMap<>();
     private final List<Impact> impacts = new ArrayList<>();
@@ -34,5 +36,10 @@ public final class OilPressProcess {
     public void noContainer() { progress = REQUIRED - 1; waiting = true; delay = 0; }
     public void completed() { progress = 0; delay = 0; waiting = false; }
     public void unload() { impacts.clear(); cooldowns.clear(); }
+    /** Display only: a partial load cannot be pressing, even if a stale checkpoint has progress. */
+    public String visualPhase(int cakes) {
+        return PHASES.get(cakes == CAPACITY ? CAPACITY + visualStage() : cakes);
+    }
+
     public int visualStage() { return progress <= 0 ? 0 : Math.min(4, (progress + 3) / 4); }
 }

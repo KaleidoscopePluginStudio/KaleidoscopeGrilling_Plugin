@@ -148,17 +148,19 @@ public final class ApplianceMigration {
 
     /** Replace only the previous shipped barrier carrier, never an operator's customized vat. */
     static int stockVatCarrier(Path pack, String replacement) throws IOException {
-        return migrateStockCarrier(pack, VAT, LEGACY_VAT_LF, replacement, false);
+        return migrateStockCarrier(pack, VAT, List.of(LEGACY_VAT_LF), replacement, false);
     }
 
     static int stockPressCarrier(Path pack, String replacement) throws IOException {
-        return migrateStockCarrier(pack, PRESS, LEGACY_PRESS_LF, replacement, true);
+        // Use the same shipped fingerprints as the installer, not the server's mutable managed index.
+        String stock = stockHashes().getProperty(PRESS, LEGACY_PRESS_LF);
+        return migrateStockCarrier(pack, PRESS, Arrays.asList(stock.split(",")), replacement, true);
     }
 
     private static int migrateStockCarrier(
             Path pack,
             String member,
-            String legacyHash,
+            List<String> legacyHashes,
             String replacement,
             boolean press
     ) throws IOException {
@@ -174,32 +176,12 @@ public final class ApplianceMigration {
         }
         byte[] original = Files.readAllBytes(file);
         String normalized = new String(original, StandardCharsets.UTF_8).replace("\r\n", "\n");
-        if (!sha256(normalized.getBytes(StandardCharsets.UTF_8)).equals(legacyHash)) {
+        if (!legacyHashes.contains(sha256(normalized.getBytes(StandardCharsets.UTF_8)))) {
             return 0;
         }
         YamlConfiguration defaults = load(replacement);
         if (press) {
-            ConfigurationSection station = defaults.getConfigurationSection("blocks." + NS + "oil_press");
-            ConfigurationSection appearances = station == null ? null : station.getConfigurationSection("states.appearances");
-            if (appearances == null
-                    || appearances.getKeys(false).size() != 100
-                    || !station.getStringList("settings.tags").contains("minecraft:mineable/axe")
-                    || station.getBoolean("settings.can_occlude", true)) {
-                throw new IOException("Missing stock press mining definition");
-            }
-            for (String facing : List.of("north", "east", "south", "west")) {
-                for (int cake = 0; cake <= 4; cake++) {
-                    for (int stage = 0; stage <= 4; stage++) {
-                        String state = "facing=" + facing + ",cake_count=" + cake + ",press_stage=" + stage;
-                        if (!PRESS_CARRIER.equals(appearances.getString(state + ".state"))
-                                || !appearances.getBoolean(state + ".transparent")
-                                || !("show:kaleidoscope_grilling/oil_press/" + cake + "/" + stage)
-                                        .equals(appearances.getString(state + ".entity_renderer.item"))) {
-                            throw new IOException("Missing stock press appearance: " + state);
-                        }
-                    }
-                }
-            }
+            validateStockPress(defaults);
         } else {
             ConfigurationSection vat = defaults.getConfigurationSection("blocks." + NS + "big_vat");
             if (vat == null
@@ -211,6 +193,45 @@ public final class ApplianceMigration {
         }
         save(root, file, original, replacement);
         return 1;
+    }
+
+    private static void validateStockPress(YamlConfiguration defaults) throws IOException {
+        ConfigurationSection station = defaults.getConfigurationSection("blocks." + GrillingKeys.OIL_PRESS);
+        if (station == null || !(NS + "oil_appliance").equals(station.getString("behavior.type"))
+                || !"oil_press".equals(station.getString("behavior.station"))
+                || !station.getStringList("settings.tags").contains("minecraft:mineable/axe")
+                || station.getBoolean("settings.can_occlude", true)) {
+            throw new IOException("Missing stock press mining definition");
+        }
+        ConfigurationSection properties = station.getConfigurationSection("states.properties");
+        ConfigurationSection appearances = station.getConfigurationSection("states.appearances");
+        ConfigurationSection variants = station.getConfigurationSection("states.variants");
+        if (properties == null || !properties.getKeys(false).equals(Set.of("facing", "phase"))
+                || !"4-direction".equals(properties.getString("facing.type"))
+                || !"north".equals(properties.getString("facing.default"))
+                || !"string".equals(properties.getString("phase.type"))
+                || !"empty".equals(properties.getString("phase.default"))
+                || !OilPressProcess.PHASES.equals(properties.getStringList("phase.values"))
+                || appearances == null || appearances.getKeys(false).size() != 36
+                || variants == null || variants.getKeys(false).size() != 36) {
+            throw new IOException("Incomplete stock press phase definition");
+        }
+        List<String> directions = List.of("north", "east", "south", "west");
+        for (int i = 0; i < OilPressProcess.PHASES.size(); i++) {
+            int cake = Math.min(i, OilPressProcess.CAPACITY);
+            String item = "show:kaleidoscope_grilling/oil_press/" + cake + "/" + (i - cake);
+            for (int face = 0; face < directions.size(); face++) {
+                String state = "facing=" + directions.get(face) + ",phase=" + OilPressProcess.PHASES.get(i);
+                if (!state.equals(variants.getString(state + ".appearance"))
+                        || !PRESS_CARRIER.equals(appearances.getString(state + ".state"))
+                        || !(NS + "block/oil_press_mining_carrier").equals(appearances.getString(state + ".model"))
+                        || !appearances.getBoolean(state + ".transparent")
+                        || !item.equals(appearances.getString(state + ".entity_renderer.item"))
+                        || appearances.getInt(state + ".entity_renderer.yaw", -1) != face * 90) {
+                    throw new IOException("Invalid stock press appearance: " + state);
+                }
+            }
+        }
     }
 
     static int apply(Path pack, String source) throws IOException {
