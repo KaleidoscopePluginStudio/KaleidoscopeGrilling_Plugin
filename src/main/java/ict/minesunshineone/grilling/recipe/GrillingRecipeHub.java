@@ -33,35 +33,41 @@ public final class GrillingRecipeHub {
                         "有序穿串",
                         "kaleidoscope_grilling:raw_beef_skewer",
                         List.of("副手持木棍，主手按 1→2→3 顺序穿制生串", "含全部有序串谱与自定义秘制串规则"),
-                        () -> skewerRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.skewers() == null ? null : plugin.skewers().recipes(),
+                                () -> skewerRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "grill",
                         "烧烤架",
                         "kaleidoscope_grilling:grill",
                         List.of("生串烤制为熟串（800 tick / 40 秒）", "需点炭、刷油、间隔翻面 4 次并撒调料"),
-                        () -> grillRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.recipes() == null ? null : plugin.recipes().forStation("grill"),
+                                () -> grillRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "oil_press",
                         "榨油机",
                         "kaleidoscope_grilling:oil_press",
                         List.of("放入 4 块油饼，用压榨石或铁砧压榨出菜籽油", "菜籽油自动输出至附近大油缸，副产油渣"),
-                        () -> oilPressRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.recipes() == null ? null : List.of(
+                                plugin.recipes().forStation("oil_press"), plugin.getConfig().getStringList("press-stones")),
+                                () -> oilPressRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "seasoning",
                         "调料瓶调配",
                         GrillingKeys.SPECIAL_SEASONING,
                         List.of("最多 8 味粉料（含 3 种必需基料），摇匀 4 秒", "点击各粉料查看属性与增益效果"),
-                        () -> seasoningRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.seasonings() == null ? null : plugin.seasonings().revision(),
+                                () -> seasoningRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "special",
                         "特殊手搓与大油缸",
                         "kaleidoscope_grilling:big_vat",
                         List.of("红薯粉皮手搓、凉拌折耳根、烤串书记录/清空", "大油缸流体存取与油壶热效换装"),
-                        () -> specialAndVatRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin"),
+                                () -> specialAndVatRecipes(plugin))
                 )
         );
     }
@@ -120,10 +126,7 @@ public final class GrillingRecipeHub {
             return List.of();
         }
         List<RecipeEntry> entries = new ArrayList<>();
-        for (StationRecipe recipe : book.all()) {
-            if (!"grill".equals(recipe.station())) {
-                continue;
-            }
+        for (StationRecipe recipe : book.forStation("grill")) {
             RecipeEntry.Builder builder = RecipeEntry.builder("grill/" + recipe.id(), recipe.result(), recipe.count())
                     .note("烤制时长：" + formatTicks(recipe.ticks()))
                     .note("步骤 1：使用煤炭/木炭点燃烧烤架，放上 1~3 串生串")
@@ -183,10 +186,7 @@ public final class GrillingRecipeHub {
         }
         List<String> pressTools = resolvePressTools(plugin);
         List<RecipeEntry> entries = new ArrayList<>();
-        for (StationRecipe recipe : book.all()) {
-            if (!"oil_press".equals(recipe.station())) {
-                continue;
-            }
+        for (StationRecipe recipe : book.forStation("oil_press")) {
             int cakeCount = Math.max(1, recipe.ingredients().size());
             String cakeId = recipe.ingredients().isEmpty()
                     ? "kaleidoscope_grilling:oil_cake"

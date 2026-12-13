@@ -37,7 +37,11 @@ public final class SeasoningBottleBehavior extends BukkitBlockBehavior implement
     }
     @Override public ImmutableBlockState updateStateForPlacement(BlockPlaceContext context, ImmutableBlockState state) {
         if (context.getClickedFace() != Direction.UP) return null;
-        return state.with(state.<Direction>getProperty("facing"), context.getHorizontalDirection().opposite()).with(state.<Integer>getProperty("count"), 1);
+        var facing = state.<Direction>getProperty("facing");
+        if (facing != null) state = state.with(facing, context.getHorizontalDirection().opposite());
+        var count = state.<Integer>getProperty("count");
+        if (count != null) state = state.with(count, 1);
+        return state;
     }
     @Override public boolean canUseOnBlockIfSecondaryUseActive(UseOnContext context, ImmutableBlockState state) { return true; }
     @Override public InteractionResult useOnBlock(UseOnContext context, ImmutableBlockState state) {

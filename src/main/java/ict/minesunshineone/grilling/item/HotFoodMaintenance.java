@@ -1,9 +1,9 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.scheduler.ClientTickService;
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
-import ict.minesunshineone.grilling.block.entity.render.PlayerTickDispatcher;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import io.papermc.paper.persistence.PersistentDataContainerView;
@@ -49,7 +49,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
-/** Expiry runs on entity regions; player maintenance shares grilling's unified PlayerTickDispatcher. */
+/** Expiry runs on entity regions; player maintenance shares the shared ClientTickService. */
 public final class HotFoodMaintenance implements Listener, AutoCloseable {
     private static final String STORAGE_COMPAT = "ict.minesunshineone.grilling.item.compat.HotFoodStorageBridgeCompat";
     private static final String GRILLING_NAMESPACE = "kaleidoscope_grilling";
@@ -121,7 +121,7 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
         this.badge = new HotFoodBadge(this.plugin);
         Bukkit.getPluginManager().registerEvents(this, this.plugin);
-        this.playerTickHandle = PlayerTickDispatcher.register(
+        this.playerTickHandle = ClientTickService.register(
                 this.plugin,
                 () -> !this.closed && this.plugin.isEnabled(),
                 this::tickPlayer,

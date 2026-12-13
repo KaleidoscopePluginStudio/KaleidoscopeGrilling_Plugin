@@ -1,180 +1,18 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import net.kaleidoscope.lib.scheduler.SafeScheduler;
-import org.bukkit.Bukkit;
+import net.kaleidoscope.lib.scheduler.ClientTickService;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 
-/**
- * Shared Paper 1.21.2+ ClientTickEndEvent / 1.21.1 entity-scheduler player tick multiplexer.
- * All per-tick grilling player subsystems share one listener/fallback task per plugin.
- */
+/** Compatibility facade for callers compiled against the original dispatcher. */
+@Deprecated
 public final class PlayerTickDispatcher {
-    private static final Map<Plugin, Hub> HUBS = new ConcurrentHashMap<>();
-
-    private record Subscriber(BooleanSupplier hasWork, Consumer<Player> onTick, Consumer<Player> onQuit) { }
-
     private PlayerTickDispatcher() { }
 
-    public static AutoCloseable register(
-            Plugin plugin,
-            BooleanSupplier hasWork,
-            Consumer<Player> onTick,
-            Consumer<Player> onQuit
-    ) {
-        Subscriber subscriber = new Subscriber(hasWork, onTick, onQuit);
-        Hub hub;
-        synchronized (HUBS) {
-            hub = HUBS.computeIfAbsent(plugin, Hub::new);
-            hub.subscribers.add(subscriber);
-        }
-        return () -> {
-            synchronized (HUBS) {
-                hub.subscribers.remove(subscriber);
-                if (hub.subscribers.isEmpty() && HUBS.remove(plugin, hub)) {
-                    hub.close();
-                }
-            }
-        };
-    }
-
-    private static final class Hub implements Listener, AutoCloseable {
-        private final Plugin plugin;
-        private final CopyOnWriteArrayList<Subscriber> subscribers = new CopyOnWriteArrayList<>();
-        private final Map<UUID, ScheduledTask> fallbackTasks = new ConcurrentHashMap<>();
-        private final boolean nativeClientTick;
-        private volatile boolean closed;
-
-        Hub(Plugin plugin) {
-            this.plugin = plugin;
-            this.nativeClientTick = registerClientTickHook();
-            Bukkit.getPluginManager().registerEvents(this, plugin);
-            if (!this.nativeClientTick) {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    startFallbackTicker(player);
-                }
-            }
-        }
-
-        private boolean anyActive() {
-            for (Subscriber subscriber : this.subscribers) {
-                if (subscriber.hasWork.getAsBoolean()) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private void dispatch(Player player) {
-            for (Subscriber subscriber : this.subscribers) {
-                if (subscriber.hasWork.getAsBoolean()) {
-                    subscriber.onTick.accept(player);
-                }
-            }
-        }
-
-        @SuppressWarnings("unchecked")
-        private boolean registerClientTickHook() {
-            try {
-                Class<? extends Event> eventClass = (Class<? extends Event>)
-                        Class.forName("io.papermc.paper.event.packet.ClientTickEndEvent");
-                MethodHandle getPlayer = MethodHandles.publicLookup()
-                        .unreflect(eventClass.getMethod("getPlayer"))
-                        .asType(MethodType.methodType(Player.class, Event.class));
-                Bukkit.getPluginManager().registerEvent(eventClass, this, EventPriority.MONITOR, (listener, event) -> {
-                    if (this.closed || !anyActive() || !eventClass.isInstance(event)) {
-                        return;
-                    }
-                    try {
-                        Player player = (Player) getPlayer.invokeExact(event);
-                        if (player != null) {
-                            dispatch(player);
-                        }
-                    } catch (Throwable error) {
-                        if (error instanceof Error fatal) {
-                            throw fatal;
-                        }
-                    }
-                }, this.plugin, false);
-                return true;
-            } catch (ClassNotFoundException | NoSuchMethodException | IllegalAccessException legacyPaper1211) {
-                return false;
-            }
-        }
-
-        private void startFallbackTicker(Player player) {
-            if (this.closed || this.nativeClientTick) {
-                return;
-            }
-            UUID id = player.getUniqueId();
-            ScheduledTask task = SafeScheduler.runEntityAtFixedRate(this.plugin, player, scheduled -> {
-                if (this.closed || !player.isOnline()) {
-                    scheduled.cancel();
-                    this.fallbackTasks.remove(id, scheduled);
-                    return;
-                }
-                if (anyActive()) {
-                    dispatch(player);
-                }
-            }, () -> this.fallbackTasks.remove(id), 1L, 1L);
-            if (task != null) {
-                ScheduledTask previous = this.fallbackTasks.put(id, task);
-                if (previous != null) {
-                    previous.cancel();
-                }
-                if (this.closed) {
-                    task.cancel();
-                    this.fallbackTasks.remove(id, task);
-                }
-            }
-        }
-
-        @EventHandler(priority = EventPriority.MONITOR)
-        public void onJoin(PlayerJoinEvent event) {
-            if (!this.nativeClientTick) {
-                startFallbackTicker(event.getPlayer());
-            }
-        }
-
-        @EventHandler(priority = EventPriority.MONITOR)
-        public void onQuit(PlayerQuitEvent event) {
-            Player player = event.getPlayer();
-            ScheduledTask task = this.fallbackTasks.remove(player.getUniqueId());
-            if (task != null) {
-                task.cancel();
-            }
-            for (Subscriber subscriber : this.subscribers) {
-                if (subscriber.onQuit != null) {
-                    subscriber.onQuit.accept(player);
-                }
-            }
-        }
-
-        @Override
-        public void close() {
-            this.closed = true;
-            HandlerList.unregisterAll(this);
-            for (ScheduledTask task : this.fallbackTasks.values()) {
-                task.cancel();
-            }
-            this.fallbackTasks.clear();
-        }
+    public static AutoCloseable register(Plugin plugin, BooleanSupplier hasWork, Consumer<Player> onTick,
+                                         Consumer<Player> onQuit) {
+        return ClientTickService.register(plugin, hasWork, onTick, onQuit);
     }
 }

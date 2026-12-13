@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
+import net.kaleidoscope.lib.scheduler.ClientTickService;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -147,7 +148,7 @@ public final class GrillAmbience implements AutoCloseable {
 
     public GrillAmbience(KaleidoscopeGrillingPlugin plugin) {
         this.plugin = plugin;
-        this.tickHandle = PlayerTickDispatcher.register(
+        this.tickHandle = ClientTickService.register(
                 plugin,
                 () -> !this.closed && (this.activeCount.get() > 0 || !this.sessions.isEmpty()),
                 this::tickPlayer,

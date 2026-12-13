@@ -1,6 +1,5 @@
 package ict.minesunshineone.grilling.item;
 
-import ict.minesunshineone.grilling.api.OilPressContainerApi;
 import ict.minesunshineone.grilling.block.entity.AdvancedRackController;
 import ict.minesunshineone.grilling.block.entity.GrillController;
 import ict.minesunshineone.grilling.block.entity.OilPotController;
@@ -21,14 +20,12 @@ import java.util.Locale;
 import java.util.Map;
 import net.kaleidoscope.lib.effect.EffectHud;
 import net.kaleidoscope.lib.hud.BlockHudProvider;
+import net.kaleidoscope.lib.hud.BlockHudAccess;
 import net.kaleidoscope.lib.hud.BlockHudSnapshot;
 import net.kaleidoscope.lib.item.Items;
-import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
 import net.momirealms.craftengine.bukkit.entity.furniture.BukkitFurniture;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
-import net.momirealms.craftengine.core.world.BlockPos;
-import net.momirealms.craftengine.core.world.CEWorld;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -70,47 +67,41 @@ public final class GrillingBlockHud implements BlockHudProvider {
         if (player == null || block == null || !this.plugin.isEnabled()) {
             return null;
         }
-        World world = block.getWorld();
-        var adapted = BukkitAdaptor.adapt(world);
-        if (adapted == null) {
-            return null;
-        }
-        CEWorld storage = adapted.storageWorld();
-        if (storage != null) {
-            BlockPos pos = new BlockPos(block.getX(), block.getY(), block.getZ());
-            BlockEntity entity = storage.getBlockEntityAtIfLoaded(pos);
-            if (entity != null && entity.isValid()) {
-                GrillController grill = entity.controller.get(GrillController.class, 0);
-                if (grill != null) {
-                    return buildGrill(player, grill);
-                }
-                OilPressController press = entity.controller.get(OilPressController.class, 0);
-                if (press != null) {
-                    return buildOilPress(player, press);
-                }
-                VatController vat = entity.controller.get(VatController.class, 0);
-                if (vat != null && vat.owned()) {
-                    return buildVat(player, vat);
-                }
-                OilPotController oilPot = entity.controller.get(OilPotController.class, 0);
-                if (oilPot != null) {
-                    return buildOilPot(player, oilPot);
-                }
-                SeasoningBottleController bottle = entity.controller.get(SeasoningBottleController.class, 0);
-                if (bottle != null) {
-                    return buildSeasoningBottle(player, bottle);
-                }
-                AdvancedRackController rack = entity.controller.get(AdvancedRackController.class, 0);
-                if (rack != null && rack.valid()) {
-                    return buildAdvancedRack(player, rack);
-                }
-                SkewerPlateController plate = entity.controller.get(SkewerPlateController.class, 0);
-                if (plate != null) {
-                    return buildSkewerPlate(player, plate);
-                }
+        BlockHudAccess access = BlockHudAccess.target(player, block);
+        if (access == null) return null;
+        BlockEntity entity = access.entity();
+        if (entity != null) {
+            GrillController grill = entity.controller.get(GrillController.class, 0);
+            if (grill != null) {
+                return buildGrill(player, grill);
+            }
+            OilPressController press = entity.controller.get(OilPressController.class, 0);
+            if (press != null) {
+                return buildOilPress(player, press);
+            }
+            VatController vat = entity.controller.get(VatController.class, 0);
+            if (vat != null && vat.owned()) {
+                return buildVat(player, vat);
+            }
+            OilPotController oilPot = entity.controller.get(OilPotController.class, 0);
+            if (oilPot != null) {
+                return buildOilPot(player, oilPot);
+            }
+            SeasoningBottleController bottle = entity.controller.get(SeasoningBottleController.class, 0);
+            if (bottle != null) {
+                return buildSeasoningBottle(player, bottle);
+            }
+            AdvancedRackController rack = entity.controller.get(AdvancedRackController.class, 0);
+            if (rack != null && rack.valid()) {
+                return buildAdvancedRack(player, rack);
+            }
+            SkewerPlateController plate = entity.controller.get(SkewerPlateController.class, 0);
+            if (plate != null) {
+                return buildSkewerPlate(player, plate);
             }
         }
-        if (hitLocation != null) {
+        // Only the book's Interaction hitboxes warrant a nearby metadata lookup, not every solid block.
+        if (face == BlockFace.SELF && hitLocation != null) {
             SkewerBookController book = findSkewerBook(player, hitLocation);
             if (book != null) {
                 return buildSkewerBook(player, book);
@@ -187,33 +178,9 @@ public final class GrillingBlockHud implements BlockHudProvider {
 
         builder.bar(zh ? "压榨进度" : "Pressing", data.progress() / 16.0f, PRESS_ACCENT, data.progress() + " / 16");
 
-        OilPressController.HudTarget target = press.hudContainer();
-        OilPressContainerApi.TransferResult res = target.result();
-        int vatAmount = target.amount();
-        switch (res.status()) {
-            case NO_CONTAINER -> builder.line(
-                    BlockHudSnapshot.tr("hud.kaleidoscope_grilling.press.vat.none", "附近没有可接收菜籽油的大缸"),
-                    WARN_COLOR);
-            case INCOMPATIBLE -> builder.line(
-                    BlockHudSnapshot.tr("hud.kaleidoscope_grilling.press.vat.wrong", "附近大缸内容不符：仅可接收菜籽油"),
-                    WARN_COLOR);
-            case FULL -> {
-                if (vatAmount >= 0) {
-                    builder.line((zh ? "附近大缸容量不足：" : "Nearby Vat Full: ") + (vatAmount / 1000) + (zh ? "/8 桶" : "/8 B"), WARN_COLOR);
-                } else {
-                    builder.line(BlockHudSnapshot.tr("hud.kaleidoscope_grilling.press.vat.compatible_full", "附近兼容容器容量不足"), WARN_COLOR);
-                }
-            }
-            case SUCCESS -> {
-                if (vatAmount >= 0) {
-                    builder.line((zh ? "集油大缸：" : "Nearby Vat: ") + (vatAmount / 1000) + (zh ? "/8 桶" : "/8 B"), OK_COLOR);
-                } else {
-                    String handler = res.handlerId() == null ? "" : res.handlerId().toString();
-                    builder.line((zh ? "兼容容器：" : "Compatible: ") + handler, OK_COLOR);
-                }
-            }
-            case REGION_UNAVAILABLE -> builder.line(zh ? "附近容器暂不可检查" : "Nearby container unavailable", WARN_COLOR);
-        }
+        // The machine's nearby-container probe reads up to 405 positions without viewer permissions.
+        // Only show tank contents on the separately authorized vat card.
+        builder.line(zh ? "对准大缸查看容量" : "Look at a vat to see its capacity", MUTED_COLOR);
 
         builder.line(
                 zh ? ("本批产出：菜籽油 " + data.cakes() + " 桶 · 油渣 " + data.cakes() + " 个")
@@ -463,7 +430,9 @@ public final class GrillingBlockHud implements BlockHudProvider {
 
     private SkewerBookController findSkewerBook(Player player, Location hitLocation) {
         World world = hitLocation.getWorld();
-        if (world == null || !Bukkit.isOwnedByCurrentRegion(hitLocation)) {
+        if (world == null || world != player.getWorld() || !BlockHudAccess.ownedSearchArea(world,
+                hitLocation.getX() - 0.75, hitLocation.getZ() - 0.75,
+                hitLocation.getX() + 0.75, hitLocation.getZ() + 0.75)) {
             return null;
         }
         Location eye = player.getEyeLocation();
@@ -472,18 +441,17 @@ public final class GrillingBlockHud implements BlockHudProvider {
         SkewerBookController best = null;
         double bestDistSq = 0.30; // ~0.55 block radius around ray/hit point
         for (Entity entity : world.getNearbyEntities(hitLocation, 0.75, 0.75, 0.75)) {
-            if (!Bukkit.isOwnedByCurrentRegion(entity)) {
+            if (!Bukkit.isOwnedByCurrentRegion(entity) || !entity.isValid()) {
                 continue;
             }
             BukkitFurniture furniture = CraftEngineFurniture.getLoadedFurnitureByMetaEntity(entity);
-            if (furniture == null) {
-                continue;
-            }
-            SkewerBookController controller = furniture.controller.get(SkewerBookController.class, 0);
-            if (controller == null) {
+            if (furniture == null || !furniture.isValid()) {
                 continue;
             }
             Location center = furniture.location();
+            if (!BlockHudAccess.canView(player, center) || !entity.isValid() || !furniture.isValid()) continue;
+            SkewerBookController controller = furniture.controller.get(SkewerBookController.class, 0);
+            if (controller == null) continue;
             Vector toCenter = center.toVector().subtract(eye.toVector());
             double along = toCenter.dot(rayDir);
             if (along < 0.0 || along > hitDist + 0.5) {

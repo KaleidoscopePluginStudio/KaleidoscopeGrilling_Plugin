@@ -211,7 +211,12 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     void registerShapeCleanup(Runnable restore) { registerShapeRestore(restore); }
 
     @Override
-    protected int requiredLibApiLevel() { return 2; }
+    protected java.util.List<String> requiredBlockPaths() {
+        return java.util.List.of("grill", "oil_press", "big_vat", "advanced_rack", "skewer_plate");
+    }
+
+    @Override
+    protected int requiredLibApiLevel() { return 3; }
 
     void registerParser(ConfigParser parser) { registerManagedParser(parser); }
 
@@ -322,6 +327,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     @Override
     public void onEnable() {
         super.onEnable();
+        if (!isEnabled()) return;
         GrillingBehaviorRegistrar.registerAll(this);
     }
 

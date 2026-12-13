@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
+import net.kaleidoscope.lib.scheduler.ClientTickService;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -81,7 +82,7 @@ public final class NativeOilParticles implements AutoCloseable {
 
     public NativeOilParticles(KaleidoscopeGrillingPlugin plugin) {
         this.plugin = plugin;
-        this.tickHandle = PlayerTickDispatcher.register(
+        this.tickHandle = ClientTickService.register(
                 plugin,
                 () -> !this.closed && this.activeCount.get() > 0 && this.plugin.worldOilsReady(),
                 this::tickPlayer,

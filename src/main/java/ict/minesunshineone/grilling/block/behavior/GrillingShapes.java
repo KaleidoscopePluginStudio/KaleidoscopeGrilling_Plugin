@@ -1,16 +1,23 @@
 package ict.minesunshineone.grilling.block.behavior;
 
+import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.recipe.ApplianceShapes;
 import ict.minesunshineone.grilling.recipe.AdvancedRackRules;
 import net.kaleidoscope.lib.block.ShapeStateCache;
+import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.bukkit.util.BlockStateUtils;
+import net.momirealms.craftengine.bukkit.util.LocationUtils;
 import net.momirealms.craftengine.core.block.*;
 import net.momirealms.craftengine.core.util.Direction;
+import net.momirealms.craftengine.core.world.BlockPos;
+import net.momirealms.craftengine.proxy.minecraft.world.level.LevelProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.level.block.state.BlockBehaviourProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.phys.AABBProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.phys.shapes.ShapesProxy;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.event.*;
 import java.lang.invoke.*;
 import java.lang.reflect.Field;
@@ -30,20 +37,36 @@ public final class GrillingShapes implements Listener,AutoCloseable {
         } catch(ReflectiveOperationException error) {throw new ExceptionInInitializerError(error);}
     }
     private record Shape(Object outline,Object collision,boolean leaves,Map<Direction,Object> facing,Object[] counts) implements BlockShape {
-        private Object outline(Object state) {
+        private Object outline(Object state,Object level,Object pos) {
             var custom=((DelegatingBlockState)state).blockState();
             if(facing!=null)return facing.get(custom.<Direction>get(custom.getProperty("facing")));
-            if(counts!=null)return counts[custom.<Integer>get(custom.getProperty("count"))-1];
+            if(counts!=null) {
+                var countProp=custom.<Integer>getProperty("count");
+                if(countProp!=null)return counts[Math.clamp(custom.get(countProp),1,counts.length)-1];
+                int count=1;
+                if(level!=null&&pos!=null&&LevelProxy.CLASS.isInstance(level)) {
+                    World world=LevelProxy.INSTANCE.getWorld(level);
+                    BlockPos blockPos=LocationUtils.fromBlockPos(pos);
+                    if(world!=null&&world.isChunkLoaded(blockPos.x()>>4,blockPos.z()>>4)&&Bukkit.isOwnedByCurrentRegion(world,blockPos.x()>>4,blockPos.z()>>4)) {
+                        var adapted=BukkitAdaptor.adapt(world);
+                        var storage=adapted==null?null:adapted.storageWorld();
+                        var entity=storage==null?null:storage.getBlockEntityAtIfLoaded(blockPos,false);
+                        var controller=entity==null?null:entity.controller.get(SeasoningBottleController.class,0);
+                        if(controller!=null)count=Math.clamp(controller.bottleCount(),1,counts.length);
+                    }
+                }
+                return counts[count-1];
+            }
             return outline;
         }
-        @Override public Object getShape(Object block,Object state,Object level,Object pos,Object context) {return outline(state);}
+        @Override public Object getShape(Object block,Object state,Object level,Object pos,Object context) {return outline(state,level,pos);}
         @Override public Object getCollisionShape(Object block,Object state,Object level,Object pos,Object context) {
-            if(!leaves)return collision==null?outline(state):collision;
+            if(!leaves)return collision==null?outline(state,level,pos):collision;
             if(context==null||pos==null)return EMPTY;
             try {return (boolean)ABOVE.invokeExact(context,collision,pos,true)?collision:EMPTY;}
             catch(Throwable error) {throw new IllegalStateException("Pepper leaf collision context failed",error);}
         }
-        @Override public Object getSupportShape(Object block,Object state,Object level,Object pos) {return collision==null?outline(state):collision;}
+        @Override public Object getSupportShape(Object block,Object state,Object level,Object pos) {return collision==null?outline(state,level,pos):collision;}
     }
     private record Binding(DelegatingBlock owner,List<Object> states,BlockShape previous,Shape installed,boolean collision,boolean dynamic) { }
     private final Map<DelegatingBlock,Binding> bindings=new IdentityHashMap<>();
@@ -59,9 +82,9 @@ public final class GrillingShapes implements Listener,AutoCloseable {
         var bottlesShape=new Shape(null,null,false,null,bottles);var plateShape=new Shape(box(plate.x(),plate.y(),plate.z(),plate.maxX(),plate.maxY(),plate.maxZ()),null,false,null,null);
         var leafShape=new Shape(box(0,0,0,16,16,16),box(0,15,0,16,16,16),true,null,null);var saplingShape=new Shape(box(2,0,2,14,12,14),EMPTY,false,null,null);
         for(var definition:CraftEngineBlocks.loadedBlocks().values()) for(var state:definition.variantProvider().states()) {
-            boolean leaves=state.behavior().getFirst(PepperLeavesBehavior.class)!=null,sapling=state.behavior().getFirst(PepperSaplingBehavior.class)!=null;
+            boolean leaves=state.behavior().getFirst(PepperLeavesBehavior.class)!=null,sapling=state.behavior().getFirst(PepperSaplingBehavior.class)!=null,bottleBlock=state.behavior().getFirst(SeasoningBottleBehavior.class)!=null;
             Shape shape=leaves?leafShape:sapling?saplingShape:state.behavior().getFirst(GrillBehavior.class)!=null?grillShape:state.behavior().getFirst(AdvancedRackBehavior.class)!=null?rackShape:
-                    state.behavior().getFirst(SeasoningBottleBehavior.class)!=null?bottlesShape:state.behavior().getFirst(SkewerPlateBehavior.class)!=null?plateShape:null;
+                    bottleBlock?bottlesShape:state.behavior().getFirst(SkewerPlateBehavior.class)!=null?plateShape:null;
             if(shape==null)continue;
             Object nativeState=state.customBlockState().minecraftState();var owner=(DelegatingBlock)BlockStateUtils.getBlockOwner(nativeState);
             var bound=bindings.get(owner);
@@ -70,8 +93,9 @@ public final class GrillingShapes implements Listener,AutoCloseable {
                 bound.states.add(nativeState);ShapeStateCache.rebuildGeometry(nativeState);continue;
             }
             try {
+                boolean dynamic=leaves||(bottleBlock&&state.getProperty("count")==null);
                 bindings.put(owner,new Binding(owner,new ArrayList<>(List.of(nativeState)),owner.shapeDelegate().value(),shape,BlockBehaviourProxy.INSTANCE.hasCollision(owner),DYNAMIC.getBoolean(owner)));
-                owner.shapeDelegate().bindValue(shape);BlockBehaviourProxy.INSTANCE.setHasCollision(owner,!sapling);DYNAMIC.setBoolean(owner,leaves);
+                owner.shapeDelegate().bindValue(shape);BlockBehaviourProxy.INSTANCE.setHasCollision(owner,!sapling);DYNAMIC.setBoolean(owner,dynamic);
                 ShapeStateCache.rebuildGeometry(nativeState);
             } catch(IllegalAccessException error) {throw new IllegalStateException("Pepper shape cache binding failed",error);}
         }

@@ -87,17 +87,17 @@ blocks:
           default: y
       appearances:
         axis=x:
-          auto_state: solid
+          auto_state: note_block
           model:
             path: kaleidoscope_grilling:block/pepper_log_horizontal
             x: 90
             y: 90
         axis=y:
-          auto_state: solid
+          auto_state: note_block
           model:
             path: kaleidoscope_grilling:block/pepper_log
         axis=z:
-          auto_state: solid
+          auto_state: note_block
           model:
             path: kaleidoscope_grilling:block/pepper_log_horizontal
             x: 90

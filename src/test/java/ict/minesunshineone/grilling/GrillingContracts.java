@@ -224,6 +224,21 @@ public final class GrillingContracts {
                 }
             }
         }
+
+        // Verify blockstate & visual pool optimizations stay intact
+        String crops = Files.readString(packRoot.resolve("configuration/crop/crops.yml"), StandardCharsets.UTF_8);
+        check(!crops.contains("canola_crop_stage4") && !crops.contains("canola_crop_stage6"),
+                "canola_crop should deduplicate identical stage3/4 and stage5/6 appearances");
+        check(!crops.contains("sweet_potato_crop_stage2") && !crops.contains("sweet_potato_crop_stage4") && !crops.contains("sweet_potato_crop_stage6"),
+                "sweet_potato_crop should deduplicate identical stage1/2, stage3/4, stage5/6 appearances");
+        check(!crops.contains("red_variant") && crops.contains("'7_red'") && crops.contains("type: any_of"),
+                "houttuynia_crop should use folded 11-state stage property with any_of mature loot condition");
+        String seasoning = Files.readString(packRoot.resolve("configuration/appliance/seasoning.yml"), StandardCharsets.UTF_8);
+        check(!seasoning.contains("properties:") && seasoning.contains("state: minecraft:barrier"),
+                "seasoning_bottle should use single-state barrier carrier");
+        String renderHelpers = Files.readString(packRoot.resolve("configuration/effect/render_helpers.yml"), StandardCharsets.UTF_8);
+        check(renderHelpers.contains("id: kaleidoscope/powder_snow_surface"),
+                "powder_snow_surface should share public kaleidoscope/powder_snow_surface auto_state id");
     }
 
     private static void checkPngDimensions(Path png, int expectedWidth, int expectedHeight) throws IOException {

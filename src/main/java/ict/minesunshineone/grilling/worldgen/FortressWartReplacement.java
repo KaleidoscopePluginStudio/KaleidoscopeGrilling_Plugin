@@ -169,8 +169,20 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     }
     private static ImmutableBlockState[] states(Key id,List<Integer> ages) {
         var block=CraftEngineBlocks.byId(id);if(block==null)throw new IllegalArgumentException("Missing fortress crop: "+id);
-        var state=block.defaultState();var age=state.<Integer>getProperty("age");var red=state.<Boolean>getProperty("red_variant");
-        if(age==null||red==null)throw new IllegalArgumentException("Fortress crop requires age/red_variant");
+        var state=block.defaultState();
+        var stage=state.<String>getProperty("stage");
+        if(stage!=null) {
+            var result=new ImmutableBlockState[4];
+            for(int i=0;i<4;i++) {
+                int age=ages.get(i);
+                String name=age>=5?(age+"_red"):Integer.toString(age);
+                if(!stage.possibleValues().contains(name))throw new IllegalArgumentException("Fortress crop missing stage: "+name);
+                result[i]=state.with(stage,name);
+            }
+            return result;
+        }
+        var age=state.<Integer>getProperty("age");var red=state.<Boolean>getProperty("red_variant");
+        if(age==null||red==null)throw new IllegalArgumentException("Fortress crop requires stage or age/red_variant");
         var result=new ImmutableBlockState[4];for(int i=0;i<4;i++)result[i]=state.with(age,ages.get(i)).with(red,true);return result;
     }
     private final class Job {

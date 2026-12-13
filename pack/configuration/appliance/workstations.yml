@@ -50,97 +50,81 @@ blocks:
       appearances:
         facing=north,legged=false,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat
             yaw: 180
         facing=east,legged=false,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat
             yaw: 270
         facing=south,legged=false,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat
             yaw: 0
         facing=west,legged=false,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat
             yaw: 90
         facing=north,legged=false,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat_lit
             yaw: 180
         facing=east,legged=false,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat_lit
             yaw: 270
         facing=south,legged=false,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat_lit
             yaw: 0
         facing=west,legged=false,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_flat_lit
             yaw: 90
         facing=north,legged=true,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged
             yaw: 180
         facing=east,legged=true,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged
             yaw: 270
         facing=south,legged=true,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged
             yaw: 0
         facing=west,legged=true,lit=false:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged
             yaw: 90
         facing=north,legged=true,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged_lit
             yaw: 180
         facing=east,legged=true,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged_lit
             yaw: 270
         facing=south,legged=true,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged_lit
             yaw: 0
         facing=west,legged=true,lit=true:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: show:kaleidoscope_grilling/visual/grill_legged_lit
             yaw: 90
