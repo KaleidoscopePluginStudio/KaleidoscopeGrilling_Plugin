@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.recipe.IngredientSelectors;
 import ict.minesunshineone.grilling.api.SkewerCompatApi;
 import ict.minesunshineone.grilling.item.SkewerBookData;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -43,30 +44,36 @@ public final class SkewerBookRecipe {
 
     public static void taggedRemainders() {
         var manager = CraftEngine.instance().itemManager();
-        for (var id : manager.itemIdsByTag(SkewerCompatApi.RAW_SKEWERS)) {
-            var definition = manager.getItemDefinitionOrNull(id.key());
-            if (definition == null) {
-                continue;
-            }
-            ItemSettings settings = definition.settings();
-            CraftRemainder previous = settings.craftRemainder();
-            if (!(previous instanceof RecordedRemainder)) {
-                RecordedRemainder wrapped = new RecordedRemainder(previous);
-                settings.craftRemainder(wrapped);
-                WRAPPED.put(settings, wrapped);
+        var current = Collections.newSetFromMap(new IdentityHashMap<ItemSettings, Boolean>());
+        for (Key id : IngredientSelectors.members(SkewerCompatApi.RAW_SKEWERS).ids()) {
+            var definition = manager.getItemDefinitionOrNull(id);
+            if (definition != null) current.add(definition.settings());
+        }
+        synchronized (WRAPPED) {
+            // CE can replace definitions on every reload. Release superseded settings now, not at shutdown.
+            WRAPPED.entrySet().removeIf(entry -> {
+                if (current.contains(entry.getKey())) return false;
+                restore(entry.getKey(), entry.getValue());
+                return true;
+            });
+            for (ItemSettings settings : current) {
+                CraftRemainder previous = settings.craftRemainder();
+                if (!(previous instanceof RecordedRemainder)) {
+                    RecordedRemainder wrapped = new RecordedRemainder(previous);
+                    settings.craftRemainder(wrapped);
+                    WRAPPED.put(settings, wrapped);
+                }
             }
         }
     }
 
+    private static void restore(ItemSettings settings, RecordedRemainder wrapped) {
+        if (settings.craftRemainder() == wrapped) settings.craftRemainder(wrapped.fallback());
+    }
+
     public static void restoreRemainders() {
         synchronized (WRAPPED) {
-            for (Map.Entry<ItemSettings, RecordedRemainder> entry : WRAPPED.entrySet()) {
-                ItemSettings settings = entry.getKey();
-                RecordedRemainder wrapped = entry.getValue();
-                if (settings.craftRemainder() == wrapped) {
-                    settings.craftRemainder(wrapped.fallback());
-                }
-            }
+            WRAPPED.forEach(SkewerBookRecipe::restore);
             WRAPPED.clear();
         }
     }

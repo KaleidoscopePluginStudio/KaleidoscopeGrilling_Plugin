@@ -7,6 +7,7 @@ import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
+import net.momirealms.craftengine.core.util.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.*;
 import org.bukkit.inventory.ItemStack;
@@ -14,12 +15,14 @@ import java.util.*;
 
 public final class SkewerPlateData {
     public static final String ID = "kaleidoscope_grilling:skewer_plate";
+    static final Key PLATE = Key.of(ID);
     private SkewerPlateData() { }
-    public static boolean plate(ItemStack stack) { return Items.id(stack).equals(ID); }
+    public static boolean plate(ItemStack stack) { return PLATE.equals(Items.key(stack)); }
     public static boolean skewer(ItemStack stack, KaleidoscopeGrillingPlugin plugin) {
-        String id = Items.id(stack);
-        if(id.equals(ID))return false;
-        return SkewerEating.animated(stack) || plugin.skewers().skewer(stack);
+        return skewer(stack, Items.key(stack), plugin);
+    }
+    static boolean skewer(ItemStack stack, Key id, KaleidoscopeGrillingPlugin plugin) {
+        return !PLATE.equals(id) && (SkewerData.intrinsic(id) || plugin.skewers().skewer(stack, id));
     }
     public static List<ItemStack> read(ItemStack plate, KaleidoscopeGrillingPlugin plugin) {
         if (!plate(plate) || plate.getAmount() != 1) throw new IllegalArgumentException("Expected one packed plate");

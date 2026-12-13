@@ -495,7 +495,7 @@ public final class GrillController extends WorkstationController {
 
     @Override
     public boolean insert(ItemStack item) {
-        int next = insertionSlots(item);
+        int next = insertionSlots(item, null);
         if (next < 0) {
             return false;
         }
@@ -506,27 +506,28 @@ public final class GrillController extends WorkstationController {
         return true;
     }
 
-    private int insertionSlots(ItemStack item) {
+    private int insertionSlots(ItemStack item, String acceptedId) {
         if (!isIdleForWork() || item == null || item.isEmpty()
-                || this.process.phase != 0 || this.inputs.size() >= 3 || !acceptsRaw(item)) {
-            return -1;
+                || this.process.phase != 0 || this.inputs.size() >= 3) return -1;
+        if (acceptedId == null) {
+            acceptedId = Items.id(item);
+            if (!acceptsRaw((KaleidoscopeGrillingPlugin) this.plugin, item, acceptedId)) return -1;
         }
-        if (SkewerData.secret(item) && (SkewerData.cooked(item) || SkewerData.raw(item).size() != 3)) {
-            return -1;
-        }
-        return GrillSlots.insert(this.slots);
+        return validRaw(item, acceptedId) ? GrillSlots.insert(this.slots) : -1;
     }
 
-    private boolean acceptsRaw(ItemStack item) {
-        return this.plugin.recipes().accepts(this.station, Items.id(item))
-                || ((KaleidoscopeGrillingPlugin) this.plugin).skewers().raw(item);
+    private static boolean acceptsRaw(KaleidoscopeGrillingPlugin plugin, ItemStack item, String id) {
+        return plugin.recipes().accepts("grill", id) || plugin.skewers().raw(item, id);
+    }
+
+    private static boolean validRaw(ItemStack item, String id) {
+        return !SkewerData.secretId(id) || (!SkewerData.cooked(item, id) && SkewerData.raw(item).size() == 3);
     }
 
     public static boolean automationRaw(KaleidoscopeGrillingPlugin plugin, ItemStack item) {
-        return item != null
-                && !item.isEmpty()
-                && (plugin.recipes().accepts("grill", Items.id(item)) || plugin.skewers().raw(item))
-                && (!SkewerData.secret(item) || (!SkewerData.cooked(item) && SkewerData.raw(item).size() == 3));
+        if (item == null || item.isEmpty()) return false;
+        String id = Items.id(item);
+        return acceptsRaw(plugin, item, id) && validRaw(item, id);
     }
 
     private boolean automationReady() {
@@ -741,7 +742,7 @@ public final class GrillController extends WorkstationController {
     }
 
     private GrillAutomationApi.Result automateSeason(ItemStack item, boolean simulate, boolean consume) {
-        if (!Items.id(item).equals(GrillingKeys.SPECIAL_SEASONING) || item.getAmount() != 1) {
+        if (!SeasoningData.finished(item) || item.getAmount() != 1) {
             return GrillAutomationApi.Result.failure(INVALID_INPUT);
         }
         if (this.process.phase != 2 || this.seasoned) {
@@ -762,7 +763,7 @@ public final class GrillController extends WorkstationController {
                 if (next == null) {
                     return GrillAutomationApi.Result.failure(NOT_READY);
                 }
-                if (Items.id(next).equals(Items.id(item))) {
+                if (SeasoningData.finished(next)) {
                     replaceStack(item, next);
                 } else {
                     replacement = next;
@@ -995,10 +996,14 @@ public final class GrillController extends WorkstationController {
             })) {
                 sound("kaleidoscope_grilling:pickup_item", 0.8f, 1);
             }
-        } else if (!held.isEmpty() && acceptsRaw(held) && !lit()) {
-            message(player, "先使用打火石点燃烧烤架");
         } else if (!held.isEmpty()) {
-            int next = insertionSlots(held);
+            if (!acceptsRaw((KaleidoscopeGrillingPlugin) this.plugin, held, id)) return false;
+            if (!lit()) {
+                message(player, "先使用打火石点燃烧烤架");
+                changed();
+                return true;
+            }
+            int next = insertionSlots(held, id);
             if (next < 0) {
                 return false;
             }
@@ -1114,7 +1119,7 @@ public final class GrillController extends WorkstationController {
         })) {
             return true;
         }
-        if (hand == EquipmentSlot.HAND && Items.id(replacement).equals(GrillingKeys.SPECIAL_SEASONING)) {
+        if (hand == EquipmentSlot.HAND && SeasoningData.finished(replacement)) {
             grilling.grillActions().start(player, hand, "season", replacement);
         }
         sound("kaleidoscope_grilling:season", 0.85f, 1);
@@ -1127,16 +1132,18 @@ public final class GrillController extends WorkstationController {
     }
 
     private ItemStack buildResult(ItemStack input) {
-        StationRecipe recipe = this.plugin.recipes().match(this.station, List.of(Items.id(input)));
         boolean success = this.process.phase == 2 && this.seasoned && !this.failed;
+        var skewers = ((KaleidoscopeGrillingPlugin) this.plugin).skewers();
+        String id = Items.id(input);
+        StationRecipe recipe = success ? skewers.grillRecipe(id) : null;
         String resultId = this.process.phase == 3
                 ? GrillingKeys.DARK_GRILLING
                 : (!success || recipe == null ? GrillingKeys.MYSTERIOUS_SKEWER : recipe.result());
-        ItemStack result = success && !SkewerData.secret(input)
+        ItemStack result = success && !SkewerData.secretId(id)
                 ? SkewerCompatApi.customCookedResult(input)
                 : ItemStack.empty();
         if (result.isEmpty() && success && recipe == null) {
-            String inferred = ((KaleidoscopeGrillingPlugin) this.plugin).skewers().cookedResult(Items.id(input));
+            String inferred = skewers.cookedResult(id);
             if (!inferred.isEmpty()) {
                 result = Items.create(inferred, 1);
             }

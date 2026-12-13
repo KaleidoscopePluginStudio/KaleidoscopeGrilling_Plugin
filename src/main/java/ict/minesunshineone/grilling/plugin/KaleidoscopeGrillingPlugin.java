@@ -216,7 +216,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 3; }
+    protected int requiredLibApiLevel() { return 4; }
 
     void registerParser(ConfigParser parser) { registerManagedParser(parser); }
 

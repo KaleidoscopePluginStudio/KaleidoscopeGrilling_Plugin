@@ -52,18 +52,18 @@ public final class SeasoningUse implements AutoCloseable {
     }
     public SeasoningUse(KaleidoscopeGrillingPlugin plugin){this.plugin=plugin;}
     public void started(LivingEntity actor){
-        stop(actor);if(closed||!(actor instanceof Player player)||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(player)||!player.hasActiveItem()||!Items.id(player.getActiveItem()).equals(ID))return;
+        stop(actor);if(closed||!(actor instanceof Player player)||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(player)||!player.hasActiveItem()||!Items.key(player.getActiveItem()).equals(SeasoningData.PENDING))return;
         try{var use=new Use(player);Use previous;synchronized(using){if(closed)return;previous=using.put(player.getUniqueId(),use);}if(previous!=null)previous.end();use.start();}
         catch(RuntimeException failure){stop(actor);report(failure);}
     }
     public void tick(Player player){
         var use=using.get(player.getUniqueId());if(use==null||use.actor!=player)return;
-        try{if(closed||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(player)||Bukkit.getPlayer(player.getUniqueId())!=player||!player.getWorld().getUID().equals(use.world)||!player.hasActiveItem()||!Items.id(player.getActiveItem()).equals(ID)){stop(player);return;}use.tick();}
+        try{if(closed||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(player)||Bukkit.getPlayer(player.getUniqueId())!=player||!player.getWorld().getUID().equals(use.world)||!player.hasActiveItem()||!Items.key(player.getActiveItem()).equals(SeasoningData.PENDING)){stop(player);return;}use.tick();}
         catch(RuntimeException failure){stop(player);report(failure);}
     }
     public void stop(LivingEntity actor){var use=using.get(actor.getUniqueId());if(use!=null&&use.actor==actor&&using.remove(actor.getUniqueId(),use))use.end();}
     public ItemStack finish(LivingEntity actor, ItemStack original) {
-        if (!Items.id(original).equals(ID)) {
+        if (!Items.key(original).equals(SeasoningData.PENDING)) {
             return null;
         }
         if (this.closed || !this.plugin.isEnabled() || !Bukkit.isOwnedByCurrentRegion(actor) || original.getAmount() != 1) {
@@ -76,13 +76,13 @@ public final class SeasoningUse implements AutoCloseable {
         return result;
     }
     public void finished(LivingEntity actor,ItemStack food){
-        if(closed||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(actor)||!Items.id(food).equals(ID))return;
+        if(closed||!plugin.isEnabled()||!Bukkit.isOwnedByCurrentRegion(actor)||!Items.key(food).equals(SeasoningData.PENDING))return;
         try{stop(actor);var point=actor.getLocation();actor.getWorld().playSound(point,"kaleidoscope_grilling:action_success",SoundCategory.PLAYERS,.8f,1);actor.getWorld().spawnParticle(Particle.HAPPY_VILLAGER,point.add(0,1,0),12,.25,.35,.25,.05);}catch(RuntimeException failure){report(failure);}
     }
     private void report(Throwable failure){if(reported.compareAndSet(false,true))plugin.getLogger().log(java.util.logging.Level.WARNING,"Seasoning use sound failed; item use retained",failure);}
     public void prepareModels(java.nio.file.Path root) throws java.io.IOException {
         if (!VersionHelper.isOrAbove1_21_2) return;
-        Item item = Item.byId(Key.of(ID));
+        Item item = Item.byId(SeasoningData.PENDING);
         if (item == null || item.isEmpty()) return;
         var model = net.kaleidoscope.lib.item.ClientItemModels.resolve(item);
         if (model.isPresent()) SeasoningShakeModels.apply(root, model.get());

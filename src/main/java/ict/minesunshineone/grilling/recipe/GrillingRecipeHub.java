@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.recipe.IngredientSelectors;
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.item.WeddingCandy;
@@ -13,7 +14,6 @@ import net.kaleidoscope.lib.recipe.RecipeBook;
 import net.kaleidoscope.lib.recipe.RecipeEntry;
 import net.kaleidoscope.lib.recipe.RecipeHub;
 import net.kaleidoscope.lib.recipe.StationRecipe;
-import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Key;
 
 /**
@@ -452,9 +452,8 @@ public final class GrillingRecipeHub {
     private static List<String> expandTag(String tagSelector, String fallback) {
         if (tagSelector != null && tagSelector.startsWith("#")) {
             Key tagKey = Key.of(tagSelector.substring(1));
-            List<String> items = CraftEngine.instance().itemManager().itemIdsByTag(tagKey).stream()
-                    .map(id -> id.key().asString())
-                    .distinct()
+            List<String> items = IngredientSelectors.members(tagKey).ids().stream()
+                    .map(Key::asString)
                     .sorted()
                     .toList();
             if (!items.isEmpty()) {

@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.render.GrillSoundPackets;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerEatingProfile;
@@ -55,6 +56,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 /** Bite models are visual; the original commits the entire food once after the 25-tick checkpoint. */
 public final class SkewerEating extends RetainingSectionParser implements Listener, AutoCloseable {
+    private static final Key ORDINARY = Key.of(GrillingKeys.ORDINARY_SKEWER);
     private static final NamespacedKey TOKEN = new NamespacedKey("kaleidoscope_grilling", "eating_token");
     private static final NamespacedKey BEFORE = new NamespacedKey("kaleidoscope_grilling", "eating_before_flags");
     private static final NamespacedKey ALT = new NamespacedKey("kaleidoscope_grilling", "eating_alt");
@@ -85,8 +87,8 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
 
     private final GrillingListener listener;
     private final KaleidoscopeGrillingPlugin plugin;
-    private final Map<String, Definition> pending = new HashMap<>();
-    private volatile Map<String, Definition> profiles = Map.of();
+    private final Map<Key, Definition> pending = new HashMap<>();
+    private volatile Map<Key, Definition> profiles = Map.of();
     private volatile boolean vanillaProfiles;
     private volatile Consumer<Boolean> vanillaProfileListener;
     private final ConcurrentMap<UUID, Use> using = new ConcurrentHashMap<>();
@@ -119,7 +121,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         if (!animationsEnabled()) {
             return false;
         }
-        Definition definition = this.profiles.get(Items.id(recorded));
+        Definition definition = this.profiles.get(Items.key(recorded));
         if (definition == null || definition.hud.ready().size() <= 1) {
             return false;
         }
@@ -134,7 +136,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         if (!animationsEnabled()) {
             return null;
         }
-        Definition definition = this.profiles.get(Items.id(recorded));
+        Definition definition = this.profiles.get(Items.key(recorded));
         if (definition == null) {
             return null;
         }
@@ -186,7 +188,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     @Override
     protected void parseSection(Pack pack, Path path, Key id, ConfigSection data) {
         this.pending.put(
-                id.asString(),
+                id,
                 new Definition(
                         SkewerEatingProfile.valueOf(data.getNonNullString("profile")),
                         SkewerEatingHud.Definition.parse(data.getSection("hud"))
@@ -197,11 +199,11 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     @Override
     public void postProcess() {
         if (!this.failed) {
-            Map<String, Definition> next = Map.copyOf(this.pending);
+            Map<Key, Definition> next = Map.copyOf(this.pending);
             this.profiles = next;
             boolean hasVanilla = false;
-            for (String key : next.keySet()) {
-                if (key.startsWith("minecraft:")) {
+            for (Key key : next.keySet()) {
+                if (key.isMinecraftNamespace()) {
                     hasVanilla = true;
                     break;
                 }
@@ -221,7 +223,8 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     }
 
     public boolean hasProfile(String id) {
-        return id != null && this.profiles.containsKey(id);
+        // String callers historically had to supply the full ID, not a default namespace.
+        return id != null && id.indexOf(':') > 0 && this.profiles.containsKey(Key.of(id));
     }
 
     public void bindVanillaProfileListener(Consumer<Boolean> listener) {
@@ -352,7 +355,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
             return false;
         }
         boolean changed = attemptRepair && repair(stack);
-        String id = Items.id(stack);
+        Key id = Items.key(stack);
         Definition definition = this.profiles.get(id);
         if (definition == null || this.closed) {
             try {
@@ -363,10 +366,10 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
             }
         }
         SkewerEatingProfile profile = definition.animation;
-        boolean intrinsic = intrinsic(id);
+        boolean intrinsic = SkewerData.intrinsic(id);
         Boolean canAlwaysEat = GrillingItemComponents.canAlwaysEat(stack);
         boolean full = this.plugin.getConfig().getBoolean("skewers.allow-full-hunger", true)
-                || id.equals("kaleidoscope_grilling:ordinary_skewer");
+                || id.equals(ORDINARY);
         if (intrinsic && canAlwaysEat != null && canAlwaysEat != full) {
             GrillingItemComponents.setCanAlwaysEat(stack, full);
             changed = true;
@@ -472,13 +475,13 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         if (!animationsEnabled()) {
             return false;
         }
-        String id = Items.id(held);
+        Key id = Items.key(held);
         Definition definition = this.profiles.get(id);
         if (definition == null || held.isEmpty() || !GrillingItemComponents.hasConsumable(held)) {
             return false;
         }
         SkewerEatingProfile profile = definition.animation;
-        boolean intrinsic = intrinsic(id);
+        boolean intrinsic = SkewerData.intrinsic(id);
         this.plugin.skewerVisuals().refresh(held);
         var visual = GrillingItemComponents.getCustomModelData(held);
         int gui = visual != null && visual.floats().size() > 1 ? visual.floats().get(1).intValue() : -1;
@@ -666,7 +669,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         }
         EntityEquipment equipment = actor.getEquipment();
         if (equipment == null
-                || !Items.id(actor.getActiveItem()).equals(Items.id(equipment.getItem(actor.getActiveItemHand())))) {
+                || !Items.key(actor.getActiveItem()).equals(Items.key(equipment.getItem(actor.getActiveItemHand())))) {
             return;
         }
         this.listener.settle(actor);
@@ -775,33 +778,23 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     }
 
     public static boolean animated(ItemStack item) {
-        return intrinsic(Items.id(item));
-    }
-
-    private static boolean intrinsic(String id) {
-        return id.startsWith("kaleidoscope_grilling:")
-                && (id.endsWith("_skewer") || id.equals("kaleidoscope_grilling:dark_grilling"))
-                && !id.endsWith(":unfinished_skewer")
-                && !id.endsWith(":secret_skewer_stick");
-    }
-
-    private boolean configured(ItemStack item) {
-        return item != null && !item.isEmpty() && this.profiles.containsKey(Items.id(item));
+        return SkewerData.intrinsic(Items.key(item));
     }
 
     private boolean checkpoint(ItemStack item, int used) {
         if (item == null || item.isEmpty()) {
             return false;
         }
-        String id = Items.id(item);
-        return this.profiles.containsKey(id) && used + (intrinsic(id) ? 1 : 0) >= 25;
+        Key id = Items.key(item);
+        return this.profiles.containsKey(id) && used + (SkewerData.intrinsic(id) ? 1 : 0) >= 25;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void begin(PlayerInteractEvent event) {
-        if (!configured(event.getItem()) || event.useItemInHand() == Event.Result.DENY) {
-            return;
-        }
+        ItemStack item = event.getItem();
+        if (event.useItemInHand() == Event.Result.DENY || item == null || item.isEmpty()) return;
+        Key id = Items.key(item);
+        if (!this.profiles.containsKey(id)) return;
         if (event.getHand() != null) {
             ItemStack held = event.getPlayer().getInventory().getItem(event.getHand());
             if (!event.getPlayer().hasActiveItem()) {
@@ -809,20 +802,22 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
             }
             this.plugin.skewerVisuals().refresh(held);
         }
-        if (animated(event.getItem()) && event.getPlayer().isSneaking()) {
+        if (SkewerData.intrinsic(id) && event.getPlayer().isSneaking()) {
             event.setUseItemInHand(Event.Result.DENY);
         }
-        if (SkewerData.secret(event.getItem()) && SkewerData.raw(event.getItem()).size() != 3) {
+        if (SkewerData.secretKey(id) && SkewerData.raw(item).size() != 3) {
             event.setUseItemInHand(Event.Result.DENY);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void validate(PlayerItemConsumeEvent event) {
-        if (SkewerData.secret(event.getItem()) && SkewerData.raw(event.getItem()).size() != 3) {
+        ItemStack item = event.getItem();
+        Key id = Items.key(item);
+        if (SkewerData.secretKey(id) && SkewerData.raw(item).size() != 3) {
             event.setCancelled(true);
         }
-        if (Items.id(event.getItem()).equals("kaleidoscope_grilling:ordinary_skewer")
+        if (id.equals(ORDINARY)
                 && !this.plugin.effects().cursedSkewerSupported()) {
             event.setCancelled(true);
             event.getPlayer().sendMessage("烟火数据包尚未加载，无法食用此串；请安装随插件提供的 kaleidoscope_grilling 数据包后重启。");
