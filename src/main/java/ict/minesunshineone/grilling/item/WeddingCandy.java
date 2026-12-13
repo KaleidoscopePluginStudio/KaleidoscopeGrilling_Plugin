@@ -87,5 +87,6 @@ public final class WeddingCandy extends RetainingSectionParser implements AutoCl
     }
     private void remove(org.bukkit.entity.Item item){net.kaleidoscope.lib.util.OwnedEntityCleanup.discard(item,plugin.getLogger());}
     public void departed(Player player){visits.computeIfPresent(player.getUniqueId(),(id,visit)->visit.actor==player?null:visit);}
+    public String windowSummary(){Profile config=profile;return config==null?"限时活动期间":config.window.start()+" ~ "+config.window.end()+" ("+config.window.zone()+")";}
     @Override public void close(){closed=true;profile=null;today=null;visits.clear();}
 }

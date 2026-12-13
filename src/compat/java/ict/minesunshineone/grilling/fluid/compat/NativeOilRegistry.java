@@ -9,12 +9,15 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.kaleidoscope.lib.compat.IdentifierCompat;
 import net.kaleidoscope.lib.compat.RegistryCompat;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
@@ -65,9 +68,13 @@ public final class NativeOilRegistry {
                 for (String id : IDS) {
                     Fluid source = (Fluid) classes.get("OilSource").getConstructor().newInstance();
                     Fluid flowing = (Fluid) classes.get("OilFlowing").getConstructor().newInstance();
+                    Optional<SoundEvent> pickupSound = Optional.of("premium_chili_oil".equals(id)
+                            ? SoundEvents.BUCKET_FILL_LAVA
+                            : SoundEvents.BUCKET_FILL);
                     for (Fluid fluid : List.of(source, flowing)) {
                         fluid.getClass().getField("oilSource").set(fluid, source);
                         fluid.getClass().getField("oilFlowing").set(fluid, flowing);
+                        fluid.getClass().getField("oilPickupSound").set(fluid, pickupSound);
                     }
                     pairs.put(id, new Pair(source, flowing));
                 }

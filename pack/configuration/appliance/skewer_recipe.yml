@@ -24,6 +24,7 @@ items:
           sounds:
             place: minecraft:entity.item_frame.place
             break: minecraft:entity.item_frame.remove_item
+            hit: minecraft:block.wool.hit
         behaviors:
           - type: kaleidoscope_grilling:skewer_book
         loot:

@@ -68,6 +68,10 @@ public final class NativeOilBucketBehavior extends BlockItemBehavior {
             if(worldOils!=null&&before.getAmount()==1&&remainder.equals(ItemStack.of(Material.BUCKET)))
                 worldOils.rememberBucketReturn(player,block,hand);
         }
+        boolean lava="kaleidoscope_grilling:premium_chili_oil".equals(block().asString());
+        world.playSound(location.clone().add(0.5,0.5,0.5),
+                lava?"minecraft:item.bucket.empty_lava":"minecraft:item.bucket.empty",
+                SoundCategory.BLOCKS,1.0f,1.0f);
         return result;
     }
     private boolean isSource(org.bukkit.block.Block block){var state=CraftEngineBlocks.getCustomBlockState(block);return state!=null&&state.owner().value().id().equals(block())&&state.<Integer>get(state.getProperty("level"))==0;}

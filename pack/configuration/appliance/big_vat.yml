@@ -12,6 +12,12 @@ blocks:
       light_block: 0
       require_correct_tools: true
       respect_tool_component: true
+      sounds:
+        break: minecraft:block.stone.break
+        step: minecraft:block.stone.step
+        place: minecraft:block.stone.place
+        hit: minecraft:block.stone.hit
+        fall: minecraft:block.stone.fall
       tags:
         - minecraft:mineable/pickaxe
     behavior:

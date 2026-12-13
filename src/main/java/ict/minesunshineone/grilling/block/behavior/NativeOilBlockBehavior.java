@@ -7,6 +7,8 @@ import net.momirealms.craftengine.core.block.*;
 import net.momirealms.craftengine.core.block.behavior.BucketPickup;
 import net.momirealms.craftengine.proxy.minecraft.world.level.*;
 import net.momirealms.craftengine.proxy.minecraft.world.level.block.BlocksProxy;
+import net.momirealms.craftengine.proxy.minecraft.world.level.material.FluidProxy;
+import net.momirealms.craftengine.proxy.minecraft.world.level.material.FluidsProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.level.material.FluidStateProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.item.ItemStackProxy;
 import org.bukkit.Bukkit;
@@ -21,10 +23,14 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 public final class NativeOilBlockBehavior extends BukkitBlockBehavior implements BucketPickup,EntityBlock {
     private final Supplier<net.momirealms.craftengine.core.item.Item> bucket;
     private final KaleidoscopeGrillingPlugin plugin;
+    private final Optional<Object> pickupSound;
     private static final MethodHandle SOURCE;
     private static final Class<?> DUMMY;
     static{try{SOURCE=MethodHandles.publicLookup().unreflect(Class.forName("net.minecraft.world.level.material.FluidState").getMethod("isSource")).asType(MethodType.methodType(boolean.class,Object.class));DUMMY=EntityClassResolver.dummyLevelAccessor();}catch(ReflectiveOperationException error){throw new ExceptionInInitializerError(error);}}
-    public NativeOilBlockBehavior(BlockDefinition definition,Supplier<net.momirealms.craftengine.core.item.Item> bucket,KaleidoscopeGrillingPlugin plugin){super(definition);this.bucket=Objects.requireNonNull(bucket);this.plugin=Objects.requireNonNull(plugin);}
+    public NativeOilBlockBehavior(BlockDefinition definition,Supplier<net.momirealms.craftengine.core.item.Item> bucket,KaleidoscopeGrillingPlugin plugin){
+        super(definition);this.bucket=Objects.requireNonNull(bucket);this.plugin=Objects.requireNonNull(plugin);
+        this.pickupSound=FluidProxy.INSTANCE.getPickupSound("kaleidoscope_grilling:premium_chili_oil".equals(definition.id().asString())?FluidsProxy.LAVA:FluidsProxy.WATER);
+    }
     @Override public void initControllerId(int id){ }
     @Override public BlockEntityController createBlockEntityController(BlockEntity entity){return new ict.minesunshineone.grilling.block.entity.NativeOilRecovery(entity,this,plugin.oilParticles());}
     public void resume(Object level,net.momirealms.craftengine.core.world.BlockPos pos){
@@ -64,5 +70,5 @@ public final class NativeOilBlockBehavior extends BukkitBlockBehavior implements
         if(!LevelWriterProxy.INSTANCE.setBlock(args[1],args[2],BlocksProxy.AIR$defaultState,UpdateFlags.UPDATE_ALL_IMMEDIATE))return ItemStackProxy.EMPTY;
         return result;
     }
-    @Override public Object getPickupSound(Object block,Object[] args){return Optional.empty();}
+    @Override public Object getPickupSound(Object block,Object[] args){return this.pickupSound;}
 }
