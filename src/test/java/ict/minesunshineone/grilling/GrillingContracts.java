@@ -1,8 +1,10 @@
 package ict.minesunshineone.grilling;
 
 import ict.minesunshineone.grilling.block.entity.GrillProcess;
+import ict.minesunshineone.grilling.block.entity.OilPressContracts;
 import ict.minesunshineone.grilling.recipe.CookerySeasoningState;
 import ict.minesunshineone.grilling.recipe.OilPotState;
+import ict.minesunshineone.grilling.recipe.OilPressMigrationContracts;
 import ict.minesunshineone.grilling.recipe.SeasoningRules;
 import ict.minesunshineone.grilling.recipe.SkewerNutrition;
 import ict.minesunshineone.grilling.recipe.SkewerPalette;
@@ -28,6 +30,8 @@ public final class GrillingContracts {
         testGrillProcess();
         testSeasoningRules();
         testOilPotState();
+        OilPressContracts.run();
+        OilPressMigrationContracts.run();
         testVatTank();
         testSkewerNutrition();
         testSkewerVisualRules();

@@ -14,6 +14,7 @@ import net.kaleidoscope.lib.util.PreparedEntityOutput;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.bukkit.world.BukkitContainer;
+import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
@@ -172,8 +173,21 @@ public final class OilPressController extends WorkstationController {
     private void sync() {
         if (!dirty || !owned()) return; dirty = false;
         var state = blockEntity.blockState;
-        var next = state.with(state.<Integer>getProperty("cake_count"), cakes()).with(state.<Integer>getProperty("press_stage"), process.visualStage());
+        var next = visualState(state, cakes(), process);
         if (next != state) { CraftEngineBlocks.place(location(), next, false); blockEntity.setBlockState(next); }
+    }
+    static ImmutableBlockState visualState(ImmutableBlockState state, int cakes, OilPressProcess process) {
+        var phase = state.<String>getProperty("phase");
+        if (phase != null && phase.valueClass() == String.class) {
+            return state.with(phase, process.visualPhase(cakes));
+        }
+        // Customized packs keep their two independent properties and original renderers.
+        var count = state.<Integer>getProperty("cake_count");
+        var stage = state.<Integer>getProperty("press_stage");
+        if (count == null || stage == null) {
+            throw new IllegalArgumentException("Oil press requires phase or both cake_count and press_stage");
+        }
+        return state.with(count, cakes).with(stage, process.visualStage());
     }
     @Override public void onLoad() { lifecycle++;dirty = true; sync(); }
     @Override public void onUnload() { lifecycle++;process.unload(); }
