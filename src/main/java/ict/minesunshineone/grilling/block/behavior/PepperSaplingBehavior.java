@@ -82,17 +82,18 @@ public final class PepperSaplingBehavior extends BukkitBlockBehavior implements 
                 pos->BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isAir(BlockStateUtils.blockDataToBlockState(read.apply(pos))),
                 BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.is$1(BlockStateUtils.blockDataToBlockState(reads.get(ground)),DIRT));
         if(plan.isEmpty()) return;
+        var leafStates = new PepperLeafPalette(leaves.defaultState());
         for(var cell:plan)reads.computeIfAbsent(target.apply(cell.pos()),block->block.getBlockData().clone());
         if(NativeTreeCapture.active(level)){
             var guard=plugin.treeCaptures();if(guard==null||!guard.watch(new Location(world,origin.x(),origin.y(),origin.z()),()->valid.getAsBoolean()&&unchanged(reads)))return;
             var proposals=new ArrayList<NativeTreeCapture.Change>(plan.size());
-            for(var cell:plan)proposals.add(new NativeTreeCapture.Change(LocationUtils.toBlockPos(origin.x()+cell.pos().x(),origin.y()+cell.pos().y(),origin.z()+cell.pos().z()),treeState(cell,log,leaves).customBlockState().minecraftState()));
+            for(var cell:plan)proposals.add(new NativeTreeCapture.Change(LocationUtils.toBlockPos(origin.x()+cell.pos().x(),origin.y()+cell.pos().y(),origin.z()+cell.pos().z()),treeState(cell,log,leafStates).customBlockState().minecraftState()));
             NativeTreeCapture.propose(level,proposals,valid);return;
         }
         var changes=new ArrayList<BlockState>();
         for(var cell:plan) {
             var block=target.apply(cell.pos());
-            var state=treeState(cell,log,leaves);
+            var state=treeState(cell,log,leafStates);
             BlockState snapshot=block.getState();snapshot.setBlockData(BlockStateUtils.fromBlockData(state.customBlockState().minecraftState()));changes.add(snapshot);
         }
         var event=new StructureGrowEvent(new Location(world,origin.x(),origin.y(),origin.z()),TreeType.TREE,bonemeal,null,changes);
@@ -126,7 +127,9 @@ public final class PepperSaplingBehavior extends BukkitBlockBehavior implements 
         }
     }
     private static boolean unchanged(Map<org.bukkit.block.Block,BlockData> reads){for(var entry:reads.entrySet()){var block=entry.getKey();if(!owned(block.getWorld(),block.getX(),block.getY(),block.getZ())||!block.getBlockData().equals(entry.getValue()))return false;}return true;}
-    private static ImmutableBlockState treeState(PepperTreePlan.Cell cell,BlockDefinition log,BlockDefinition leaves){return cell.log()?log.defaultState():leaves.defaultState().with(leaves.defaultState().<Integer>getProperty("distance"),cell.distance()).with(leaves.defaultState().<Boolean>getProperty("has_pepper"),cell.pepper());}
+    private static ImmutableBlockState treeState(PepperTreePlan.Cell cell, BlockDefinition log, PepperLeafPalette leaves) {
+        return cell.log() ? log.defaultState() : leaves.get(cell.distance(), cell.pepper());
+    }
     private static boolean apply(BlockState state,int flags) {
         var custom=BlockStateUtils.getOptionalCustomBlockState(BlockStateUtils.blockDataToBlockState(state.getBlockData())).orElse(null);
         return custom!=null?CraftEngineBlocks.place(state.getLocation(),custom,flags,false):state.update(true,flags==UpdateFlags.UPDATE_ALL);

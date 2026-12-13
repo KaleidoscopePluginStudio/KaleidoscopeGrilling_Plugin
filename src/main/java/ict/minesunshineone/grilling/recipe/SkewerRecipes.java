@@ -1,15 +1,16 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.recipe.IngredientSelectors;
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.api.SkewerCompatApi;
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.recipe.StationRecipe;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.core.item.ItemBuildContext;
 import net.momirealms.craftengine.core.item.recipe.RecipeType;
 import net.momirealms.craftengine.core.item.recipe.input.SingleItemInput;
-import net.momirealms.craftengine.core.item.recipe.UniqueIdItem;
 import net.momirealms.craftengine.core.pack.Pack;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.plugin.config.*;
@@ -17,7 +18,6 @@ import net.momirealms.craftengine.core.plugin.config.lifecycle.*;
 import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.event.*;
 import org.bukkit.inventory.RecipeChoice;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
@@ -28,7 +28,6 @@ import org.bukkit.inventory.SmokingRecipe;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.function.Consumer;
 
 public final class SkewerRecipes extends RetainingSectionParser implements Listener {
     private final KaleidoscopeGrillingPlugin plugin;
@@ -39,7 +38,6 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
                         Set<String> reportedCycles) { }
     private volatile View view = new View(List.of(), new SkewerIndex(List.of()), Map.of(), Map.of(), new ConcurrentHashMap<>(), ConcurrentHashMap.newKeySet());
     private final ThreadLocal<Set<String>> building = ThreadLocal.withInitial(HashSet::new);
-    private boolean failed;
 
     public SkewerRecipes(KaleidoscopeGrillingPlugin plugin) { this.plugin = plugin; Bukkit.getPluginManager().registerEvents(this, plugin); }
     @Override public Key type() { return Key.of("kaleidoscope_grilling:skewers"); }
@@ -47,42 +45,23 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
     @Override public LoadingStage loadingStage() { return stage; }
     @Override public List<LoadingStage> dependencies() { return List.of(LoadingStages.ITEM, LoadingStages.RECIPE); }
     @Override public int count() { return pending.size(); }
-    @Override public void preProcess() { pending.clear(); clearIdToPath(); failed = false; }
-    @Override public void setErrorHandler(Consumer<ResourceException> handler) {
-        super.setErrorHandler(error -> { failed = true; handler.accept(error); });
-    }
+    @Override public void preProcess() { pending.clear(); clearIdToPath(); }
     @Override protected void parseSection(Pack pack, Path path, Key id, ConfigSection data) {
-        identifier(id.asString());
-        List<Set<String>> groups = data.getStringList("ingredients").stream()
-                .map(value -> Set.copyOf(Arrays.asList(value.split("\\|")))).toList();
-        for (Set<String> group : groups) {
-            if (group.isEmpty()) throw new IllegalArgumentException("Empty skewer ingredient selector");
-            for (String ingredient : group) identifier(ingredient.startsWith("#") ? ingredient.substring(1) : ingredient);
-        }
+        IngredientSelectors.identifier(id.asString());
+        List<Set<String>> groups = data.getStringList("ingredients").stream().map(IngredientSelectors::parse).toList();
         String cooked = data.getString("cooked_result", ""), threaded = data.getString("threading_result", "");
-        if (!cooked.isEmpty()) identifier(cooked); if (!threaded.isEmpty()) identifier(threaded);
+        if (!cooked.isEmpty()) IngredientSelectors.identifier(cooked); if (!threaded.isEmpty()) IngredientSelectors.identifier(threaded);
         pending.add(new SkewerRecipe(id.asString(), cooked, threaded, groups));
     }
-    private static void identifier(String value) {
-        if (NamespacedKey.fromString(value) == null) throw new IllegalArgumentException("Invalid skewer item/tag identifier: " + value);
-    }
     @Override public void postProcess() {
-        if (failed) { plugin.getLogger().warning("CE skewer reload failed; retaining previous threading recipes."); return; }
+        if (loadFailed()) { plugin.getLogger().warning("CE skewer reload failed; retaining previous threading recipes."); return; }
         view = compile(List.copyOf(pending), smokingIndex());
         SkewerBookRecipe.taggedRemainders();
     }
     private static View compile(List<SkewerRecipe> authored, Map<Material, List<SmokingRecipe>> smoking) {
-        var tags = new HashMap<Key, Set<String>>();
-        var index = new SkewerIndex(authored.stream().map(recipe -> new SkewerRecipe(recipe.raw(), recipe.cooked(), recipe.threadingResult(),
-                recipe.ingredients().stream().map(group -> {
-                    var members = new HashSet<String>();
-                    for (String selector : group) {
-                        if (selector.startsWith("#")) members.addAll(tags.computeIfAbsent(Key.of(selector.substring(1)), tag ->
-                                CraftEngine.instance().itemManager().itemIdsByTag(tag).stream().map(id -> id.key().asString()).collect(java.util.stream.Collectors.toUnmodifiableSet())));
-                        else members.add(selector);
-                    }
-                    return Set.copyOf(members);
-                }).toList())).toList());
+        var tags = IngredientSelectors.ce();
+        var index = new SkewerIndex(authored.stream().map(recipe -> new SkewerRecipe(recipe.raw(), recipe.cooked(),
+                recipe.threadingResult(), tags.resolve(recipe.ingredients()))).toList());
         Map<String, List<List<Key>>> display = new HashMap<>();
         for (SkewerRecipe recipe : index.recipes()) display.put(recipe.raw(), recipe.ingredients().stream()
                 .map(group -> group.stream().sorted().map(Key::of).toList()).toList());
@@ -111,7 +90,14 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
     public void nativeRecipesReloaded(ServerResourcesReloadedEvent event) {
         if (CraftEngine.instance().isReloading()) return;
         View current = view;
-        view = compile(current.authored, smokingIndex());
+        try {
+            view = compile(current.authored, smokingIndex());
+        } catch (RuntimeException error) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not refresh skewer tags; retaining previous recipes", error);
+        }
+    }
+    public StationRecipe grillRecipe(String input) {
+        return plugin.recipes().matchSingle("grill", input);
     }
     public SkewerRecipe match(List<ItemStack> ingredients) {
         List<String> ids = new ArrayList<>(ingredients.size());
@@ -134,17 +120,28 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
                 && plugin.getConfig().getStringList("skewer-ingredients").contains(id);
     }
     public boolean raw(String id) { return view.index.raw(id); }
-    public boolean raw(ItemStack stack) { return !stack.isEmpty() && (raw(Items.id(stack)) || ItemStackUtils.wrap(stack).hasPluginTag(SkewerCompatApi.RAW_SKEWERS)); }
+    public boolean raw(ItemStack stack) {
+        return raw(stack, Items.id(stack));
+    }
+    public boolean raw(ItemStack stack, String id) {
+        return !stack.isEmpty() && (raw(id) || ItemStackUtils.wrap(stack).hasPluginTag(SkewerCompatApi.RAW_SKEWERS));
+    }
     public boolean skewer(String id) { return view.index.skewer(id); }
     public boolean skewer(ItemStack stack) {
+        return skewer(stack, Items.key(stack));
+    }
+    public boolean skewer(ItemStack stack, Key id) {
         if (stack.isEmpty()) return false;
-        Item item=ItemStackUtils.wrap(stack);
-        return skewer(Items.id(stack)) || item.hasPluginTag(SkewerCompatApi.RAW_SKEWERS) || item.hasPluginTag(SkewerCompatApi.GRILLED_SKEWERS);
+        if (skewer(id.asString())) return true;
+        Item item = ItemStackUtils.wrap(stack);
+        return item.hasPluginTag(SkewerCompatApi.RAW_SKEWERS) || item.hasPluginTag(SkewerCompatApi.GRILLED_SKEWERS);
     }
     public String cookedResult(String id){
         var recipe=view.index.display(id);if(recipe!=null&&recipe.raw().equals(id)&&!recipe.cooked().isEmpty())return recipe.cooked();
         Key key=Key.of(id);if(!key.value().startsWith("raw_"))return "";
-        String inferred=key.namespace()+":grilled_"+key.value().substring(4);Item item=Item.byId(Key.of(inferred));return item==null||item.isEmpty()?"":inferred;
+        Key inferred = key.withSameNamespace("grilled_" + key.value().substring(4));
+        Item item = Item.byId(inferred);
+        return item == null || item.isEmpty() ? "" : inferred.asString();
     }
     public List<Set<String>> ingredients(String id) { return view.index.ingredients(id); }
     public Collection<SkewerRecipe> recipes(){return view.index.recipes();}
@@ -176,7 +173,7 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
         } finally { active.remove(recipe.raw()); if (active.isEmpty()) building.remove(); }
     }
     public ItemStack smoke(ItemStack ingredient) {
-        var input = new SingleItemInput(UniqueIdItem.of(ItemStackUtils.wrap(ingredient.asOne())));
+        var input = new SingleItemInput(ItemStackUtils.getUniqueIdItem(ingredient.asOne()));
         var recipe = CraftEngine.instance().recipeManager().recipeByInput(RecipeType.SMOKING, input);
         if (recipe != null) {
             ItemStack result = (ItemStack) recipe.assemble(input, ItemBuildContext.empty()).platformItem();

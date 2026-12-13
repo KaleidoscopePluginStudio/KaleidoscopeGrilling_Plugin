@@ -5,7 +5,7 @@ import java.util.*;
 /** Immutable indexes retain configuration order without expanding ingredient alternatives. */
 public final class SkewerIndex {
     private final List<SkewerRecipe> ordered;
-    private final Map<String, SkewerRecipe> raw = new HashMap<>(), any = new HashMap<>();
+    private final Map<String, SkewerRecipe> raw = new LinkedHashMap<>(), any = new HashMap<>();
     private final Map<String, List<SkewerRecipe>> first = new HashMap<>();
     private final Set<String> ingredients = new HashSet<>(), uncooked = new HashSet<>();
     public SkewerIndex(List<SkewerRecipe> recipes) {

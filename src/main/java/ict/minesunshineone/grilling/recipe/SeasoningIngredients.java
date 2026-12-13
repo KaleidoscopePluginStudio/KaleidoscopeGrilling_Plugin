@@ -45,6 +45,28 @@ public final class SeasoningIngredients extends RetainingSectionParser {
     public boolean accepts(String item) { return snapshot.items.containsKey(item); }
     public boolean hasBase(List<String> ingredients) { return SeasoningRules.hasBase(ingredients, snapshot.base); }
     public long count(List<String> ingredients, String kind) { var data = snapshot; return ingredients.stream().filter(id -> { var value = data.items.get(id); return value != null && value.kind.equals(kind); }).count(); }
+    /** All effects of one serving must use the same successfully published CE profile. */
+    public Effects effects(List<String> ingredients) {
+        return Effects.count(ingredients, snapshot.items);
+    }
+    public record Effects(int duration, int speed, int strength, int totem, int vitality, int numbness) {
+        static Effects count(List<String> ingredients, Map<String, Ingredient> items) {
+            int duration = 0, speed = 0, strength = 0, totem = 0, vitality = 0, numbness = 0;
+            for (String id : ingredients) {
+                Ingredient ingredient = items.get(id);
+                if (ingredient == null) continue;
+                switch (ingredient.kind) {
+                    case "duration" -> duration++;
+                    case "speed" -> speed++;
+                    case "strength" -> strength++;
+                    case "totem" -> totem++;
+                    case "vitality" -> vitality++;
+                    case "numbness" -> numbness++;
+                }
+            }
+            return new Effects(duration, speed, strength, totem, vitality, numbness);
+        }
+    }
     public Set<String> bases() { return snapshot.base; }
     public Map<String, Ingredient> all() { return snapshot.items; }
     public long revision() { return snapshot.revision; }

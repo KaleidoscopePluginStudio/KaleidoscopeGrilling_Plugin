@@ -10,7 +10,6 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Stream;
-import net.kaleidoscope.lib.recipe.RecipeHub;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.text.Component;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
@@ -50,43 +49,7 @@ final class GrillingCommands {
                     }
                 }
             });
-            event.registrar().register("kgrecipe", "打开烟火烧烤配方指南", new BasicCommand() {
-                @Override
-                public void execute(CommandSourceStack source, String[] args) {
-                    CommandSender sender = source.getSender();
-                    if (!sender.hasPermission(plugin.namespace() + ".recipe.browse")) {
-                        sender.sendMessage("没有配方浏览权限");
-                        return;
-                    }
-                    if (!(sender instanceof Player player)) {
-                        sender.sendMessage("该命令仅限玩家使用");
-                        return;
-                    }
-                    if (args.length > 0 && RecipeHub.hasStation(plugin.namespace(), args[0])) {
-                        RecipeHub.openStation(player, plugin.namespace(), args[0]);
-                    } else {
-                        RecipeHub.openAddon(player, plugin.namespace());
-                    }
-                }
-
-                @Override
-                public Collection<String> suggest(CommandSourceStack source, String[] args) {
-                    if (args.length <= 1) {
-                        String prefix = args.length == 0 ? "" : args[0];
-                        return RecipeHub.activeAddons().stream()
-                                .filter(addon -> addon.id().equals(plugin.namespace()))
-                                .flatMap(addon -> addon.stations().stream().map(RecipeHub.Station::id))
-                                .filter(id -> id.startsWith(prefix))
-                                .toList();
-                    }
-                    return List.of();
-                }
-
-                @Override
-                public String permission() {
-                    return plugin.namespace() + ".recipe.browse";
-                }
-            });
+            event.registrar().register("kgrecipe", "打开烟火烧烤配方指南", plugin.recipeBrowserCommand());
         });
     }
 

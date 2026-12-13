@@ -15,6 +15,7 @@ import ict.minesunshineone.grilling.crop.NativeTreeCapture;
 import ict.minesunshineone.grilling.crop.PlantNeighborhoods;
 import ict.minesunshineone.grilling.effect.GrillingEffects;
 import ict.minesunshineone.grilling.fluid.NativeOilWorld;
+import ict.minesunshineone.grilling.fluid.OilMotionSync;
 import ict.minesunshineone.grilling.item.AdvancedRackShortcuts;
 import ict.minesunshineone.grilling.item.GrillActions;
 import ict.minesunshineone.grilling.item.GrillingAdvancements;
@@ -216,7 +217,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 3; }
+    protected int requiredLibApiLevel() { return 5; }
 
     void registerParser(ConfigParser parser) { registerManagedParser(parser); }
 
@@ -272,7 +273,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         if (this.worldOils != null) {
             sender.sendMessage("油液原生状态就绪=" + this.worldOils.ready()
                     + ", 推动/运动/坠落/物品浮力/呼吸/游泳状态/寻路处理就绪=" + this.worldOils.entityPhysicsReady()
-                    + "；下潜输入/玩家预测仍未完成");
+                    + "；增强端协商后支持脚下油液下潜、上浮与移动预测");
         }
         if (this.pepperWorldgen != null) {
             sender.sendMessage("花椒森林生成配置=" + this.pepperWorldgen.profileCount()
@@ -329,6 +330,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         super.onEnable();
         if (!isEnabled()) return;
         GrillingBehaviorRegistrar.registerAll(this);
+        manage(new OilMotionSync(this, this.worldOils));
     }
 
     @Override

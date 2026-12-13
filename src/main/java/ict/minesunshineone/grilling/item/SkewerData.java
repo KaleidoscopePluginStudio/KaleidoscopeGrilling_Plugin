@@ -1,11 +1,13 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import ict.minesunshineone.grilling.recipe.SkewerNutrition;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
+import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -16,6 +18,8 @@ import net.kyori.adventure.text.format.TextDecoration;
 import java.util.*;
 
 public final class SkewerData {
+    private static final Key RAW_SECRET = Key.of(GrillingKeys.RAW_SECRET_SKEWER);
+    private static final Key SECRET = Key.of(GrillingKeys.SECRET_SKEWER);
     private static final NamespacedKey LEGACY = key("ingredients");
     private static final NamespacedKey STACKS = key("ingredient_stacks");
     private static final NamespacedKey COOKED_STACKS = key("cooked_ingredient_stacks");
@@ -24,15 +28,39 @@ public final class SkewerData {
     private static final NamespacedKey COOKED = key("cooked");
     private static final NamespacedKey VARIANTS = key("model_variants");
     private static final NamespacedKey FAILED_SOURCE = key("failed_skewer_source");
-    private static final Set<String> SECRET = Set.of("kaleidoscope_grilling:raw_secret_skewer", "kaleidoscope_grilling:secret_skewer");
     private SkewerData() { }
     private static NamespacedKey key(String name) { return new NamespacedKey("kaleidoscope_grilling", name); }
-    public static boolean secret(ItemStack stack) { return SECRET.contains(Items.id(stack)); }
-    public static boolean failed(ItemStack stack){String id=Items.id(stack);return id.equals("kaleidoscope_grilling:mysterious_skewer")||id.equals("kaleidoscope_grilling:dark_grilling");}
-    public static boolean visualData(ItemStack stack){return stack!=null&&!stack.isEmpty()&&(stack.getPersistentDataContainer().has(STACKS)||stack.getPersistentDataContainer().has(LEGACY)||stack.getPersistentDataContainer().has(FAILED_SOURCE));}
+    static boolean intrinsic(Key id) {
+        String value = id.value();
+        return id.namespace().equals(GrillingKeys.NAMESPACE)
+                && (value.endsWith("_skewer") || value.equals("dark_grilling"))
+                && !value.equals("unfinished_skewer")
+                && !value.equals("secret_skewer_stick");
+    }
+
+    public static boolean secret(ItemStack stack) { return secretKey(Items.key(stack)); }
+    public static boolean secretKey(Key id) { return RAW_SECRET.equals(id) || SECRET.equals(id); }
+    public static boolean secretId(String id) {
+        return GrillingKeys.RAW_SECRET_SKEWER.equals(id) || GrillingKeys.SECRET_SKEWER.equals(id);
+    }
+    public static boolean failed(ItemStack stack) { return failedId(Items.id(stack)); }
+    public static boolean failedId(String id) {
+        return GrillingKeys.MYSTERIOUS_SKEWER.equals(id) || GrillingKeys.DARK_GRILLING.equals(id);
+    }
+    public static boolean visualData(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        var data = stack.getPersistentDataContainer();
+        return data.has(STACKS) || data.has(LEGACY) || data.has(FAILED_SOURCE);
+    }
     public static String failedSource(ItemStack stack){return stack.getPersistentDataContainer().getOrDefault(FAILED_SOURCE,PersistentDataType.STRING,"custom");}
-    public static boolean cooked(ItemStack stack) { return stack.getPersistentDataContainer().getOrDefault(COOKED, PersistentDataType.BYTE,
-            Items.id(stack).equals("kaleidoscope_grilling:secret_skewer") ? (byte) 1 : (byte) 0) != 0; }
+    public static boolean cooked(ItemStack stack) { return cooked(stack, SECRET.equals(Items.key(stack))); }
+    public static boolean cooked(ItemStack stack, String id) {
+        return cooked(stack, GrillingKeys.SECRET_SKEWER.equals(id));
+    }
+    private static boolean cooked(ItemStack stack, boolean defaultCooked) {
+        return stack.getPersistentDataContainer().getOrDefault(COOKED, PersistentDataType.BYTE,
+                defaultCooked ? (byte) 1 : (byte) 0) != 0;
+    }
     public static String creator(ItemStack stack) { return stack.getPersistentDataContainer().getOrDefault(CREATOR, PersistentDataType.STRING, ""); }
     public static ItemStack rawCopy(ItemStack recorded, Player creator,KaleidoscopeGrillingPlugin plugin) {
         ItemStack raw = Items.create("kaleidoscope_grilling:raw_secret_skewer", 1);
@@ -48,7 +76,7 @@ public final class SkewerData {
                 customLore = List.copyOf(customLore.subList(legacyGenerated.size(), customLore.size()));
             }
         }
-        var copy = ItemStackUtils.wrap(recorded.asOne()).customId(net.momirealms.craftengine.core.util.Key.of("kaleidoscope_grilling:raw_secret_skewer"));
+        var copy = ItemStackUtils.wrap(recorded.asOne()).customId(RAW_SECRET);
         var rawTemplate = ItemStackUtils.wrap(raw);
         GrillingItemComponents.copyModel(rawTemplate, copy);
         Object name = rawTemplate.getExactComponent("minecraft:item_name");
@@ -94,7 +122,15 @@ public final class SkewerData {
         return values.isEmpty() ? raw(stack) : values;
     }
     public record VisualIngredients(List<ItemStack> ingredients,boolean hasCooked) { }
-    public static VisualIngredients visualIngredients(ItemStack stack,int stage){var cooked=read(stack,COOKED_STACKS);return new VisualIngredients((stage>=4||cooked(stack))&&!cooked.isEmpty()?cooked:raw(stack),!cooked.isEmpty());}
+    public static VisualIngredients visualIngredients(ItemStack stack, int stage) {
+        return visualIngredients(stack, stage, Items.id(stack), null);
+    }
+    // The GUI mask needs the raw ingredients even when the palette uses the cooked ones.
+    public static VisualIngredients visualIngredients(ItemStack stack, int stage, String id, List<ItemStack> raw) {
+        var cooked = read(stack, COOKED_STACKS);
+        if ((stage >= 4 || cooked(stack, id)) && !cooked.isEmpty()) return new VisualIngredients(cooked, true);
+        return new VisualIngredients(raw != null ? raw : raw(stack), !cooked.isEmpty());
+    }
     public static int[] variants(ItemStack stack){int[] values=stack.getPersistentDataContainer().get(VARIANTS,PersistentDataType.INTEGER_ARRAY);if(values==null)return new int[0];if(values.length>3||Arrays.stream(values).anyMatch(value->value<0||value>9))throw new IllegalArgumentException("Invalid skewer variants");return values;}
     public static void threadingVariants(ItemStack from,ItemStack to,int count) {
         if(count<1||count>3)throw new IllegalArgumentException("Invalid skewer ingredient count");int[] old=variants(from),next=new int[count];
@@ -125,7 +161,9 @@ public final class SkewerData {
     public static void copy(ItemStack from, ItemStack to, boolean cook, KaleidoscopeGrillingPlugin plugin) {
         var generated = to.getItemMeta().getPersistentDataContainer();
         GrillingItemComponents.editPdc(to, data -> from.getPersistentDataContainer().copyTo(data, false));
-        if(failed(to))GrillingItemComponents.editPdc(to,data->data.set(FAILED_SOURCE,PersistentDataType.STRING,secret(from)?"custom":Items.id(from)));
+        String failedId = failed(to) ? Items.id(from) : null;
+        if (failedId != null) GrillingItemComponents.editPdc(to, data -> data.set(FAILED_SOURCE,
+                PersistentDataType.STRING, secretId(failedId) ? "custom" : failedId));
         // Optional malformed visual data must not prevent returning the real food when a grill breaks.
         try {
             int[] variants = variants(from);
@@ -136,7 +174,10 @@ public final class SkewerData {
             plugin.getLogger().log(java.util.logging.Level.FINE, "Ignoring malformed skewer visual variants while copying skewer", invalid);
         }
         List<ItemStack> ingredients = raw(from);
-        if (ingredients.isEmpty() && plugin.skewers().raw(Items.id(from))) ingredients = plugin.skewers().display(Items.id(from));
+        if (ingredients.isEmpty()) {
+            String fromId = failedId != null ? failedId : Items.id(from);
+            if (plugin.skewers().raw(fromId)) ingredients = plugin.skewers().display(fromId);
+        }
         if (!ingredients.isEmpty()) write(to, ingredients, null,plugin);
         to.editMeta(meta -> {
             for (NamespacedKey key : List.of(CREATOR, CREATOR_UUID)) {
@@ -159,11 +200,15 @@ public final class SkewerData {
         plugin.skewerVisuals().apply(to);
     }
     public static void updateFood(ItemStack stack) {
-        if (!secret(stack)) return;
+        Key id = Items.key(stack);
+        if (!secretKey(id)) return;
         List<ItemStack> raw = raw(stack);
         boolean duplicate = false;
         for (int i = 1; i < raw.size(); i++) for (int j = 0; j < i; j++) if (raw.get(i).isSimilar(raw.get(j))) duplicate = true;
-        var food = SkewerNutrition.combine(effective(stack).stream().map(SkewerDataFood::food).filter(Objects::nonNull).toList(), duplicate, cooked(stack));
+        boolean cooked = cooked(stack, SECRET.equals(id));
+        List<ItemStack> prepared = cooked ? read(stack, COOKED_STACKS) : List.of();
+        var effective = prepared.isEmpty() ? raw : prepared;
+        var food = SkewerNutrition.combine(effective.stream().map(SkewerDataFood::food).filter(Objects::nonNull).toList(), duplicate, cooked);
         var wrapped = ItemStackUtils.wrap(stack);
         GrillingItemComponents.setNutrition(wrapped, food.nutrition(), food.saturation(), true);
         stack.setItemMeta(((ItemStack) wrapped.platformItem()).getItemMeta());
@@ -177,7 +222,11 @@ public final class SkewerData {
         stack.editMeta(meta -> meta.lore(lore));
     }
     public static void stripMergeIgnored(ItemStack stack) {
-        String creator = stack.getPersistentDataContainer().has(CREATOR, PersistentDataType.STRING) ? stack.getPersistentDataContainer().get(CREATOR, PersistentDataType.STRING) : "某个人";
+        stripMergeIgnored(stack, null);
+    }
+    static void stripMergeIgnored(ItemStack stack, NamespacedKey heat) {
+        var data = stack.getPersistentDataContainer();
+        String creator = data.has(CREATOR, PersistentDataType.STRING) ? data.get(CREATOR, PersistentDataType.STRING) : "某个人";
         int authorLine = secret(stack) ? raw(stack).size() : -1;
         Component expected = Component.text("由 " + creator + " 亲手穿成的串", NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC);
         stack.editMeta(meta -> {
@@ -185,7 +234,10 @@ public final class SkewerData {
             if (lore != null && authorLine >= 0 && authorLine < lore.size() && lore.get(authorLine).equals(expected)) {
                 lore = new ArrayList<>(lore); lore.remove(authorLine); meta.lore(lore);
             }
-            meta.getPersistentDataContainer().remove(CREATOR); meta.getPersistentDataContainer().remove(CREATOR_UUID);
+            var tags = meta.getPersistentDataContainer();
+            tags.remove(CREATOR);
+            tags.remove(CREATOR_UUID);
+            if (heat != null) tags.remove(heat);
         });
     }
 }

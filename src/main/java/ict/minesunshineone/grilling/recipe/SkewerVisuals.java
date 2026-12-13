@@ -5,6 +5,8 @@ import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 import ict.minesunshineone.grilling.item.SkewerData;
 import ict.minesunshineone.grilling.item.SkewerPlateData;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
+import ict.minesunshineone.grilling.api.SkewerCompatApi;
+import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.kaleidoscope.lib.item.Items;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.pack.Pack;
@@ -78,20 +80,30 @@ public final class SkewerVisuals extends RetainingSectionParser {
     public PlateData plateData(List<ItemStack> stacks,long generation) {
         if(stacks.size()>SkewerPlateRules.CAPACITY)throw new IllegalArgumentException("Too many plated skewers");
         View current=view;var parts=new ArrayList<Data>(stacks.size());
-        for(var stack:stacks){
-            Data part=new Data(0,0,List.of());
-            if(current!=null&&current.composed.containsKey(Items.id(stack)))try{part=metadata(current,stack,SkewerData.secret(stack)&&SkewerData.cooked(stack)?4:0);}catch(IllegalArgumentException invalid){report(invalid);}
+        var ids = new ArrayList<String>(stacks.size());
+        for (var stack : stacks) {
+            String id = Items.id(stack);
+            ids.add(id);
+            Data part = new Data(0, 0, List.of());
+            if (current != null && current.composed.containsKey(id)) {
+                try { part = metadata(current, stack, id, heldStage(stack, id), null); }
+                catch (IllegalArgumentException invalid) { report(invalid); }
+            }
             parts.add(part);
         }
-        return new PlateData(SkewerPlateRules.modelFloats(parts.stream().map(Data::source).toList()),SkewerPlateRules.modelStrings(stacks.stream().map(Items::id).toList(),parts.stream().map(Data::shape).toList()),SkewerPlateRules.modelColors(parts.stream().map(Data::colors).toList()),current==null?"":PLATE_REVISION+cache(current,generation));
+        return new PlateData(SkewerPlateRules.modelFloats(parts.stream().map(Data::source).toList()),SkewerPlateRules.modelStrings(ids,parts.stream().map(Data::shape).toList()),SkewerPlateRules.modelColors(parts.stream().map(Data::colors).toList()),current==null?"":PLATE_REVISION+cache(current,generation));
     }
     public void markPlate(ItemStack stack,PlateData data){GrillingItemComponents.editPdc(stack,tags->tags.set(REVISION,PersistentDataType.STRING,data.revision));}
     public boolean apply(ItemStack stack) {
-        View current=view;if(current==null||!current.composed.containsKey(Items.id(stack)))return false;
+        View current = view;
+        if (current == null) return false;
+        Key key = Items.key(stack);
+        String id = key.asString();
+        if (!current.composed.containsKey(id)) return false;
         String token=cache(current,plugin.contentGeneration());
         try {
-            var data=metadata(current,stack,SkewerData.secret(stack)&&SkewerData.cooked(stack)?4:0);
-            var definition=Item.byId(Key.of(Items.id(stack)));
+            var data = metadata(current, stack, id, heldStage(stack, id), null);
+            var definition = Item.byId(key);
             if(definition!=null){
                 ItemStack defStack=(ItemStack)definition.platformItem();
                 var expected=GrillingItemComponents.getConsumable(defStack);var previous=GrillingItemComponents.getConsumable(stack);
@@ -100,7 +112,7 @@ public final class SkewerVisuals extends RetainingSectionParser {
                     else GrillingItemComponents.updateConsumable(stack,expected.consumeSeconds(),null,null);
                 }
             }
-            if(SkewerData.secret(stack)&&!GrillingItemComponents.hasFood(stack)){var described=stack.clone();SkewerData.updateFood(described);GrillingItemComponents.copyFood(described,stack);}
+            if(SkewerData.secretId(id)&&!GrillingItemComponents.hasFood(stack)){var described=stack.clone();SkewerData.updateFood(described);GrillingItemComponents.copyFood(described,stack);}
             var previous=GrillingItemComponents.getCustomModelData(stack);
             List<Float> floats=SkewerVisualRules.prefix(previous==null?List.of():previous.floats(),List.of((float)data.shape,(float)data.source));
             List<Integer> prevColors=previous==null?List.of():previous.colors();
@@ -111,45 +123,76 @@ public final class SkewerVisuals extends RetainingSectionParser {
         GrillingItemComponents.editPdc(stack,data->data.set(REVISION,PersistentDataType.STRING,token));return true;
     }
     private void report(IllegalArgumentException invalid){if(!reported){reported=true;plugin.getLogger().log(java.util.logging.Level.WARNING,"Invalid skewer visual data; retaining the original food",invalid);}}
-    public Item display(ItemStack stack){return display(stack,SkewerData.secret(stack)&&SkewerData.cooked(stack)?2:0,0);}
+    private static int heldStage(ItemStack stack, String id) {
+        return SkewerData.secretId(id) && SkewerData.cooked(stack, id) ? 4 : 0;
+    }
+    public Item display(ItemStack stack) {
+        Key key = Items.key(stack);
+        String id = key.asString();
+        return display(stack, key, id, heldStage(stack, id) == 4 ? 2 : 0, 0);
+    }
     public Item recipeIcon(ItemStack stack){
         try{
-            if(!SkewerData.secret(stack)){String id=Items.id(stack);return id.startsWith("kaleidoscope_grilling:")?Item.byId(Key.of("show:kaleidoscope_grilling/recipe_icon/"+id.split(":",2)[1])):null;}
+            Key key = Items.key(stack);
+            if (!SkewerData.secretKey(key)) {
+                return key.namespace().equals("kaleidoscope_grilling")
+                        ? Item.byId(Key.of("show", "kaleidoscope_grilling/recipe_icon/" + key.value())) : null;
+            }
             // Older clients use the book controller's ordinary skewer fallback, not a structured CMD icon.
             if (!VersionHelper.isOrAbove1_21_4) return null;
-            View current=view;if(current==null||SkewerData.raw(stack).isEmpty())return null;
+            View current = view;
+            if (current == null) return null;
+            var raw = SkewerData.raw(stack);
+            if (raw.isEmpty()) return null;
             var icon=Item.byId(Key.of("show:kaleidoscope_grilling/recipe_icon/custom"));if(icon==null)return null;
-            var data=metadata(current,stack,SkewerData.cooked(stack)?4:0);
+            String id = key.asString();
+            var data = metadata(current, stack, id, heldStage(stack, id), raw);
             icon.setJavaComponent("minecraft:custom_model_data",Map.of("floats",List.of((float)data.shape,(float)data.source),"colors",data.colors));return icon;
         }catch(IllegalArgumentException invalid){report(invalid);return null;}
     }
     public Item display(ItemStack stack,int phase,int flips) {
-        try{return build(stack,phase,flips);}catch(IllegalArgumentException invalid){
-            report(invalid);
-            return Item.byId(Key.of(Items.id(stack)));
-        }
+        Key key = Items.key(stack);
+        return display(stack, key, key.asString(), phase, flips);
     }
-    private Item build(ItemStack stack,int phase,int flips) {
-        View current=view;if(current==null)return Item.byId(Key.of(Items.id(stack)));int stage=SkewerVisualRules.stage(phase,flips);String id=Items.id(stack);
-        if(!current.composed.containsKey(id)) {
-            String modelId=id;if(phase==2){
-                ItemStack custom=ict.minesunshineone.grilling.api.SkewerCompatApi.customCookedResult(stack);
-                if(!custom.isEmpty())return net.momirealms.craftengine.bukkit.util.ItemStackUtils.wrap(custom);
-                String cooked=plugin.skewers().cookedResult(id);if(!cooked.isEmpty())modelId=cooked;
+    private Item display(ItemStack stack, Key key, String id, int phase, int flips) {
+        View current = view;
+        if (current == null) return Item.byId(key);
+        try {
+            int stage = SkewerVisualRules.stage(phase, flips);
+            Key composed = current.composed.get(id);
+            if (composed == null) {
+                String modelId = id;
+                if (phase == 2) {
+                    ItemStack custom = SkewerCompatApi.customCookedResult(stack);
+                    if (!custom.isEmpty()) return ItemStackUtils.wrap(custom);
+                    String cooked = plugin.skewers().cookedResult(id);
+                    if (!cooked.isEmpty()) modelId = cooked;
+                }
+                var models = current.fixed.get(modelId);
+                if (models != null) return Item.byId(models.get(phase == 2 ? 0 : stage));
+                return Item.byId(modelId.equals(id) ? key : Key.of(modelId));
             }
-            var models=current.fixed.get(modelId);if(models!=null)return Item.byId(models.get(phase==2?0:stage));
-            return Item.byId(Key.of(modelId));
+            if (!VersionHelper.isOrAbove1_21_4) return Item.byId(key);
+            var data = metadata(current, stack, id, stage, null);
+            Item item = Item.byId(composed);
+            if (item == null) return null;
+            item.setJavaComponent("minecraft:custom_model_data", Map.of(
+                    "floats", List.of((float) data.shape, (float) data.source), "colors", data.colors));
+            return item;
+        } catch (IllegalArgumentException invalid) {
+            report(invalid);
+            return Item.byId(key);
         }
-        if (!VersionHelper.isOrAbove1_21_4) return Item.byId(Key.of(id));
-        var data=metadata(current,stack,stage);Item item=Item.byId(current.composed.get(id));if(item==null)return null;
-        item.setJavaComponent("minecraft:custom_model_data",Map.of("floats",List.of((float)data.shape,(float)data.source),"colors",data.colors));
-        return item;
     }
-    private Data metadata(View current,ItemStack stack,int stage) {
-        var data=SkewerData.visualIngredients(stack,stage);var ingredients=data.ingredients();String id=Items.id(stack);
+    private Data metadata(View current, ItemStack stack, String id, int stage, List<ItemStack> raw) {
+        boolean failed = SkewerData.failedId(id);
+        // Failed models have no GUI mask; don't force decoding unused raw data on cooked failures.
+        if (!failed && raw == null) raw = SkewerData.raw(stack);
+        var data = SkewerData.visualIngredients(stack, stage, id, raw);
+        var ingredients = data.ingredients();
         int[] variants=SkewerData.variants(stack);
         int shape=SkewerVisualRules.state(id,ingredients.size(),variants);
-        if(SkewerData.failed(stack)){
+        if(failed){
             int source=current.sources.getOrDefault(SkewerData.failedSource(stack),0);
             if(source==0&&shape==0){
                 if(id.equals("kaleidoscope_grilling:dark_grilling"))source=current.sources.getOrDefault(DEFAULT_DARK_SOURCE,1);
@@ -160,15 +203,17 @@ public final class SkewerVisuals extends RetainingSectionParser {
         List<int[]> palettes;
         int gui;
         int visibleCount=ingredients.size();
-        if(visibleCount==0&&SkewerData.secret(stack)){
+        if(visibleCount==0&&SkewerData.secretId(id)){
             shape=DEFAULT_PREVIEW_SHAPE;
             visibleCount=DEFAULT_SECRET_INGREDIENTS.size();
             palettes=DEFAULT_SECRET_INGREDIENTS.stream().map(ingredient->current.palettes.getOrDefault(ingredient,FALLBACK)).toList();
             gui=SkewerGui.state(DEFAULT_SECRET_INGREDIENTS,new int[0],visibleCount);
         }else{
-            palettes=ingredients.stream().map(ingredient->current.palettes.getOrDefault(Items.id(ingredient),FALLBACK)).toList();
+            var rawIds = raw.stream().map(Items::id).toList();
+            var visibleIds = ingredients == raw ? rawIds : ingredients.stream().map(Items::id).toList();
+            palettes = visibleIds.stream().map(key -> current.palettes.getOrDefault(key, FALLBACK)).toList();
             // The second float selects a failure source only on failed items; assembled items use it for GUI masks.
-            gui=SkewerGui.state(SkewerData.raw(stack).stream().map(Items::id).toList(),variants,visibleCount);
+            gui=SkewerGui.state(rawIds,variants,visibleCount);
         }
         return new Data(shape,gui,SkewerGui.colors(SkewerPalette.colors(palettes,stage,data.hasCooked()),visibleCount));
     }

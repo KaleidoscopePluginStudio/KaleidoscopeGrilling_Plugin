@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.util.PreparedPlayerOutput;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -36,19 +37,29 @@ public final class GrillingListener implements Listener {
                 || event.useItemInHand() == Event.Result.DENY) return;
         Player player = event.getPlayer();
         if(!plugin.isEnabled()||!org.bukkit.Bukkit.isOwnedByCurrentRegion(player)||player.getGameMode()==org.bukkit.GameMode.SPECTATOR)return;
+        boolean sneaking = player.isSneaking();
+        if (!sneaking && (block || event.getHand() != EquipmentSlot.HAND)) return;
         long activation=plugin.activation(),generation=plugin.contentGeneration();
+        ItemStack off = player.getInventory().getItemInOffHand();
+        if (off.isEmpty()) return;
+        String offId = Items.id(off);
+        if (!sneaking && !offId.equals("minecraft:stick") && !offId.equals(GrillingKeys.UNFINISHED_SKEWER)
+                && !(SkewerData.secretId(offId) && !SkewerData.cooked(off, offId))) return;
+        // Keep both snapshots before any provider or transaction callbacks, not on unrelated clicks.
         ItemStack ingredient = player.getInventory().getItemInMainHand().clone();
-        ItemStack offhand = player.getInventory().getItemInOffHand().clone();
-        String offId = Items.id(offhand);
-        if (player.isSneaking()) {
-            boolean mainOwnsBlock = block && (SkewerPlateData.plate(ingredient) || SkewerPlateData.skewer(ingredient, plugin));
+        ItemStack offhand = off.clone();
+        if (sneaking) {
+            var mainKey = block ? Items.key(ingredient) : null;
+            boolean mainOwnsBlock = block && (SkewerPlateData.PLATE.equals(mainKey)
+                    || SkewerPlateData.skewer(ingredient, mainKey, plugin));
             if (!mayHandleSneakDisassembly(event.getHand(), block, ingredient.isEmpty(), mainOwnsBlock)) return;
             if (block) {
-                String main = Items.id(ingredient);
+                String main = mainKey.asString();
                 if (event.useInteractedBlock() == Event.Result.DENY || main.equals("kaleidoscope_grilling:skewer_recipe_book")
                         || main.equals("kaleidoscopecookery:recipe_item_no_recipe") || main.equals("kaleidoscopecookery:recipe_item_has_recipe")) return;
             }
-            if (offId.equals("kaleidoscope_grilling:unfinished_skewer") || plugin.skewers().raw(offhand) || SkewerData.secret(offhand) && !SkewerData.cooked(offhand)) {
+            if (offId.equals(GrillingKeys.UNFINISHED_SKEWER) || plugin.skewers().raw(offhand, offId)
+                    || SkewerData.secretId(offId) && !SkewerData.cooked(offhand, offId)) {
                 event.setCancelled(true);
                 List<ItemStack> stored;
                 try { stored=SkewerData.raw(offhand); }
@@ -62,10 +73,7 @@ public final class GrillingListener implements Listener {
             }
             return;
         }
-        if (block) return;
-        if (event.getHand() != EquipmentSlot.HAND) return;
-        if (!(offId.equals("minecraft:stick") || offId.equals("kaleidoscope_grilling:unfinished_skewer") || SkewerData.secret(offhand) && !SkewerData.cooked(offhand))
-                || !plugin.skewers().canSkewer(ingredient, player)) return;
+        if (!plugin.skewers().canSkewer(ingredient, player)) return;
         List<ItemStack> ingredients;
         try { ingredients=new ArrayList<>(SkewerData.raw(offhand)); }
         catch(IllegalArgumentException invalid){event.setCancelled(true);invalid(player);return;}

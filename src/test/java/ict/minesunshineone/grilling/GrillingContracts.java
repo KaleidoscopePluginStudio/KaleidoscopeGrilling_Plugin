@@ -3,6 +3,7 @@ package ict.minesunshineone.grilling;
 import ict.minesunshineone.grilling.block.entity.GrillProcess;
 import ict.minesunshineone.grilling.block.entity.OilPressContracts;
 import ict.minesunshineone.grilling.recipe.CookerySeasoningState;
+import ict.minesunshineone.grilling.recipe.GrillMatchingContracts;
 import ict.minesunshineone.grilling.recipe.OilPotState;
 import ict.minesunshineone.grilling.recipe.OilPressMigrationContracts;
 import ict.minesunshineone.grilling.recipe.SeasoningRules;
@@ -27,7 +28,9 @@ public final class GrillingContracts {
     private GrillingContracts() { }
 
     public static void main(String[] args) throws Exception {
+        ict.minesunshineone.grilling.block.behavior.PepperLeafContracts.main(args);
         testGrillProcess();
+        GrillMatchingContracts.run();
         testSeasoningRules();
         testOilPotState();
         OilPressContracts.run();
