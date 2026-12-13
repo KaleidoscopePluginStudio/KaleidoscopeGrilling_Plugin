@@ -274,14 +274,10 @@ blocks:
           max: 1
           default: 0
       appearances:
+        # Both growth stages use CE's single fallback appearance. Keep its cache key.
         default:
           auto_state: sapling
           model: kaleidoscope_grilling:block/pepper_sapling
-      variants:
-        stage=0:
-          appearance: default
-        stage=1:
-          appearance: default
     loot:
       pools:
         - rolls: 1

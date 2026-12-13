@@ -28,6 +28,7 @@ public final class GrillingContracts {
     private GrillingContracts() { }
 
     public static void main(String[] args) throws Exception {
+        ict.minesunshineone.grilling.block.behavior.PepperLeafContracts.main(args);
         testGrillProcess();
         GrillMatchingContracts.run();
         testSeasoningRules();

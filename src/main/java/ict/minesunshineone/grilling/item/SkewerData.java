@@ -222,7 +222,11 @@ public final class SkewerData {
         stack.editMeta(meta -> meta.lore(lore));
     }
     public static void stripMergeIgnored(ItemStack stack) {
-        String creator = stack.getPersistentDataContainer().has(CREATOR, PersistentDataType.STRING) ? stack.getPersistentDataContainer().get(CREATOR, PersistentDataType.STRING) : "某个人";
+        stripMergeIgnored(stack, null);
+    }
+    static void stripMergeIgnored(ItemStack stack, NamespacedKey heat) {
+        var data = stack.getPersistentDataContainer();
+        String creator = data.has(CREATOR, PersistentDataType.STRING) ? data.get(CREATOR, PersistentDataType.STRING) : "某个人";
         int authorLine = secret(stack) ? raw(stack).size() : -1;
         Component expected = Component.text("由 " + creator + " 亲手穿成的串", NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC);
         stack.editMeta(meta -> {
@@ -230,7 +234,10 @@ public final class SkewerData {
             if (lore != null && authorLine >= 0 && authorLine < lore.size() && lore.get(authorLine).equals(expected)) {
                 lore = new ArrayList<>(lore); lore.remove(authorLine); meta.lore(lore);
             }
-            meta.getPersistentDataContainer().remove(CREATOR); meta.getPersistentDataContainer().remove(CREATOR_UUID);
+            var tags = meta.getPersistentDataContainer();
+            tags.remove(CREATOR);
+            tags.remove(CREATOR_UUID);
+            if (heat != null) tags.remove(heat);
         });
     }
 }

@@ -60,6 +60,8 @@ dependencies {
         include 'org/snakeyaml/**/*-remapped.jar'
     }
 
+    testImplementation fileTree(new File(serverHome, 'libraries/it/unimi/dsi/fastutil')) { include '**/*.jar' }
+
     // Compat sourceSet isolates 26.3 NMS / ByteBuddy adapters while emitting Java 21 bytecode (major 65).
     compatCompileOnly 'io.papermc.paper:paper-api:26.3.build.222-stable'
     if (nativeRuntimeFile != null && nativeRuntimeFile.isFile()) {

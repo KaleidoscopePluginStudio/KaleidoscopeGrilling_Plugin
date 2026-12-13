@@ -21,9 +21,9 @@ public final class GrillingBootstrap implements PluginBootstrap {
     public void bootstrap(BootstrapContext context) {
         // This call must live in the addon: an older core cannot know our minimum ABI.
         try {
-            net.kaleidoscope.lib.plugin.KaleidoscopeLibVersion.requireApiLevel(null, 3);
+            net.kaleidoscope.lib.plugin.KaleidoscopeLibVersion.requireApiLevel(null, 5);
         } catch (NoClassDefFoundError | NoSuchMethodError missingApi) {
-            throw new IllegalStateException("请先更新 KaleidoscopeCookeryPlugin（需要 kaleidoscope-lib API >= 3）", missingApi);
+            throw new IllegalStateException("请先更新 KaleidoscopeCookeryPlugin（需要 kaleidoscope-lib API >= 5）", missingApi);
         }
         boolean discoveryAvailable = SourceDataBootstrap.supportsDiscovery();
         if (discoveryAvailable) {
@@ -39,15 +39,7 @@ public final class GrillingBootstrap implements PluginBootstrap {
         } else {
             context.getLogger().warn("Native pepper world generation is unavailable without DATAPACK_DISCOVERY.");
         }
-        SourceDataBootstrap.register(context, DATAPACK_RESOURCE, "grilling");
-        if (!discoveryAvailable) {
-            Path target = context.getDataDirectory().resolve(".generated/" + DATAPACK_RESOURCE);
-            try {
-                stripWorldgenEntries(target);
-            } catch (IOException error) {
-                throw new IllegalStateException("Cannot adapt legacy datapack " + target, error);
-            }
-        }
+        SourceDataBootstrap.register(context, DATAPACK_RESOURCE, "grilling", GrillingBootstrap::stripWorldgenEntries);
     }
 
     private static void stripWorldgenEntries(Path zipPath) throws IOException {

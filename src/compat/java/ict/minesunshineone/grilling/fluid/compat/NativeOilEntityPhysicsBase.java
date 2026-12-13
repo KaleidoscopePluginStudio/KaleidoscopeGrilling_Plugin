@@ -185,6 +185,11 @@ abstract class NativeOilEntityPhysicsBase implements NativeOilPhysicsHandle {
     }
 
     @Override
+    public boolean tracked(UUID id) {
+        return ready() && this.anyInOil.get() && this.inOil.contains(id);
+    }
+
+    @Override
     public void forget(UUID id) {
         if (id == null) {
             return;

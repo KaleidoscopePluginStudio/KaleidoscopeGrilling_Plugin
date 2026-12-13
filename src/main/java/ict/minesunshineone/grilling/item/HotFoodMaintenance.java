@@ -132,10 +132,12 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
                 int x = chunk.getX();
                 int z = chunk.getZ();
                 SafeScheduler.runRegion(this.plugin, world, x, z, () -> {
-                    if (!world.isChunkLoaded(x, z)) {
+                    if (this.closed || !world.isChunkLoaded(x, z)) {
                         return;
                     }
-                    for (Entity entity : world.getChunkAt(x, z).getEntities()) {
+                    Chunk loaded = world.getChunkAt(x, z, false);
+                    if (!loaded.isEntitiesLoaded()) return;
+                    for (Entity entity : loaded.getEntities()) {
                         if (entity instanceof Item item && Bukkit.isOwnedByCurrentRegion(item)) {
                             maintainDroppedItem(item);
                         }
@@ -230,7 +232,8 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
             if (stack == null || stack.isEmpty() || (!checkVanilla && !stack.hasItemMeta())) {
                 continue;
             }
-            boolean hasGrillingKey = hasGrillingPdc(stack.getPersistentDataContainer());
+            var data = stack.getPersistentDataContainer();
+            boolean hasGrillingKey = hasGrillingPdc(data);
             if (!hasGrillingKey) {
                 boolean changed = OilBucketItems.repair(stack);
                 boolean customItem = CraftEngineItems.isCustomItem(stack);
@@ -248,7 +251,7 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
             if (eating.live(stack, inventory, index)) {
                 continue;
             }
-            boolean changed = HotFoodData.clearExpired(stack, world);
+            boolean changed = HotFoodData.clearExpired(stack, world, data);
             changed |= OilBucketItems.repair(stack);
             changed |= this.plugin.grillActions().repair(stack);
             changed |= eating.repair(stack);
@@ -298,8 +301,9 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         if (stack.isEmpty() || (!stack.hasItemMeta() && !this.plugin.skewerEating().hasVanillaProfiles())) {
             return stack;
         }
-        boolean hasGrillingKey = hasGrillingPdc(stack.getPersistentDataContainer());
-        boolean changed = hasGrillingKey && HotFoodData.clearExpired(stack, item.getWorld());
+        var data = stack.getPersistentDataContainer();
+        boolean hasGrillingKey = hasGrillingPdc(data);
+        boolean changed = hasGrillingKey && HotFoodData.clearExpired(stack, item.getWorld(), data);
         changed |= OilBucketItems.repair(stack);
         if (hasGrillingKey) {
             changed |= this.plugin.grillActions().repair(stack);

@@ -1,14 +1,22 @@
 package ict.minesunshineone.grilling.fluid.compat;
 
 import ict.minesunshineone.grilling.fluid.NativeOilWorld;
+import ict.minesunshineone.grilling.fluid.OilMotionSync;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.kaleidoscope.lib.compat.EntityClassResolver;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.momirealms.craftengine.proxy.bukkit.craftbukkit.entity.CraftEntityProxy;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 /**
  * Version-adaptive native oil registry & physics coordinator (MC 1.21.1-26.3).
@@ -20,7 +28,7 @@ public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
     private static final String PHYSICS_26_1 = "ict.minesunshineone.grilling.fluid.compat.NativeOilEntityPhysics26_1";
 
     private final Map<String, NativeOilRegistry.Pair> pairs;
-    private NativeOilPhysicsHandle physics;
+    private volatile NativeOilPhysicsHandle physics;
 
     private NativeOilWorldCompat(Map<String, NativeOilRegistry.Pair> pairs) {
         if (!pairs.keySet().equals(Set.copyOf(NativeOilRegistry.IDS))
@@ -89,6 +97,38 @@ public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
 
     public synchronized boolean entityPhysicsReady() {
         return this.physics != null && this.physics.ready();
+    }
+
+    /** A tracker hit alone can be just an edge overlap. Confirm the actual foot cell and surface. */
+    @Override
+    public OilMotionSync.Contact contact(Player player) {
+        NativeOilPhysicsHandle handle = this.physics;
+        if (handle == null || !handle.tracked(player.getUniqueId()) || !Bukkit.isOwnedByCurrentRegion(player)) {
+            return null;
+        }
+        LivingEntity actor = (LivingEntity) CraftEntityProxy.INSTANCE.getEntity(player);
+        if (!actor.isAlive() || actor.isPassenger() || actor.isSpectator() || player.isFlying() || player.isGliding()
+                || !actor.isAffectedByFluids() || actor.isInWater() || actor.isInLava()) {
+            return null;
+        }
+        Level level = actor.level();
+        BlockPos pos = actor.blockPosition();
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        if (!Bukkit.isOwnedByCurrentRegion(level.getWorld(), cx, cz) || !level.hasChunk(cx, cz)) {
+            return null;
+        }
+        FluidState state = level.getFluidState(pos);
+        for (NativeOilRegistry.Pair pair : this.pairs.values()) {
+            if (state.getType() == pair.source() || state.getType() == pair.flowing()) {
+                float height = state.getHeight(level, pos);
+                if (!(height > 0 && height <= 1 && actor.getY() < pos.getY() + (double) height)
+                        || actor.canStandOnFluid(state)) {
+                    return null;
+                }
+                return new OilMotionSync.Contact(actor.getId(), pos.getX(), pos.getY(), pos.getZ(), height);
+            }
+        }
+        return null;
     }
 
     public void forgetEntity(UUID id) {

@@ -84,6 +84,8 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
 
         boolean entityPhysicsReady();
 
+        OilMotionSync.Contact contact(Player player);
+
         void forgetEntity(UUID id);
 
         void closePhysics();
@@ -113,6 +115,10 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
 
     public boolean ready() {
         return this.ready && !this.closed;
+    }
+
+    OilMotionSync.Contact contact(Player player) {
+        return ready() ? this.compat.contact(player) : null;
     }
 
     public boolean recovering() {
