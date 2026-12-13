@@ -22343,3 +22343,2217 @@ templates:
       - type: custom_model_data
         index: 1759
         default: 12086085
+  kaleidoscope_grilling:secret_skewer_preview_raw:
+    type: model
+    tints:
+      - type: custom_model_data
+        index: 0
+        default: 13309217
+      - type: custom_model_data
+        index: 1
+        default: 13309217
+      - type: custom_model_data
+        index: 2
+        default: 13309217
+      - type: custom_model_data
+        index: 3
+        default: 15013926
+      - type: custom_model_data
+        index: 4
+        default: 16062761
+      - type: custom_model_data
+        index: 5
+        default: 16062761
+      - type: custom_model_data
+        index: 6
+        default: 15013926
+      - type: custom_model_data
+        index: 7
+        default: 16062761
+      - type: custom_model_data
+        index: 8
+        default: 16724289
+      - type: custom_model_data
+        index: 9
+        default: 16737135
+      - type: custom_model_data
+        index: 10
+        default: 16733025
+      - type: custom_model_data
+        index: 11
+        default: 16062761
+      - type: custom_model_data
+        index: 12
+        default: 14369870
+      - type: custom_model_data
+        index: 13
+        default: 9838607
+      - type: custom_model_data
+        index: 14
+        default: 9838607
+      - type: custom_model_data
+        index: 15
+        default: 9838607
+      - type: custom_model_data
+        index: 16
+        default: 10948891
+      - type: custom_model_data
+        index: 17
+        default: 10948891
+      - type: custom_model_data
+        index: 18
+        default: 10948891
+      - type: custom_model_data
+        index: 19
+        default: 11997983
+      - type: custom_model_data
+        index: 20
+        default: 12588064
+      - type: custom_model_data
+        index: 21
+        default: 12588064
+      - type: custom_model_data
+        index: 22
+        default: 11997983
+      - type: custom_model_data
+        index: 23
+        default: 12588064
+      - type: custom_model_data
+        index: 24
+        default: 13312814
+      - type: custom_model_data
+        index: 25
+        default: 13322063
+      - type: custom_model_data
+        index: 26
+        default: 13319237
+      - type: custom_model_data
+        index: 27
+        default: 12588064
+      - type: custom_model_data
+        index: 28
+        default: 10301496
+      - type: custom_model_data
+        index: 29
+        default: 8264205
+      - type: custom_model_data
+        index: 30
+        default: 8264205
+      - type: custom_model_data
+        index: 31
+        default: 8264205
+      - type: custom_model_data
+        index: 32
+        default: 11342364
+      - type: custom_model_data
+        index: 33
+        default: 11342364
+      - type: custom_model_data
+        index: 34
+        default: 11342364
+      - type: custom_model_data
+        index: 35
+        default: 12522528
+      - type: custom_model_data
+        index: 36
+        default: 13178145
+      - type: custom_model_data
+        index: 37
+        default: 13178145
+      - type: custom_model_data
+        index: 38
+        default: 12522528
+      - type: custom_model_data
+        index: 39
+        default: 13178145
+      - type: custom_model_data
+        index: 40
+        default: 14165297
+      - type: custom_model_data
+        index: 41
+        default: 14175061
+      - type: custom_model_data
+        index: 42
+        default: 14172234
+      - type: custom_model_data
+        index: 43
+        default: 13178145
+      - type: custom_model_data
+        index: 44
+        default: 10957883
+      - type: custom_model_data
+        index: 45
+        default: 8526605
+      - type: custom_model_data
+        index: 46
+        default: 8526605
+      - type: custom_model_data
+        index: 47
+        default: 8526605
+      - type: custom_model_data
+        index: 48
+        default: 12129054
+      - type: custom_model_data
+        index: 49
+        default: 12129054
+      - type: custom_model_data
+        index: 50
+        default: 12129054
+      - type: custom_model_data
+        index: 51
+        default: 13506083
+      - type: custom_model_data
+        index: 52
+        default: 14358308
+      - type: custom_model_data
+        index: 53
+        default: 14358308
+      - type: custom_model_data
+        index: 54
+        default: 13506083
+      - type: custom_model_data
+        index: 55
+        default: 14358308
+      - type: custom_model_data
+        index: 56
+        default: 15936055
+      - type: custom_model_data
+        index: 57
+        default: 15947103
+      - type: custom_model_data
+        index: 58
+        default: 15943763
+      - type: custom_model_data
+        index: 59
+        default: 14358308
+      - type: custom_model_data
+        index: 60
+        default: 12335683
+      - type: custom_model_data
+        index: 61
+        default: 9051406
+      - type: custom_model_data
+        index: 62
+        default: 9051406
+      - type: custom_model_data
+        index: 63
+        default: 9051406
+      - type: custom_model_data
+        index: 64
+        default: 11997981
+      - type: custom_model_data
+        index: 65
+        default: 11997981
+      - type: custom_model_data
+        index: 66
+        default: 11997981
+      - type: custom_model_data
+        index: 67
+        default: 13309218
+      - type: custom_model_data
+        index: 68
+        default: 14095908
+      - type: custom_model_data
+        index: 69
+        default: 14095908
+      - type: custom_model_data
+        index: 70
+        default: 13309218
+      - type: custom_model_data
+        index: 71
+        default: 14095908
+      - type: custom_model_data
+        index: 72
+        default: 15608118
+      - type: custom_model_data
+        index: 73
+        default: 15618909
+      - type: custom_model_data
+        index: 74
+        default: 15615569
+      - type: custom_model_data
+        index: 75
+        default: 14095908
+      - type: custom_model_data
+        index: 76
+        default: 12073281
+      - type: custom_model_data
+        index: 77
+        default: 8920334
+      - type: custom_model_data
+        index: 78
+        default: 8920334
+      - type: custom_model_data
+        index: 79
+        default: 8920334
+      - type: custom_model_data
+        index: 80
+        default: 11670045
+      - type: custom_model_data
+        index: 81
+        default: 11670045
+      - type: custom_model_data
+        index: 82
+        default: 11670045
+      - type: custom_model_data
+        index: 83
+        default: 12916001
+      - type: custom_model_data
+        index: 84
+        default: 13636899
+      - type: custom_model_data
+        index: 85
+        default: 13636899
+      - type: custom_model_data
+        index: 86
+        default: 12916001
+      - type: custom_model_data
+        index: 87
+        default: 13636899
+      - type: custom_model_data
+        index: 88
+        default: 14886708
+      - type: custom_model_data
+        index: 89
+        default: 14896985
+      - type: custom_model_data
+        index: 90
+        default: 14893901
+      - type: custom_model_data
+        index: 91
+        default: 13636899
+      - type: custom_model_data
+        index: 92
+        default: 11482686
+      - type: custom_model_data
+        index: 93
+        default: 8723469
+      - type: custom_model_data
+        index: 94
+        default: 8723469
+      - type: custom_model_data
+        index: 95
+        default: 8723469
+      - type: custom_model_data
+        index: 96
+        default: 9052200
+      - type: custom_model_data
+        index: 97
+        default: 12266294
+      - type: custom_model_data
+        index: 98
+        default: 16136519
+      - type: custom_model_data
+        index: 99
+        default: 16276840
+      - type: custom_model_data
+        index: 100
+        default: 16351369
+      - type: custom_model_data
+        index: 101
+        default: 6364440
+      - type: custom_model_data
+        index: 102
+        default: 8595232
+      - type: custom_model_data
+        index: 103
+        default: 11350826
+      - type: custom_model_data
+        index: 104
+        default: 12343376
+      - type: custom_model_data
+        index: 105
+        default: 13335671
+      - type: custom_model_data
+        index: 106
+        default: 7755845
+      - type: custom_model_data
+        index: 107
+        default: 10516574
+      - type: custom_model_data
+        index: 108
+        default: 13803132
+      - type: custom_model_data
+        index: 109
+        default: 14331796
+      - type: custom_model_data
+        index: 110
+        default: 14860715
+      - type: custom_model_data
+        index: 111
+        default: 16777215
+      - type: custom_model_data
+        index: 112
+        default: 16777215
+      - type: custom_model_data
+        index: 113
+        default: 16777215
+      - type: custom_model_data
+        index: 114
+        default: 16777215
+      - type: custom_model_data
+        index: 115
+        default: 16777215
+      - type: custom_model_data
+        index: 116
+        default: 16777215
+      - type: custom_model_data
+        index: 117
+        default: 16777215
+      - type: custom_model_data
+        index: 118
+        default: 16777215
+      - type: custom_model_data
+        index: 119
+        default: 16777215
+      - type: custom_model_data
+        index: 120
+        default: 16777215
+      - type: custom_model_data
+        index: 121
+        default: 16777215
+      - type: custom_model_data
+        index: 122
+        default: 16777215
+      - type: custom_model_data
+        index: 123
+        default: 16777215
+      - type: custom_model_data
+        index: 124
+        default: 16777215
+      - type: custom_model_data
+        index: 125
+        default: 16777215
+      - type: custom_model_data
+        index: 126
+        default: 16777215
+      - type: custom_model_data
+        index: 127
+        default: 16777215
+      - type: custom_model_data
+        index: 128
+        default: 9903127
+      - type: custom_model_data
+        index: 129
+        default: 7606797
+      - type: custom_model_data
+        index: 130
+        default: 7606797
+      - type: custom_model_data
+        index: 131
+        default: 9843497
+      - type: custom_model_data
+        index: 132
+        default: 16741475
+      - type: custom_model_data
+        index: 133
+        default: 13454143
+      - type: custom_model_data
+        index: 134
+        default: 7606797
+      - type: custom_model_data
+        index: 135
+        default: 13454143
+      - type: custom_model_data
+        index: 136
+        default: 16343378
+      - type: custom_model_data
+        index: 137
+        default: 14498868
+      - type: custom_model_data
+        index: 138
+        default: 9843497
+      - type: custom_model_data
+        index: 139
+        default: 13454143
+      - type: custom_model_data
+        index: 140
+        default: 12394521
+      - type: custom_model_data
+        index: 141
+        default: 12394521
+      - type: custom_model_data
+        index: 142
+        default: 14498868
+      - type: custom_model_data
+        index: 143
+        default: 16343378
+      - type: custom_model_data
+        index: 144
+        default: 8329235
+      - type: custom_model_data
+        index: 145
+        default: 6688779
+      - type: custom_model_data
+        index: 146
+        default: 6688779
+      - type: custom_model_data
+        index: 147
+        default: 7809056
+      - type: custom_model_data
+        index: 148
+        default: 11948871
+      - type: custom_model_data
+        index: 149
+        default: 9581869
+      - type: custom_model_data
+        index: 150
+        default: 6688779
+      - type: custom_model_data
+        index: 151
+        default: 9581869
+      - type: custom_model_data
+        index: 152
+        default: 11683131
+      - type: custom_model_data
+        index: 153
+        default: 10628134
+      - type: custom_model_data
+        index: 154
+        default: 7809056
+      - type: custom_model_data
+        index: 155
+        default: 9581869
+      - type: custom_model_data
+        index: 156
+        default: 10033684
+      - type: custom_model_data
+        index: 157
+        default: 10033684
+      - type: custom_model_data
+        index: 158
+        default: 10628134
+      - type: custom_model_data
+        index: 159
+        default: 11683131
+      - type: custom_model_data
+        index: 160
+        default: 8591380
+      - type: custom_model_data
+        index: 161
+        default: 6820108
+      - type: custom_model_data
+        index: 162
+        default: 6820108
+      - type: custom_model_data
+        index: 163
+        default: 8137250
+      - type: custom_model_data
+        index: 164
+        default: 12736587
+      - type: custom_model_data
+        index: 165
+        default: 10238256
+      - type: custom_model_data
+        index: 166
+        default: 6820108
+      - type: custom_model_data
+        index: 167
+        default: 10238256
+      - type: custom_model_data
+        index: 168
+        default: 12470847
+      - type: custom_model_data
+        index: 169
+        default: 11284265
+      - type: custom_model_data
+        index: 170
+        default: 8137250
+      - type: custom_model_data
+        index: 171
+        default: 10238256
+      - type: custom_model_data
+        index: 172
+        default: 10427157
+      - type: custom_model_data
+        index: 173
+        default: 10427157
+      - type: custom_model_data
+        index: 174
+        default: 11284265
+      - type: custom_model_data
+        index: 175
+        default: 12470847
+      - type: custom_model_data
+        index: 176
+        default: 9116181
+      - type: custom_model_data
+        index: 177
+        default: 7147788
+      - type: custom_model_data
+        index: 178
+        default: 7147788
+      - type: custom_model_data
+        index: 179
+        default: 8858916
+      - type: custom_model_data
+        index: 180
+        default: 14312277
+      - type: custom_model_data
+        index: 181
+        default: 11550774
+      - type: custom_model_data
+        index: 182
+        default: 7147788
+      - type: custom_model_data
+        index: 183
+        default: 11550774
+      - type: custom_model_data
+        index: 184
+        default: 14046023
+      - type: custom_model_data
+        index: 185
+        default: 12530733
+      - type: custom_model_data
+        index: 186
+        default: 8858916
+      - type: custom_model_data
+        index: 187
+        default: 11550774
+      - type: custom_model_data
+        index: 188
+        default: 11214103
+      - type: custom_model_data
+        index: 189
+        default: 11214103
+      - type: custom_model_data
+        index: 190
+        default: 12530733
+      - type: custom_model_data
+        index: 191
+        default: 14046023
+      - type: custom_model_data
+        index: 192
+        default: 9050645
+      - type: custom_model_data
+        index: 193
+        default: 7082252
+      - type: custom_model_data
+        index: 194
+        default: 7082252
+      - type: custom_model_data
+        index: 195
+        default: 8727844
+      - type: custom_model_data
+        index: 196
+        default: 14049619
+      - type: custom_model_data
+        index: 197
+        default: 11288117
+      - type: custom_model_data
+        index: 198
+        default: 7082252
+      - type: custom_model_data
+        index: 199
+        default: 11288117
+      - type: custom_model_data
+        index: 200
+        default: 13717829
+      - type: custom_model_data
+        index: 201
+        default: 12268332
+      - type: custom_model_data
+        index: 202
+        default: 8727844
+      - type: custom_model_data
+        index: 203
+        default: 11288117
+      - type: custom_model_data
+        index: 204
+        default: 11082774
+      - type: custom_model_data
+        index: 205
+        default: 11082774
+      - type: custom_model_data
+        index: 206
+        default: 12268332
+      - type: custom_model_data
+        index: 207
+        default: 13717829
+      - type: custom_model_data
+        index: 208
+        default: 8788244
+      - type: custom_model_data
+        index: 209
+        default: 6951180
+      - type: custom_model_data
+        index: 210
+        default: 6951180
+      - type: custom_model_data
+        index: 211
+        default: 8399651
+      - type: custom_model_data
+        index: 212
+        default: 13393231
+      - type: custom_model_data
+        index: 213
+        default: 10763315
+      - type: custom_model_data
+        index: 214
+        default: 6951180
+      - type: custom_model_data
+        index: 215
+        default: 10763315
+      - type: custom_model_data
+        index: 216
+        default: 13061442
+      - type: custom_model_data
+        index: 217
+        default: 11743530
+      - type: custom_model_data
+        index: 218
+        default: 8399651
+      - type: custom_model_data
+        index: 219
+        default: 10763315
+      - type: custom_model_data
+        index: 220
+        default: 10755094
+      - type: custom_model_data
+        index: 221
+        default: 10755094
+      - type: custom_model_data
+        index: 222
+        default: 11743530
+      - type: custom_model_data
+        index: 223
+        default: 13061442
+      - type: custom_model_data
+        index: 224
+        default: 16777215
+      - type: custom_model_data
+        index: 225
+        default: 16777215
+      - type: custom_model_data
+        index: 226
+        default: 16777215
+      - type: custom_model_data
+        index: 227
+        default: 16777215
+      - type: custom_model_data
+        index: 228
+        default: 16777215
+      - type: custom_model_data
+        index: 229
+        default: 16777215
+      - type: custom_model_data
+        index: 230
+        default: 16777215
+      - type: custom_model_data
+        index: 231
+        default: 16777215
+      - type: custom_model_data
+        index: 232
+        default: 16777215
+      - type: custom_model_data
+        index: 233
+        default: 16777215
+      - type: custom_model_data
+        index: 234
+        default: 16777215
+      - type: custom_model_data
+        index: 235
+        default: 16777215
+      - type: custom_model_data
+        index: 236
+        default: 16777215
+      - type: custom_model_data
+        index: 237
+        default: 16777215
+      - type: custom_model_data
+        index: 238
+        default: 16777215
+      - type: custom_model_data
+        index: 239
+        default: 16777215
+      - type: custom_model_data
+        index: 240
+        default: 16777215
+      - type: custom_model_data
+        index: 241
+        default: 16777215
+      - type: custom_model_data
+        index: 242
+        default: 16777215
+      - type: custom_model_data
+        index: 243
+        default: 16777215
+      - type: custom_model_data
+        index: 244
+        default: 16777215
+      - type: custom_model_data
+        index: 245
+        default: 16777215
+      - type: custom_model_data
+        index: 246
+        default: 16777215
+      - type: custom_model_data
+        index: 247
+        default: 16777215
+      - type: custom_model_data
+        index: 248
+        default: 16777215
+      - type: custom_model_data
+        index: 249
+        default: 16777215
+      - type: custom_model_data
+        index: 250
+        default: 16777215
+      - type: custom_model_data
+        index: 251
+        default: 16777215
+      - type: custom_model_data
+        index: 252
+        default: 16777215
+      - type: custom_model_data
+        index: 253
+        default: 16777215
+      - type: custom_model_data
+        index: 254
+        default: 16777215
+      - type: custom_model_data
+        index: 255
+        default: 16777215
+      - type: custom_model_data
+        index: 256
+        default: 10976609
+      - type: custom_model_data
+        index: 257
+        default: 10384987
+      - type: custom_model_data
+        index: 258
+        default: 9267794
+      - type: custom_model_data
+        index: 259
+        default: 8676173
+      - type: custom_model_data
+        index: 260
+        default: 14920326
+      - type: custom_model_data
+        index: 261
+        default: 14920326
+      - type: custom_model_data
+        index: 262
+        default: 12751474
+      - type: custom_model_data
+        index: 263
+        default: 8347723
+      - type: custom_model_data
+        index: 264
+        default: 14920326
+      - type: custom_model_data
+        index: 265
+        default: 14920326
+      - type: custom_model_data
+        index: 266
+        default: 12751474
+      - type: custom_model_data
+        index: 267
+        default: 8347723
+      - type: custom_model_data
+        index: 268
+        default: 14920326
+      - type: custom_model_data
+        index: 269
+        default: 14920326
+      - type: custom_model_data
+        index: 270
+        default: 12751474
+      - type: custom_model_data
+        index: 271
+        default: 8347723
+      - type: custom_model_data
+        index: 272
+        default: 7821637
+      - type: custom_model_data
+        index: 273
+        default: 7427137
+      - type: custom_model_data
+        index: 274
+        default: 6638651
+      - type: custom_model_data
+        index: 275
+        default: 6244151
+      - type: custom_model_data
+        index: 276
+        default: 10648159
+      - type: custom_model_data
+        index: 277
+        default: 10648159
+      - type: custom_model_data
+        index: 278
+        default: 9070673
+      - type: custom_model_data
+        index: 279
+        default: 5981237
+      - type: custom_model_data
+        index: 280
+        default: 10648159
+      - type: custom_model_data
+        index: 281
+        default: 10648159
+      - type: custom_model_data
+        index: 282
+        default: 9070673
+      - type: custom_model_data
+        index: 283
+        default: 5981237
+      - type: custom_model_data
+        index: 284
+        default: 10648159
+      - type: custom_model_data
+        index: 285
+        default: 10648159
+      - type: custom_model_data
+        index: 286
+        default: 9070673
+      - type: custom_model_data
+        index: 287
+        default: 5981237
+      - type: custom_model_data
+        index: 288
+        default: 8347466
+      - type: custom_model_data
+        index: 289
+        default: 7887430
+      - type: custom_model_data
+        index: 290
+        default: 7098687
+      - type: custom_model_data
+        index: 291
+        default: 6638395
+      - type: custom_model_data
+        index: 292
+        default: 11371110
+      - type: custom_model_data
+        index: 293
+        default: 11371110
+      - type: custom_model_data
+        index: 294
+        default: 9727830
+      - type: custom_model_data
+        index: 295
+        default: 6375737
+      - type: custom_model_data
+        index: 296
+        default: 11371110
+      - type: custom_model_data
+        index: 297
+        default: 11371110
+      - type: custom_model_data
+        index: 298
+        default: 9727830
+      - type: custom_model_data
+        index: 299
+        default: 6375737
+      - type: custom_model_data
+        index: 300
+        default: 11371110
+      - type: custom_model_data
+        index: 301
+        default: 11371110
+      - type: custom_model_data
+        index: 302
+        default: 9727830
+      - type: custom_model_data
+        index: 303
+        default: 6375737
+      - type: custom_model_data
+        index: 304
+        default: 9399123
+      - type: custom_model_data
+        index: 305
+        default: 8873294
+      - type: custom_model_data
+        index: 306
+        default: 7953223
+      - type: custom_model_data
+        index: 307
+        default: 7492930
+      - type: custom_model_data
+        index: 308
+        default: 12817010
+      - type: custom_model_data
+        index: 309
+        default: 12817010
+      - type: custom_model_data
+        index: 310
+        default: 10911073
+      - type: custom_model_data
+        index: 311
+        default: 7164480
+      - type: custom_model_data
+        index: 312
+        default: 12817010
+      - type: custom_model_data
+        index: 313
+        default: 12817010
+      - type: custom_model_data
+        index: 314
+        default: 10911073
+      - type: custom_model_data
+        index: 315
+        default: 7164480
+      - type: custom_model_data
+        index: 316
+        default: 12817010
+      - type: custom_model_data
+        index: 317
+        default: 12817010
+      - type: custom_model_data
+        index: 318
+        default: 10911073
+      - type: custom_model_data
+        index: 319
+        default: 7164480
+      - type: custom_model_data
+        index: 320
+        default: 9201745
+      - type: custom_model_data
+        index: 321
+        default: 8676172
+      - type: custom_model_data
+        index: 322
+        default: 7756101
+      - type: custom_model_data
+        index: 323
+        default: 7295808
+      - type: custom_model_data
+        index: 324
+        default: 12488560
+      - type: custom_model_data
+        index: 325
+        default: 12488560
+      - type: custom_model_data
+        index: 326
+        default: 10648159
+      - type: custom_model_data
+        index: 327
+        default: 6967358
+      - type: custom_model_data
+        index: 328
+        default: 12488560
+      - type: custom_model_data
+        index: 329
+        default: 12488560
+      - type: custom_model_data
+        index: 330
+        default: 10648159
+      - type: custom_model_data
+        index: 331
+        default: 6967358
+      - type: custom_model_data
+        index: 332
+        default: 12488560
+      - type: custom_model_data
+        index: 333
+        default: 12488560
+      - type: custom_model_data
+        index: 334
+        default: 10648159
+      - type: custom_model_data
+        index: 335
+        default: 6967358
+      - type: custom_model_data
+        index: 336
+        default: 8807501
+      - type: custom_model_data
+        index: 337
+        default: 8281673
+      - type: custom_model_data
+        index: 338
+        default: 7427394
+      - type: custom_model_data
+        index: 339
+        default: 6967101
+      - type: custom_model_data
+        index: 340
+        default: 11962475
+      - type: custom_model_data
+        index: 341
+        default: 11962475
+      - type: custom_model_data
+        index: 342
+        default: 10188123
+      - type: custom_model_data
+        index: 343
+        default: 6704444
+      - type: custom_model_data
+        index: 344
+        default: 11962475
+      - type: custom_model_data
+        index: 345
+        default: 11962475
+      - type: custom_model_data
+        index: 346
+        default: 10188123
+      - type: custom_model_data
+        index: 347
+        default: 6704444
+      - type: custom_model_data
+        index: 348
+        default: 11962475
+      - type: custom_model_data
+        index: 349
+        default: 11962475
+      - type: custom_model_data
+        index: 350
+        default: 10188123
+      - type: custom_model_data
+        index: 351
+        default: 6704444
+  kaleidoscope_grilling:secret_skewer_preview_cooked:
+    type: model
+    tints:
+      - type: custom_model_data
+        index: 0
+        default: 10232352
+      - type: custom_model_data
+        index: 1
+        default: 10232352
+      - type: custom_model_data
+        index: 2
+        default: 10232352
+      - type: custom_model_data
+        index: 3
+        default: 11150115
+      - type: custom_model_data
+        index: 4
+        default: 11740196
+      - type: custom_model_data
+        index: 5
+        default: 13706537
+      - type: custom_model_data
+        index: 6
+        default: 12985382
+      - type: custom_model_data
+        index: 7
+        default: 11740196
+      - type: custom_model_data
+        index: 8
+        default: 12071217
+      - type: custom_model_data
+        index: 9
+        default: 14178136
+      - type: custom_model_data
+        index: 10
+        default: 14175310
+      - type: custom_model_data
+        index: 11
+        default: 11740196
+      - type: custom_model_data
+        index: 12
+        default: 10828600
+      - type: custom_model_data
+        index: 13
+        default: 8333334
+      - type: custom_model_data
+        index: 14
+        default: 8333334
+      - type: custom_model_data
+        index: 15
+        default: 8333334
+      - type: custom_model_data
+        index: 16
+        default: 8921117
+      - type: custom_model_data
+        index: 17
+        default: 8921117
+      - type: custom_model_data
+        index: 18
+        default: 8921117
+      - type: custom_model_data
+        index: 19
+        default: 9511198
+      - type: custom_model_data
+        index: 20
+        default: 9838879
+      - type: custom_model_data
+        index: 21
+        default: 11346466
+      - type: custom_model_data
+        index: 22
+        default: 10952994
+      - type: custom_model_data
+        index: 23
+        default: 9838879
+      - type: custom_model_data
+        index: 24
+        default: 10234151
+      - type: custom_model_data
+        index: 25
+        default: 11879234
+      - type: custom_model_data
+        index: 26
+        default: 11877435
+      - type: custom_model_data
+        index: 27
+        default: 9838879
+      - type: custom_model_data
+        index: 28
+        default: 8597804
+      - type: custom_model_data
+        index: 29
+        default: 7480597
+      - type: custom_model_data
+        index: 30
+        default: 7480597
+      - type: custom_model_data
+        index: 31
+        default: 7480597
+      - type: custom_model_data
+        index: 32
+        default: 9117725
+      - type: custom_model_data
+        index: 33
+        default: 9117725
+      - type: custom_model_data
+        index: 34
+        default: 9117725
+      - type: custom_model_data
+        index: 35
+        default: 9773343
+      - type: custom_model_data
+        index: 36
+        default: 10101280
+      - type: custom_model_data
+        index: 37
+        default: 11739683
+      - type: custom_model_data
+        index: 38
+        default: 11346466
+      - type: custom_model_data
+        index: 39
+        default: 10101280
+      - type: custom_model_data
+        index: 40
+        default: 10693416
+      - type: custom_model_data
+        index: 41
+        default: 12404550
+      - type: custom_model_data
+        index: 42
+        default: 12402495
+      - type: custom_model_data
+        index: 43
+        default: 10101280
+      - type: custom_model_data
+        index: 44
+        default: 8925741
+      - type: custom_model_data
+        index: 45
+        default: 7677205
+      - type: custom_model_data
+        index: 46
+        default: 7677205
+      - type: custom_model_data
+        index: 47
+        default: 7677205
+      - type: custom_model_data
+        index: 48
+        default: 9576734
+      - type: custom_model_data
+        index: 49
+        default: 9576734
+      - type: custom_model_data
+        index: 50
+        default: 9576734
+      - type: custom_model_data
+        index: 51
+        default: 10297889
+      - type: custom_model_data
+        index: 52
+        default: 10822433
+      - type: custom_model_data
+        index: 53
+        default: 12591909
+      - type: custom_model_data
+        index: 54
+        default: 12001829
+      - type: custom_model_data
+        index: 55
+        default: 10822433
+      - type: custom_model_data
+        index: 56
+        default: 11611436
+      - type: custom_model_data
+        index: 57
+        default: 13651277
+      - type: custom_model_data
+        index: 58
+        default: 13648965
+      - type: custom_model_data
+        index: 59
+        default: 10822433
+      - type: custom_model_data
+        index: 60
+        default: 9713202
+      - type: custom_model_data
+        index: 61
+        default: 7939605
+      - type: custom_model_data
+        index: 62
+        default: 7939605
+      - type: custom_model_data
+        index: 63
+        default: 7939605
+      - type: custom_model_data
+        index: 64
+        default: 9511197
+      - type: custom_model_data
+        index: 65
+        default: 9511197
+      - type: custom_model_data
+        index: 66
+        default: 9511197
+      - type: custom_model_data
+        index: 67
+        default: 10232352
+      - type: custom_model_data
+        index: 68
+        default: 10625569
+      - type: custom_model_data
+        index: 69
+        default: 12395045
+      - type: custom_model_data
+        index: 70
+        default: 11870756
+      - type: custom_model_data
+        index: 71
+        default: 10625569
+      - type: custom_model_data
+        index: 72
+        default: 11480107
+      - type: custom_model_data
+        index: 73
+        default: 13454412
+      - type: custom_model_data
+        index: 74
+        default: 13452100
+      - type: custom_model_data
+        index: 75
+        default: 10625569
+      - type: custom_model_data
+        index: 76
+        default: 9516337
+      - type: custom_model_data
+        index: 77
+        default: 7874069
+      - type: custom_model_data
+        index: 78
+        default: 7874069
+      - type: custom_model_data
+        index: 79
+        default: 7874069
+      - type: custom_model_data
+        index: 80
+        default: 9314333
+      - type: custom_model_data
+        index: 81
+        default: 9314333
+      - type: custom_model_data
+        index: 82
+        default: 9314333
+      - type: custom_model_data
+        index: 83
+        default: 10035744
+      - type: custom_model_data
+        index: 84
+        default: 10428961
+      - type: custom_model_data
+        index: 85
+        default: 12067365
+      - type: custom_model_data
+        index: 86
+        default: 11608611
+      - type: custom_model_data
+        index: 87
+        default: 10428961
+      - type: custom_model_data
+        index: 88
+        default: 11086890
+      - type: custom_model_data
+        index: 89
+        default: 12929353
+      - type: custom_model_data
+        index: 90
+        default: 12927297
+      - type: custom_model_data
+        index: 91
+        default: 10428961
+      - type: custom_model_data
+        index: 92
+        default: 9253935
+      - type: custom_model_data
+        index: 93
+        default: 7742997
+      - type: custom_model_data
+        index: 94
+        default: 7742997
+      - type: custom_model_data
+        index: 95
+        default: 7742997
+      - type: custom_model_data
+        index: 96
+        default: 7676194
+      - type: custom_model_data
+        index: 97
+        default: 10431790
+      - type: custom_model_data
+        index: 98
+        default: 13712189
+      - type: custom_model_data
+        index: 99
+        default: 14245472
+      - type: custom_model_data
+        index: 100
+        default: 14844547
+      - type: custom_model_data
+        index: 101
+        default: 5905943
+      - type: custom_model_data
+        index: 102
+        default: 8005919
+      - type: custom_model_data
+        index: 103
+        default: 10499625
+      - type: custom_model_data
+        index: 104
+        default: 11622992
+      - type: custom_model_data
+        index: 105
+        default: 12746358
+      - type: custom_model_data
+        index: 106
+        default: 6833974
+      - type: custom_model_data
+        index: 107
+        default: 9265225
+      - type: custom_model_data
+        index: 108
+        default: 12222048
+      - type: custom_model_data
+        index: 109
+        default: 13014397
+      - type: custom_model_data
+        index: 110
+        default: 13872281
+      - type: custom_model_data
+        index: 111
+        default: 16777215
+      - type: custom_model_data
+        index: 112
+        default: 16777215
+      - type: custom_model_data
+        index: 113
+        default: 16777215
+      - type: custom_model_data
+        index: 114
+        default: 16777215
+      - type: custom_model_data
+        index: 115
+        default: 16777215
+      - type: custom_model_data
+        index: 116
+        default: 16777215
+      - type: custom_model_data
+        index: 117
+        default: 16777215
+      - type: custom_model_data
+        index: 118
+        default: 16777215
+      - type: custom_model_data
+        index: 119
+        default: 16777215
+      - type: custom_model_data
+        index: 120
+        default: 16777215
+      - type: custom_model_data
+        index: 121
+        default: 16777215
+      - type: custom_model_data
+        index: 122
+        default: 16777215
+      - type: custom_model_data
+        index: 123
+        default: 16777215
+      - type: custom_model_data
+        index: 124
+        default: 16777215
+      - type: custom_model_data
+        index: 125
+        default: 16777215
+      - type: custom_model_data
+        index: 126
+        default: 16777215
+      - type: custom_model_data
+        index: 127
+        default: 16777215
+      - type: custom_model_data
+        index: 128
+        default: 8332826
+      - type: custom_model_data
+        index: 129
+        default: 7151637
+      - type: custom_model_data
+        index: 130
+        default: 7151637
+      - type: custom_model_data
+        index: 131
+        default: 8335908
+      - type: custom_model_data
+        index: 132
+        default: 12080451
+      - type: custom_model_data
+        index: 133
+        default: 11945783
+      - type: custom_model_data
+        index: 134
+        default: 8003605
+      - type: custom_model_data
+        index: 135
+        default: 10305328
+      - type: custom_model_data
+        index: 136
+        default: 11881274
+      - type: custom_model_data
+        index: 137
+        default: 12663856
+      - type: custom_model_data
+        index: 138
+        default: 9516585
+      - type: custom_model_data
+        index: 139
+        default: 10305328
+      - type: custom_model_data
+        index: 140
+        default: 9709595
+      - type: custom_model_data
+        index: 141
+        default: 9709595
+      - type: custom_model_data
+        index: 142
+        default: 10827562
+      - type: custom_model_data
+        index: 143
+        default: 11881274
+      - type: custom_model_data
+        index: 144
+        default: 7545624
+      - type: custom_model_data
+        index: 145
+        default: 6627092
+      - type: custom_model_data
+        index: 146
+        default: 6627092
+      - type: custom_model_data
+        index: 147
+        default: 7285791
+      - type: custom_model_data
+        index: 148
+        default: 9454388
+      - type: custom_model_data
+        index: 149
+        default: 9320235
+      - type: custom_model_data
+        index: 150
+        default: 7347732
+      - type: custom_model_data
+        index: 151
+        default: 8205094
+      - type: custom_model_data
+        index: 152
+        default: 9321517
+      - type: custom_model_data
+        index: 153
+        default: 10039846
+      - type: custom_model_data
+        index: 154
+        default: 8138274
+      - type: custom_model_data
+        index: 155
+        default: 8205094
+      - type: custom_model_data
+        index: 156
+        default: 8463640
+      - type: custom_model_data
+        index: 157
+        default: 8463640
+      - type: custom_model_data
+        index: 158
+        default: 8728099
+      - type: custom_model_data
+        index: 159
+        default: 9321517
+      - type: custom_model_data
+        index: 160
+        default: 7676696
+      - type: custom_model_data
+        index: 161
+        default: 6692884
+      - type: custom_model_data
+        index: 162
+        default: 6692884
+      - type: custom_model_data
+        index: 163
+        default: 7417120
+      - type: custom_model_data
+        index: 164
+        default: 9913910
+      - type: custom_model_data
+        index: 165
+        default: 9779757
+      - type: custom_model_data
+        index: 166
+        default: 7479061
+      - type: custom_model_data
+        index: 167
+        default: 8533287
+      - type: custom_model_data
+        index: 168
+        default: 9780784
+      - type: custom_model_data
+        index: 169
+        default: 10498857
+      - type: custom_model_data
+        index: 170
+        default: 8400932
+      - type: custom_model_data
+        index: 171
+        default: 8533287
+      - type: custom_model_data
+        index: 172
+        default: 8660249
+      - type: custom_model_data
+        index: 173
+        default: 8660249
+      - type: custom_model_data
+        index: 174
+        default: 9121828
+      - type: custom_model_data
+        index: 175
+        default: 9780784
+      - type: custom_model_data
+        index: 176
+        default: 7939353
+      - type: custom_model_data
+        index: 177
+        default: 6889492
+      - type: custom_model_data
+        index: 178
+        default: 6889492
+      - type: custom_model_data
+        index: 179
+        default: 7810849
+      - type: custom_model_data
+        index: 180
+        default: 10767420
+      - type: custom_model_data
+        index: 181
+        default: 10633009
+      - type: custom_model_data
+        index: 182
+        default: 7675669
+      - type: custom_model_data
+        index: 183
+        default: 9255211
+      - type: custom_model_data
+        index: 184
+        default: 10634036
+      - type: custom_model_data
+        index: 185
+        default: 11351851
+      - type: custom_model_data
+        index: 186
+        default: 8860197
+      - type: custom_model_data
+        index: 187
+        default: 9255211
+      - type: custom_model_data
+        index: 188
+        default: 9053722
+      - type: custom_model_data
+        index: 189
+        default: 9053722
+      - type: custom_model_data
+        index: 190
+        default: 9777702
+      - type: custom_model_data
+        index: 191
+        default: 10634036
+      - type: custom_model_data
+        index: 192
+        default: 7939353
+      - type: custom_model_data
+        index: 193
+        default: 6889492
+      - type: custom_model_data
+        index: 194
+        default: 6889492
+      - type: custom_model_data
+        index: 195
+        default: 7745313
+      - type: custom_model_data
+        index: 196
+        default: 10636091
+      - type: custom_model_data
+        index: 197
+        default: 10501681
+      - type: custom_model_data
+        index: 198
+        default: 7610133
+      - type: custom_model_data
+        index: 199
+        default: 9123882
+      - type: custom_model_data
+        index: 200
+        default: 10437171
+      - type: custom_model_data
+        index: 201
+        default: 11154986
+      - type: custom_model_data
+        index: 202
+        default: 8729125
+      - type: custom_model_data
+        index: 203
+        default: 9123882
+      - type: custom_model_data
+        index: 204
+        default: 9053722
+      - type: custom_model_data
+        index: 205
+        default: 9053722
+      - type: custom_model_data
+        index: 206
+        default: 9646630
+      - type: custom_model_data
+        index: 207
+        default: 10437171
+      - type: custom_model_data
+        index: 208
+        default: 7742488
+      - type: custom_model_data
+        index: 209
+        default: 6758420
+      - type: custom_model_data
+        index: 210
+        default: 6758420
+      - type: custom_model_data
+        index: 211
+        default: 7548449
+      - type: custom_model_data
+        index: 212
+        default: 10242360
+      - type: custom_model_data
+        index: 213
+        default: 10107951
+      - type: custom_model_data
+        index: 214
+        default: 7610133
+      - type: custom_model_data
+        index: 215
+        default: 8861481
+      - type: custom_model_data
+        index: 216
+        default: 10108978
+      - type: custom_model_data
+        index: 217
+        default: 10827049
+      - type: custom_model_data
+        index: 218
+        default: 8532261
+      - type: custom_model_data
+        index: 219
+        default: 8861481
+      - type: custom_model_data
+        index: 220
+        default: 8857114
+      - type: custom_model_data
+        index: 221
+        default: 8857114
+      - type: custom_model_data
+        index: 222
+        default: 9384228
+      - type: custom_model_data
+        index: 223
+        default: 10108978
+      - type: custom_model_data
+        index: 224
+        default: 16777215
+      - type: custom_model_data
+        index: 225
+        default: 16777215
+      - type: custom_model_data
+        index: 226
+        default: 16777215
+      - type: custom_model_data
+        index: 227
+        default: 16777215
+      - type: custom_model_data
+        index: 228
+        default: 16777215
+      - type: custom_model_data
+        index: 229
+        default: 16777215
+      - type: custom_model_data
+        index: 230
+        default: 16777215
+      - type: custom_model_data
+        index: 231
+        default: 16777215
+      - type: custom_model_data
+        index: 232
+        default: 16777215
+      - type: custom_model_data
+        index: 233
+        default: 16777215
+      - type: custom_model_data
+        index: 234
+        default: 16777215
+      - type: custom_model_data
+        index: 235
+        default: 16777215
+      - type: custom_model_data
+        index: 236
+        default: 16777215
+      - type: custom_model_data
+        index: 237
+        default: 16777215
+      - type: custom_model_data
+        index: 238
+        default: 16777215
+      - type: custom_model_data
+        index: 239
+        default: 16777215
+      - type: custom_model_data
+        index: 240
+        default: 16777215
+      - type: custom_model_data
+        index: 241
+        default: 16777215
+      - type: custom_model_data
+        index: 242
+        default: 16777215
+      - type: custom_model_data
+        index: 243
+        default: 16777215
+      - type: custom_model_data
+        index: 244
+        default: 16777215
+      - type: custom_model_data
+        index: 245
+        default: 16777215
+      - type: custom_model_data
+        index: 246
+        default: 16777215
+      - type: custom_model_data
+        index: 247
+        default: 16777215
+      - type: custom_model_data
+        index: 248
+        default: 16777215
+      - type: custom_model_data
+        index: 249
+        default: 16777215
+      - type: custom_model_data
+        index: 250
+        default: 16777215
+      - type: custom_model_data
+        index: 251
+        default: 16777215
+      - type: custom_model_data
+        index: 252
+        default: 16777215
+      - type: custom_model_data
+        index: 253
+        default: 16777215
+      - type: custom_model_data
+        index: 254
+        default: 16777215
+      - type: custom_model_data
+        index: 255
+        default: 16777215
+      - type: custom_model_data
+        index: 256
+        default: 8936002
+      - type: custom_model_data
+        index: 257
+        default: 8672831
+      - type: custom_model_data
+        index: 258
+        default: 8015930
+      - type: custom_model_data
+        index: 259
+        default: 7687224
+      - type: custom_model_data
+        index: 260
+        default: 11104854
+      - type: custom_model_data
+        index: 261
+        default: 12945255
+      - type: custom_model_data
+        index: 262
+        default: 11499098
+      - type: custom_model_data
+        index: 263
+        default: 7555638
+      - type: custom_model_data
+        index: 264
+        default: 11104854
+      - type: custom_model_data
+        index: 265
+        default: 12945255
+      - type: custom_model_data
+        index: 266
+        default: 11499098
+      - type: custom_model_data
+        index: 267
+        default: 7555638
+      - type: custom_model_data
+        index: 268
+        default: 11104854
+      - type: custom_model_data
+        index: 269
+        default: 11104854
+      - type: custom_model_data
+        index: 270
+        default: 9921867
+      - type: custom_model_data
+        index: 271
+        default: 7555638
+      - type: custom_model_data
+        index: 272
+        default: 7292723
+      - type: custom_model_data
+        index: 273
+        default: 7029809
+      - type: custom_model_data
+        index: 274
+        default: 6570029
+      - type: custom_model_data
+        index: 275
+        default: 6372652
+      - type: custom_model_data
+        index: 276
+        default: 8738881
+      - type: custom_model_data
+        index: 277
+        default: 10053197
+      - type: custom_model_data
+        index: 278
+        default: 9001540
+      - type: custom_model_data
+        index: 279
+        default: 6241066
+      - type: custom_model_data
+        index: 280
+        default: 8738881
+      - type: custom_model_data
+        index: 281
+        default: 10053197
+      - type: custom_model_data
+        index: 282
+        default: 9001540
+      - type: custom_model_data
+        index: 283
+        default: 6241066
+      - type: custom_model_data
+        index: 284
+        default: 8738881
+      - type: custom_model_data
+        index: 285
+        default: 8738881
+      - type: custom_model_data
+        index: 286
+        default: 7950137
+      - type: custom_model_data
+        index: 287
+        default: 6241066
+      - type: custom_model_data
+        index: 288
+        default: 7555638
+      - type: custom_model_data
+        index: 289
+        default: 7292723
+      - type: custom_model_data
+        index: 290
+        default: 6898224
+      - type: custom_model_data
+        index: 291
+        default: 6569773
+      - type: custom_model_data
+        index: 292
+        default: 9133125
+      - type: custom_model_data
+        index: 293
+        default: 10578770
+      - type: custom_model_data
+        index: 294
+        default: 9461575
+      - type: custom_model_data
+        index: 295
+        default: 6503981
+      - type: custom_model_data
+        index: 296
+        default: 9133125
+      - type: custom_model_data
+        index: 297
+        default: 10578770
+      - type: custom_model_data
+        index: 298
+        default: 9461575
+      - type: custom_model_data
+        index: 299
+        default: 6503981
+      - type: custom_model_data
+        index: 300
+        default: 9133125
+      - type: custom_model_data
+        index: 301
+        default: 9133125
+      - type: custom_model_data
+        index: 302
+        default: 8278588
+      - type: custom_model_data
+        index: 303
+        default: 6503981
+      - type: custom_model_data
+        index: 304
+        default: 8081467
+      - type: custom_model_data
+        index: 305
+        default: 7818552
+      - type: custom_model_data
+        index: 306
+        default: 7292724
+      - type: custom_model_data
+        index: 307
+        default: 7095346
+      - type: custom_model_data
+        index: 308
+        default: 9921867
+      - type: custom_model_data
+        index: 309
+        default: 11499098
+      - type: custom_model_data
+        index: 310
+        default: 10250318
+      - type: custom_model_data
+        index: 311
+        default: 6898480
+      - type: custom_model_data
+        index: 312
+        default: 9921867
+      - type: custom_model_data
+        index: 313
+        default: 11499098
+      - type: custom_model_data
+        index: 314
+        default: 10250318
+      - type: custom_model_data
+        index: 315
+        default: 6898480
+      - type: custom_model_data
+        index: 316
+        default: 9921867
+      - type: custom_model_data
+        index: 317
+        default: 9921867
+      - type: custom_model_data
+        index: 318
+        default: 8936002
+      - type: custom_model_data
+        index: 319
+        default: 6898480
+      - type: custom_model_data
+        index: 320
+        default: 8015673
+      - type: custom_model_data
+        index: 321
+        default: 7687223
+      - type: custom_model_data
+        index: 322
+        default: 7227187
+      - type: custom_model_data
+        index: 323
+        default: 6964016
+      - type: custom_model_data
+        index: 324
+        default: 9790538
+      - type: custom_model_data
+        index: 325
+        default: 11301977
+      - type: custom_model_data
+        index: 326
+        default: 10053197
+      - type: custom_model_data
+        index: 327
+        default: 6766895
+      - type: custom_model_data
+        index: 328
+        default: 9790538
+      - type: custom_model_data
+        index: 329
+        default: 11301977
+      - type: custom_model_data
+        index: 330
+        default: 10053197
+      - type: custom_model_data
+        index: 331
+        default: 6766895
+      - type: custom_model_data
+        index: 332
+        default: 9790538
+      - type: custom_model_data
+        index: 333
+        default: 9790538
+      - type: custom_model_data
+        index: 334
+        default: 8738881
+      - type: custom_model_data
+        index: 335
+        default: 6766895
+      - type: custom_model_data
+        index: 336
+        default: 7752760
+      - type: custom_model_data
+        index: 337
+        default: 7489845
+      - type: custom_model_data
+        index: 338
+        default: 7029810
+      - type: custom_model_data
+        index: 339
+        default: 6766895
+      - type: custom_model_data
+        index: 340
+        default: 9461832
+      - type: custom_model_data
+        index: 341
+        default: 10907477
+      - type: custom_model_data
+        index: 342
+        default: 9790282
+      - type: custom_model_data
+        index: 343
+        default: 6635566
+      - type: custom_model_data
+        index: 344
+        default: 9461832
+      - type: custom_model_data
+        index: 345
+        default: 10907477
+      - type: custom_model_data
+        index: 346
+        default: 9790282
+      - type: custom_model_data
+        index: 347
+        default: 6635566
+      - type: custom_model_data
+        index: 348
+        default: 9461832
+      - type: custom_model_data
+        index: 349
+        default: 9461832
+      - type: custom_model_data
+        index: 350
+        default: 8541759
+      - type: custom_model_data
+        index: 351
+        default: 6635566
+  kaleidoscope_grilling:secret_skewer_gui_preview_raw:
+    type: model
+    tints:
+      - type: custom_model_data
+        index: 96
+        default: 9052200
+      - type: custom_model_data
+        index: 97
+        default: 12266294
+      - type: custom_model_data
+        index: 98
+        default: 16136519
+      - type: custom_model_data
+        index: 99
+        default: 16276840
+      - type: custom_model_data
+        index: 100
+        default: 16351369
+      - type: custom_model_data
+        index: 101
+        default: 6364440
+      - type: custom_model_data
+        index: 102
+        default: 8595232
+      - type: custom_model_data
+        index: 103
+        default: 11350826
+      - type: custom_model_data
+        index: 104
+        default: 12343376
+      - type: custom_model_data
+        index: 105
+        default: 13335671
+      - type: custom_model_data
+        index: 106
+        default: 7755845
+      - type: custom_model_data
+        index: 107
+        default: 10516574
+      - type: custom_model_data
+        index: 108
+        default: 13803132
+      - type: custom_model_data
+        index: 109
+        default: 14331796
+      - type: custom_model_data
+        index: 110
+        default: 14860715
+  kaleidoscope_grilling:secret_skewer_gui_preview_cooked:
+    type: model
+    tints:
+      - type: custom_model_data
+        index: 96
+        default: 7676194
+      - type: custom_model_data
+        index: 97
+        default: 10431790
+      - type: custom_model_data
+        index: 98
+        default: 13712189
+      - type: custom_model_data
+        index: 99
+        default: 14245472
+      - type: custom_model_data
+        index: 100
+        default: 14844547
+      - type: custom_model_data
+        index: 101
+        default: 5905943
+      - type: custom_model_data
+        index: 102
+        default: 8005919
+      - type: custom_model_data
+        index: 103
+        default: 10499625
+      - type: custom_model_data
+        index: 104
+        default: 11622992
+      - type: custom_model_data
+        index: 105
+        default: 12746358
+      - type: custom_model_data
+        index: 106
+        default: 6833974
+      - type: custom_model_data
+        index: 107
+        default: 9265225
+      - type: custom_model_data
+        index: 108
+        default: 12222048
+      - type: custom_model_data
+        index: 109
+        default: 13014397
+      - type: custom_model_data
+        index: 110
+        default: 13872281

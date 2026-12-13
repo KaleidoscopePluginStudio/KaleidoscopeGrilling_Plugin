@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.plugin.ContentInstaller;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
@@ -20,7 +21,7 @@ public final class ApplianceMigration {
     private static final String VAT="configuration/appliance/big_vat.yml",PRESS="configuration/appliance/oil_press.yml";
     private static final String LEGACY_VAT_LF="f37f36e723c6d629f9f84d57a9db82dc66d9363afb1a13eebdd5b03692cbf97c";
     private static final String LEGACY_PRESS_LF="126fc5e3b3bbbd4461ed0ae77029fb81922bed232b66dd211f284f0ca0f66419";
-    private static final String PRESS_CARRIER="minecraft:birch_slab[type=double,waterlogged=false]";
+    private static final String PRESS_CARRIER="minecraft:exposed_copper_grate[waterlogged=false]";
     private ApplianceMigration(){ }
     public static int apply(Path pack,InputStream source)throws IOException {
         if(source==null)throw new IOException("Missing appliance pack template");
@@ -58,7 +59,7 @@ public final class ApplianceMigration {
             var appearances=station==null?null:station.getConfigurationSection("states.appearances");
             if(appearances==null||appearances.getKeys(false).size()!=100||
                     !station.getStringList("settings.tags").contains("minecraft:mineable/axe")||
-                    !"minecraft:birch_planks".equals(defaults.getString("block_state_mappings."+PRESS_CARRIER)))
+                    station.getBoolean("settings.can_occlude", true))
                 throw new IOException("Missing stock press mining definition");
             for(String facing:List.of("north","east","south","west"))for(int cake=0;cake<=4;cake++)for(int stage=0;stage<=4;stage++){
                 String state="facing="+facing+",cake_count="+cake+",press_stage="+stage;
@@ -68,11 +69,11 @@ public final class ApplianceMigration {
             }
         }else{
             var vat=defaults.getConfigurationSection("blocks."+NS+"big_vat");
-            if(vat==null||!"minecraft:brick_slab[type=double,waterlogged=false]".equals(vat.getString("state.state"))||
+            if(vat==null||!"minecraft:weathered_copper_grate[waterlogged=false]".equals(vat.getString("state.state"))||
                     !vat.getBoolean("settings.require_correct_tools")||!vat.getStringList("settings.tags").contains("minecraft:mineable/pickaxe"))
                 throw new IOException("Missing stock vat mining definition");
         }
-        save(file,original,replacement);
+        save(root,file,original,replacement);
         return 1;
     }
     static int apply(Path pack,String source)throws IOException {
@@ -96,7 +97,7 @@ public final class ApplianceMigration {
             }
             changed++;
         }
-        if(changed>0)save(file,original,current.saveToString());
+        if(changed>0)save(root,file,original,current.saveToString());
         return changed+itemData(root,tags,items)+pepperSoil(root)+bookView(root)+cropAppearances(root,visualCache);
     }
     public static int threading(Path pack,InputStream source)throws IOException{
@@ -113,7 +114,7 @@ public final class ApplianceMigration {
             var old=current.getConfigurationSection("recipes."+id);if(old==null||!id.startsWith(NS+"thread_")||!Objects.equals(value(old),value(defaults.getConfigurationSection(id))))continue;
             recipes.getValue().removeIf(entry->entry.getKeyNode() instanceof ScalarNode key&&key.getValue().equals(id));count++;
         }
-        if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(file,original,output.toString());}return count;
+        if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(root,file,original,output.toString());}return count;
     }
     private static final String SOURCE_COOKING="compat/source_cooking.yml";
     private static final String FLUID_KEY_DEFAULT="7f91fce843c2875d0694ab278493b83c738f564d5bf182e15a9bf4a8f63416c2";
@@ -140,7 +141,7 @@ public final class ApplianceMigration {
             if(!Files.isRegularFile(path)||Files.size(path)>65_536)continue;
             byte[] original=Files.readAllBytes(path);
             if(sha256(original).equals(FLUID_KEY_DEFAULT)){
-                save(path,original,new String(replacement,StandardCharsets.UTF_8));
+                save(root,path,original,new String(replacement,StandardCharsets.UTF_8));
                 changed++;
             }
         }
@@ -170,7 +171,7 @@ public final class ApplianceMigration {
                     map.getValue().removeIf(entry->entry.getKeyNode() instanceof ScalarNode key&&key.getValue().equals(id));count++;
                 }
             }
-            if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(file,original,output.toString());changed+=count;}
+            if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(root,file,original,output.toString());changed+=count;}
         }
         return changed;
     }
@@ -188,7 +189,7 @@ public final class ApplianceMigration {
                 if(!legacy.equals(value(current.get("chopping_board_raws."+id))))continue;
                 tree=put(tree,List.of("chopping_board_raws",id),0,at(fresh,"chopping_board_raws",id),true);count++;
             }
-            if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(file,original,output.toString());changed+=count;}
+            if(count>0){var output=new StringWriter();yaml.serialize(tree,output);save(root,file,original,output.toString());changed+=count;}
         }
         return changed;
     }
@@ -198,7 +199,7 @@ public final class ApplianceMigration {
         try{tree=yaml.compose(new StringReader(new String(original,StandardCharsets.UTF_8)));}catch(org.yaml.snakeyaml.error.YAMLException error){throw new IOException("Invalid book configuration; original retained",error);}
         if(!(at(tree,"items",NS+"skewer_recipe_book") instanceof MappingNode)||at(tree,"items",NS+"skewer_recipe_book","hand_animation_on_swap")!=null||at(tree,"items",NS+"skewer_recipe_book","hand-animation-on-swap")!=null)return 0;
         Node next=put(tree,List.of("items",NS+"skewer_recipe_book","hand_animation_on_swap"),0,new ScalarNode(Tag.BOOL,"false",null,null,DumperOptions.ScalarStyle.PLAIN),false);
-        var writer=new StringWriter();yaml.serialize(next,writer);save(file,original,writer.toString());return 1;
+        var writer=new StringWriter();yaml.serialize(next,writer);save(root,file,original,writer.toString());return 1;
     }
     static int pepperSoil(Path root)throws IOException{
         Path logical=root.resolve("configuration/crop/pepper_tree.yml");if(!Files.exists(logical))return 0;Path file=logical.toRealPath();if(!file.startsWith(root))throw new IOException("Pepper configuration points outside pack");byte[] original=Files.readAllBytes(file);
@@ -210,7 +211,7 @@ public final class ApplianceMigration {
             if(!(kind instanceof ScalarNode type)||!List.of("bush_block","craftengine:bush_block").contains(type.getValue())||!(tags instanceof SequenceNode values)||values.getValue().size()!=1||!(values.getValue().getFirst() instanceof ScalarNode tag)||!tag.getValue().equals("minecraft:dirt"))continue;
             entries.set(i,put(behavior,List.of("bottom_block_tags"),0,new SequenceNode(Tag.SEQ,List.of(text(ict.minesunshineone.grilling.crop.PepperTreePlan.SOIL_TAG)),DumperOptions.FlowStyle.BLOCK),true));changed=true;
         }
-        if(!changed)return 0;tree=put(tree,List.of("blocks",NS+"pepper_sapling","behaviors"),0,new SequenceNode(list.getTag(),entries,list.getFlowStyle()),true);var output=new StringWriter();yaml.serialize(tree,output);save(file,original,output.toString());return 1;
+        if(!changed)return 0;tree=put(tree,List.of("blocks",NS+"pepper_sapling","behaviors"),0,new SequenceNode(list.getTag(),entries,list.getFlowStyle()),true);var output=new StringWriter();yaml.serialize(tree,output);save(root,file,original,output.toString());return 1;
     }
     static int cropAppearances(Path root,Path visualCache)throws IOException {
         Path logical=root.resolve("configuration/crop/crops.yml");if(!Files.exists(logical))return 0;Path file=logical.toRealPath();if(!file.startsWith(root))throw new IOException("Crop configuration points outside pack");byte[] original=Files.readAllBytes(file);
@@ -236,8 +237,8 @@ public final class ApplianceMigration {
             for(String key:obsolete)if(values.remove(key)!=null)removed++;
             if(removed>0)cacheOutput=new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(values)+"\n";
         }
-        if(changed>0){var writer=new StringWriter();yaml.serialize(tree,writer);save(file,original,writer.toString());}
-        if(cacheOutput!=null)save(cache,before,cacheOutput);
+        if(changed>0){var writer=new StringWriter();yaml.serialize(tree,writer);save(root,file,original,writer.toString());}
+        if(cacheOutput!=null)save(null,cache,before,cacheOutput);
         return changed+removed;
     }
     private static int itemData(Path root,String tags,String items)throws IOException {
@@ -291,13 +292,13 @@ public final class ApplianceMigration {
             // Only restore packaged bytes if the entire file is exactly the previous migrator's output.
             // Otherwise keep operator edits and use the normal node-level migration and backup.
             if (count == 0 && bundledItems != null && matchesInjectedDefault(original, bundledItems, yaml)) {
-                save(file, original, bundledItems);
+                save(root, file, original, bundledItems);
                 return 1;
             }
             rootNode = next;
             count++;
         }
-        if(count>0){var writer=new StringWriter();yaml.serialize(rootNode,writer);save(file,original,writer.toString());}return count;
+        if(count>0){var writer=new StringWriter();yaml.serialize(rootNode,writer);save(root,file,original,writer.toString());}return count;
     }
 
     private static final String OLD_POWDER_USE = """
@@ -367,7 +368,7 @@ public final class ApplianceMigration {
                 boolean recordable=false;for(Node test:tests.getValue())if(at(test,"type") instanceof ScalarNode key&&key.getValue().equals(NS+"recordable_skewer"))recordable=true;
                 if(!recordable||values.getValue().stream().anyMatch(node->node instanceof ScalarNode value&&value.getValue().equals("#"+NS+"raw_skewers")))continue;
                 values.getValue().add(0,text("#"+NS+"raw_skewers"));count++;
-                var writer=new StringWriter();yaml.serialize(tree,writer);save(file,original,writer.toString());break;
+                var writer=new StringWriter();yaml.serialize(tree,writer);save(root,file,original,writer.toString());break;
             }
         }
         return count;
@@ -395,7 +396,7 @@ public final class ApplianceMigration {
             if(!recognized)continue;
             tree=put(tree,List.of(NS+"skewers",id,"ingredients"),0,new SequenceNode(Tag.SEQ,selectors.stream().map(ApplianceMigration::text).map(value->(Node)value).toList(),DumperOptions.FlowStyle.BLOCK),true);count++;
         }
-        if(count>0){var writer=new StringWriter();yaml.serialize(tree,writer);save(file,original,writer.toString());}return count;
+        if(count>0){var writer=new StringWriter();yaml.serialize(tree,writer);save(root,file,original,writer.toString());}return count;
     }
     /** Undo only the shipped coupled five-slot + bowl-remainder pair, never a custom recipe. */
     public static int restoreSourceColdHouttuynia(Path pack, InputStream packedDefaults)throws IOException {
@@ -450,9 +451,9 @@ public final class ApplianceMigration {
             var entries=data.getValue().stream().filter(x->!(x.getKeyNode() instanceof ScalarNode k&&k.getValue().equals("use_remainder"))).toList();
             if(entries.size()!=data.getValue().size()-1)throw new IOException("Cannot identify the exact old bowl remainder");
             data.setValue(new ArrayList<>(entries));
-            var writer=new StringWriter();yaml.serialize(tree,writer);save(itemPath,itemBefore,writer.toString());count++;
+            var writer=new StringWriter();yaml.serialize(tree,writer);save(root,itemPath,itemBefore,writer.toString());count++;
         }
-        for(var edit:edits){save(edit.file(),edit.before(),edit.after());count++;}
+        for(var edit:edits){save(root,edit.file(),edit.before(),edit.after());count++;}
         return count;
     }
     private static ScalarNode text(String value){return new ScalarNode(Tag.STR,value,null,null,DumperOptions.ScalarStyle.PLAIN);}
@@ -464,12 +465,23 @@ public final class ApplianceMigration {
         var entries=new ArrayList<>(old.getValue());boolean found=false;for(int i=0;i<entries.size();i++)if(entries.get(i).getKeyNode() instanceof ScalarNode key&&key.getValue().equals(name)){entries.set(i,new NodeTuple(key,next));found=true;break;}if(!found)entries.add(new NodeTuple(text(name),next));
         var result=new MappingNode(old.getTag(),entries,old.getFlowStyle());result.setBlockComments(old.getBlockComments());result.setInLineComments(old.getInLineComments());result.setEndComments(old.getEndComments());return result;
     }
-    private static void save(Path file,byte[] original,String current)throws IOException {
+    static Properties stockHashes() throws IOException {
+        Properties hashes = new Properties();
+        try (InputStream stream = ApplianceMigration.class.getResourceAsStream("/managed-defaults.properties")) {
+            if (stream != null) {
+                hashes.load(stream);
+            }
+        }
+        return hashes;
+    }
+    private static void save(Path root,Path file,byte[] original,String current)throws IOException {
+        byte[] next=current.getBytes(StandardCharsets.UTF_8);
         String hash=sha256(original).substring(0,16);
         Path backup=file.resolveSibling(file.getFileName()+".pre-native-appliances-"+hash+".bak");if(Files.exists(backup)){if(!Arrays.equals(Files.readAllBytes(backup),original))throw new IOException("Conflicting appliance backup");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
-        Path temp=Files.createTempFile(file.getParent(),"grilling-appliance-",".tmp");try{Files.writeString(temp,current,StandardCharsets.UTF_8);if(!Arrays.equals(Files.readAllBytes(file),original))throw new IOException("Appliance configuration changed during migration");
+        Path temp=Files.createTempFile(file.getParent(),"grilling-appliance-",".tmp");try{Files.write(temp,next);if(!Arrays.equals(Files.readAllBytes(file),original))throw new IOException("Appliance configuration changed during migration");
             try{Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException unavailable){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}
         }finally{Files.deleteIfExists(temp);}
+        if(root!=null)ContentInstaller.recordMigration(root,file,original,next,stockHashes());
     }
     private static boolean prototype(ConfigurationSection old,String name) {
         String id=NS+name;

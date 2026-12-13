@@ -171,7 +171,7 @@ items:
             index: 0
             fallback:
               type: model
-              model: kaleidoscope_grilling:item/dark_grilling
+              model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
             entries:
               - threshold: 16
                 model:
@@ -474,6 +474,33 @@ items:
                   type: model
                   model: kaleidoscope_grilling:item/failure_skewers/dark_raw_fried_egg_skewer
                 entries: []
+            - threshold: 17
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                entries: []
+            - threshold: 18
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
+                entries: []
+            - threshold: 19
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                entries: []
       on_false:
         type: select
         property: display_context
@@ -493,7 +520,7 @@ items:
               index: 0
               fallback:
                 type: model
-                model: kaleidoscope_grilling:item/dark_grilling
+                model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
               entries:
                 - threshold: 16
                   model:
@@ -796,6 +823,33 @@ items:
                     type: model
                     model: kaleidoscope_grilling:item/failure_skewers/dark_raw_fried_egg_skewer
                   entries: []
+              - threshold: 17
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                  entries: []
+              - threshold: 18
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
+                  entries: []
+              - threshold: 19
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                  entries: []
           on_true:
             type: condition
             property: custom_model_data
@@ -814,7 +868,7 @@ items:
                   index: 0
                   fallback:
                     type: model
-                    model: kaleidoscope_grilling:item/dark_grilling
+                    model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
                   entries:
                     - threshold: 16
                       model:
@@ -1117,6 +1171,33 @@ items:
                         type: model
                         model: kaleidoscope_grilling:item/failure_skewers/dark_raw_fried_egg_skewer
                       entries: []
+                  - threshold: 17
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                      entries: []
+                  - threshold: 18
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
+                      entries: []
+                  - threshold: 19
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                      entries: []
               entries:
                 - threshold: 0.95833
                   model:
@@ -1129,7 +1210,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_1
                       entries:
                         - threshold: 16
                           model:
@@ -1392,6 +1473,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_1
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_1
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_1
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_1
+                          entries: []
                 - threshold: 2.33333
                   model:
                     type: range_dispatch
@@ -1403,7 +1511,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_2
                       entries:
                         - threshold: 16
                           model:
@@ -1666,6 +1774,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_2
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_2
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_2
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_2
+                          entries: []
                 - threshold: 3.54167
                   model:
                     type: range_dispatch
@@ -1677,7 +1812,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_3
                       entries:
                         - threshold: 16
                           model:
@@ -1939,6 +2074,33 @@ items:
                           fallback:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_3
+                          entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_3
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_3
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_3
                           entries: []
             on_true:
               type: range_dispatch
@@ -1954,7 +2116,7 @@ items:
                   index: 0
                   fallback:
                     type: model
-                    model: kaleidoscope_grilling:item/dark_grilling
+                    model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
                   entries:
                     - threshold: 16
                       model:
@@ -2257,6 +2419,33 @@ items:
                         type: model
                         model: kaleidoscope_grilling:item/failure_skewers/dark_raw_fried_egg_skewer
                       entries: []
+                  - threshold: 17
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                      entries: []
+                  - threshold: 18
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewers/dark_raw_beef_skewer
+                      entries: []
+                  - threshold: 19
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/dark_state_21
+                      entries: []
               entries:
                 - threshold: 0.95833
                   model:
@@ -2269,7 +2458,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_1
                       entries:
                         - threshold: 16
                           model:
@@ -2532,6 +2721,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_1
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_1
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_1
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_1
+                          entries: []
                 - threshold: 2.16667
                   model:
                     type: range_dispatch
@@ -2543,7 +2759,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_2
                       entries:
                         - threshold: 16
                           model:
@@ -2806,6 +3022,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_2
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_2
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_2
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_2
+                          entries: []
                 - threshold: 3.5
                   model:
                     type: range_dispatch
@@ -2817,7 +3060,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/dark_grilling
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_3
                       entries:
                         - threshold: 16
                           model:
@@ -3079,6 +3322,33 @@ items:
                           fallback:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_fried_egg_skewer_bite_3
+                          entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_3
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_dark_raw_beef_skewer_bite_3
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_dark_state_21_bite_3
                           entries: []
     behavior:
       type: kaleidoscope_grilling:skewer_plate
@@ -3124,7 +3394,6 @@ items:
               - 16777215
               - 16777215
       lore:
-        - <!i><dark_gray><lang:tooltip.kaleidoscope_grilling.seasoning.place_and_shake>
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     model:
       type: range_dispatch
@@ -5075,7 +5344,7 @@ items:
   kaleidoscope_grilling:minced_red_chili:
     material: minecraft:paper
     data:
-      item_name: <!i><white>minced_red_chili
+      item_name: <!i><white>红辣椒沫
     model: kaleidoscope_grilling:item/minced_red_chili
   kaleidoscope_grilling:mysterious_skewer:
     material: minecraft:apple
@@ -5115,7 +5384,7 @@ items:
             index: 0
             fallback:
               type: model
-              model: kaleidoscope_grilling:item/mysterious_skewer
+              model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
             entries:
               - threshold: 16
                 model:
@@ -5418,6 +5687,33 @@ items:
                   type: model
                   model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_fried_egg_skewer
                 entries: []
+            - threshold: 17
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                entries: []
+            - threshold: 18
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_beef_skewer
+                entries: []
+            - threshold: 19
+              model:
+                type: range_dispatch
+                property: custom_model_data
+                index: 0
+                fallback:
+                  type: model
+                  model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                entries: []
       on_false:
         type: select
         property: display_context
@@ -5437,7 +5733,7 @@ items:
               index: 0
               fallback:
                 type: model
-                model: kaleidoscope_grilling:item/mysterious_skewer
+                model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
               entries:
                 - threshold: 16
                   model:
@@ -5740,6 +6036,33 @@ items:
                     type: model
                     model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_fried_egg_skewer
                   entries: []
+              - threshold: 17
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                  entries: []
+              - threshold: 18
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_beef_skewer
+                  entries: []
+              - threshold: 19
+                model:
+                  type: range_dispatch
+                  property: custom_model_data
+                  index: 0
+                  fallback:
+                    type: model
+                    model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                  entries: []
           on_true:
             type: condition
             property: custom_model_data
@@ -5758,7 +6081,7 @@ items:
                   index: 0
                   fallback:
                     type: model
-                    model: kaleidoscope_grilling:item/mysterious_skewer
+                    model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
                   entries:
                     - threshold: 16
                       model:
@@ -6061,6 +6384,33 @@ items:
                         type: model
                         model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_fried_egg_skewer
                       entries: []
+                  - threshold: 17
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                      entries: []
+                  - threshold: 18
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_beef_skewer
+                      entries: []
+                  - threshold: 19
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                      entries: []
               entries:
                 - threshold: 0.95833
                   model:
@@ -6073,7 +6423,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
                       entries:
                         - threshold: 16
                           model:
@@ -6336,6 +6686,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_1
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_1
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
+                          entries: []
                 - threshold: 2.33333
                   model:
                     type: range_dispatch
@@ -6347,7 +6724,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
                       entries:
                         - threshold: 16
                           model:
@@ -6610,6 +6987,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_2
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_2
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
+                          entries: []
                 - threshold: 3.54167
                   model:
                     type: range_dispatch
@@ -6621,7 +7025,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
                       entries:
                         - threshold: 16
                           model:
@@ -6883,6 +7287,33 @@ items:
                           fallback:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_3
+                          entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_3
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
                           entries: []
             on_true:
               type: range_dispatch
@@ -6898,7 +7329,7 @@ items:
                   index: 0
                   fallback:
                     type: model
-                    model: kaleidoscope_grilling:item/mysterious_skewer
+                    model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
                   entries:
                     - threshold: 16
                       model:
@@ -7201,6 +7632,33 @@ items:
                         type: model
                         model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_fried_egg_skewer
                       entries: []
+                  - threshold: 17
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                      entries: []
+                  - threshold: 18
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewers/mysterious_raw_beef_skewer
+                      entries: []
+                  - threshold: 19
+                    model:
+                      type: range_dispatch
+                      property: custom_model_data
+                      index: 0
+                      fallback:
+                        type: model
+                        model: kaleidoscope_grilling:item/failure_skewer_states/mysterious_state_21
+                      entries: []
               entries:
                 - threshold: 0.95833
                   model:
@@ -7213,7 +7671,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
                       entries:
                         - threshold: 16
                           model:
@@ -7476,6 +7934,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_1
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_1
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_1
+                          entries: []
                 - threshold: 2.16667
                   model:
                     type: range_dispatch
@@ -7487,7 +7972,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
                       entries:
                         - threshold: 16
                           model:
@@ -7750,6 +8235,33 @@ items:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_2
                           entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_2
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_2
+                          entries: []
                 - threshold: 3.5
                   model:
                     type: range_dispatch
@@ -7761,7 +8273,7 @@ items:
                       index: 0
                       fallback:
                         type: model
-                        model: kaleidoscope_grilling:item/mysterious_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
                       entries:
                         - threshold: 16
                           model:
@@ -8023,6 +8535,33 @@ items:
                           fallback:
                             type: model
                             model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_fried_egg_skewer_bite_3
+                          entries: []
+                      - threshold: 17
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
+                          entries: []
+                      - threshold: 18
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewers_mysterious_raw_beef_skewer_bite_3
+                          entries: []
+                      - threshold: 19
+                        model:
+                          type: range_dispatch
+                          property: custom_model_data
+                          index: 0
+                          fallback:
+                            type: model
+                            model: kaleidoscope_grilling:item/bite_stages/failure_skewer_states_mysterious_state_21_bite_3
                           entries: []
     behavior:
       type: kaleidoscope_grilling:skewer_plate
@@ -9932,7 +10471,7 @@ items:
   kaleidoscope_grilling:raw_secret_skewer:
     material: minecraft:apple
     data:
-      item_name: <!i><white>raw_secret_skewer
+      item_name: <!i><white>生秘制烤串
       components:
         minecraft:food:
           nutrition: 6
@@ -9945,7 +10484,7 @@ items:
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
     legacy_model:
-      path: kaleidoscope_grilling:item/secret_skewer
+      path: kaleidoscope_grilling:item/skewer_states/state_21
     model:
       type: condition
       property: custom_model_data
@@ -9964,9 +10503,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                 entries:
                   - threshold: 16
                     model:
@@ -11369,9 +11908,9 @@ items:
           property: custom_model_data
           index: 0
           fallback:
-            template: kaleidoscope_grilling:skewer_food_model
+            template: kaleidoscope_grilling:secret_skewer_preview_raw
             overrides:
-              model: kaleidoscope_grilling:item/secret_skewer
+              model: kaleidoscope_grilling:item/skewer_states/state_21
           entries:
             - threshold: 16
               model:
@@ -11585,9 +12124,9 @@ items:
                   property: custom_model_data
                   index: 0
                   fallback:
-                    template: kaleidoscope_grilling:skewer_food_model
+                    template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                     overrides:
-                      model: kaleidoscope_grilling:item/secret_skewer
+                      model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                   entries:
                     - threshold: 16
                       model:
@@ -11797,9 +12336,9 @@ items:
                       property: custom_model_data
                       index: 0
                       fallback:
-                        template: kaleidoscope_grilling:skewer_food_model
+                        template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                         overrides:
-                          model: kaleidoscope_grilling:item/secret_skewer
+                          model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                       entries:
                         - threshold: 16
                           model:
@@ -12003,9 +12542,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -12158,9 +12697,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -12313,9 +12852,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -12471,9 +13010,9 @@ items:
                       property: custom_model_data
                       index: 0
                       fallback:
-                        template: kaleidoscope_grilling:skewer_food_model
+                        template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                         overrides:
-                          model: kaleidoscope_grilling:item/secret_skewer
+                          model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                       entries:
                         - threshold: 16
                           model:
@@ -12677,9 +13216,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -12832,9 +13371,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -12987,9 +13526,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_raw
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -14345,9 +14884,9 @@ items:
             property: custom_model_data
             index: 0
             fallback:
-              template: kaleidoscope_grilling:skewer_food_model
+              template: kaleidoscope_grilling:secret_skewer_preview_raw
               overrides:
-                model: kaleidoscope_grilling:item/secret_skewer
+                model: kaleidoscope_grilling:item/skewer_states/state_21
             entries:
               - threshold: 16
                 model:
@@ -14557,9 +15096,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_preview_raw
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/skewer_states/state_21
                 entries:
                   - threshold: 16
                     model:
@@ -14763,9 +15302,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_1
                     entries:
                       - threshold: 16
                         model:
@@ -14918,9 +15457,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_2
                     entries:
                       - threshold: 16
                         model:
@@ -15073,9 +15612,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_3
                     entries:
                       - threshold: 16
                         model:
@@ -15231,9 +15770,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_preview_raw
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/skewer_states/state_21
                 entries:
                   - threshold: 16
                     model:
@@ -15437,9 +15976,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_1
                     entries:
                       - threshold: 16
                         model:
@@ -15592,9 +16131,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_2
                     entries:
                       - threshold: 16
                         model:
@@ -15747,9 +16286,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_raw
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_3
                     entries:
                       - threshold: 16
                         model:
@@ -16232,7 +16771,7 @@ items:
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
     legacy_model:
-      path: kaleidoscope_grilling:item/secret_skewer
+      path: kaleidoscope_grilling:item/skewer_states/state_21
     model:
       type: condition
       property: custom_model_data
@@ -16251,9 +16790,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                 entries:
                   - threshold: 16
                     model:
@@ -17656,9 +18195,9 @@ items:
           property: custom_model_data
           index: 0
           fallback:
-            template: kaleidoscope_grilling:skewer_food_model
+            template: kaleidoscope_grilling:secret_skewer_preview_cooked
             overrides:
-              model: kaleidoscope_grilling:item/secret_skewer
+              model: kaleidoscope_grilling:item/skewer_states/state_21
           entries:
             - threshold: 16
               model:
@@ -17872,9 +18411,9 @@ items:
                   property: custom_model_data
                   index: 0
                   fallback:
-                    template: kaleidoscope_grilling:skewer_food_model
+                    template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                     overrides:
-                      model: kaleidoscope_grilling:item/secret_skewer
+                      model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                   entries:
                     - threshold: 16
                       model:
@@ -18084,9 +18623,9 @@ items:
                       property: custom_model_data
                       index: 0
                       fallback:
-                        template: kaleidoscope_grilling:skewer_food_model
+                        template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                         overrides:
-                          model: kaleidoscope_grilling:item/secret_skewer
+                          model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                       entries:
                         - threshold: 16
                           model:
@@ -18290,9 +18829,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -18445,9 +18984,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -18600,9 +19139,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -18758,9 +19297,9 @@ items:
                       property: custom_model_data
                       index: 0
                       fallback:
-                        template: kaleidoscope_grilling:skewer_food_model
+                        template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                         overrides:
-                          model: kaleidoscope_grilling:item/secret_skewer
+                          model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                       entries:
                         - threshold: 16
                           model:
@@ -18964,9 +19503,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -19119,9 +19658,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -19274,9 +19813,9 @@ items:
                           property: custom_model_data
                           index: 0
                           fallback:
-                            template: kaleidoscope_grilling:skewer_food_model
+                            template: kaleidoscope_grilling:secret_skewer_gui_preview_cooked
                             overrides:
-                              model: kaleidoscope_grilling:item/secret_skewer
+                              model: kaleidoscope_grilling:item/ported/skewer_gui/custom_3_6
                           entries:
                             - threshold: 16
                               model:
@@ -20632,9 +21171,9 @@ items:
             property: custom_model_data
             index: 0
             fallback:
-              template: kaleidoscope_grilling:skewer_food_model
+              template: kaleidoscope_grilling:secret_skewer_preview_cooked
               overrides:
-                model: kaleidoscope_grilling:item/secret_skewer
+                model: kaleidoscope_grilling:item/skewer_states/state_21
             entries:
               - threshold: 16
                 model:
@@ -20844,9 +21383,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_preview_cooked
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/skewer_states/state_21
                 entries:
                   - threshold: 16
                     model:
@@ -21050,9 +21589,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_1
                     entries:
                       - threshold: 16
                         model:
@@ -21205,9 +21744,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_2
                     entries:
                       - threshold: 16
                         model:
@@ -21360,9 +21899,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_3
                     entries:
                       - threshold: 16
                         model:
@@ -21518,9 +22057,9 @@ items:
                 property: custom_model_data
                 index: 0
                 fallback:
-                  template: kaleidoscope_grilling:skewer_food_model
+                  template: kaleidoscope_grilling:secret_skewer_preview_cooked
                   overrides:
-                    model: kaleidoscope_grilling:item/secret_skewer
+                    model: kaleidoscope_grilling:item/skewer_states/state_21
                 entries:
                   - threshold: 16
                     model:
@@ -21724,9 +22263,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_1
                     entries:
                       - threshold: 16
                         model:
@@ -21879,9 +22418,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_2
                     entries:
                       - threshold: 16
                         model:
@@ -22034,9 +22573,9 @@ items:
                     property: custom_model_data
                     index: 0
                     fallback:
-                      template: kaleidoscope_grilling:skewer_food_model
+                      template: kaleidoscope_grilling:secret_skewer_preview_cooked
                       overrides:
-                        model: kaleidoscope_grilling:item/secret_skewer
+                        model: kaleidoscope_grilling:item/bite_stages/skewer_states_state_21_bite_3
                     entries:
                       - threshold: 16
                         model:

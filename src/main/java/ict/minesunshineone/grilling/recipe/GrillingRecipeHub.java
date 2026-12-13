@@ -140,6 +140,37 @@ public final class GrillingRecipeHub {
             builder.tool(FILLED_POTS);
             entries.add(builder.build());
         }
+        List<String> rawSkewers = expandTag("#kaleidoscope_grilling:raw_skewers", "kaleidoscope_grilling:raw_beef_skewer");
+        entries.add(RecipeEntry.builder("grill/~mysterious_skewer", "kaleidoscope_grilling:mysterious_skewer", 1)
+                .resultName("迷之烤串（烤制失败产物）")
+                .input(new RecipeEntry.InputSlot(rawSkewers, 1, false, "任意生串 / 秘制生串",
+                        List.of("烤制过程漏翻面、未刷油或未撒调料时产出")))
+                .tool(FILLED_POTS)
+                .note("触发条件：在烧烤架烤制失败、漏翻面（不足 4 次）、未刷油或未撒特制调料")
+                .note("正确流程：点炭 → 放生串 → 用油壶刷油 → 间隔 ≥1 秒翻面 4 次 → 撒特制调料")
+                .note("超时分支：烤熟后若继续留在火上超时 400 tick 将进一步烧焦")
+                .searchTerm("迷之烤串")
+                .searchTerm("烤制失败")
+                .searchTerm("漏翻面")
+                .searchTerm("未调味")
+                .searchTerm("烧烤架")
+                .searchTerm("烤串")
+                .build());
+        entries.add(RecipeEntry.builder("grill/~dark_grilling", "kaleidoscope_grilling:dark_grilling", 1)
+                .resultName("黑暗烧烤（烤熟超时烧焦）")
+                .input(new RecipeEntry.InputSlot(rawSkewers, 1, false, "任意生串 / 秘制生串",
+                        List.of("烤熟后留在火上超时烧焦为黑暗烧烤")))
+                .tool(FILLED_POTS)
+                .note("触发条件：烤串在烧烤架上烤熟后超时未取下而烧焦（400 tick / 20 秒继续灼烧将彻底化为木炭）")
+                .note("若烧焦后仍不取下，继续留在炭火上 400 tick 会化为 1~2 个木炭")
+                .note("避免方法：烤熟并撒好特制调料后及时空手右键取下，切勿久留炭火上")
+                .searchTerm("黑暗烧烤")
+                .searchTerm("烧焦")
+                .searchTerm("烤糊")
+                .searchTerm("超时")
+                .searchTerm("烧烤架")
+                .searchTerm("烤串")
+                .build());
         return entries;
     }
 

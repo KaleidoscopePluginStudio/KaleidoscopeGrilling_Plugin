@@ -54,8 +54,14 @@ public final class SkewerPlateItemBehavior extends BlockItemBehavior {
 
     private static boolean supportsSkewerPlate(org.bukkit.block.Block block, net.momirealms.craftengine.core.block.ImmutableBlockState state) {
         if (state != null) {
+            if (SkewerPlateData.ID.equals(state.owner().value().id().asString())) {
+                return false;
+            }
             if (isTableOrCounterBlock(state)) {
                 return true;
+            }
+            if (block.getType() == org.bukkit.Material.BARRIER) {
+                return false;
             }
             return hasFullTopCollision(block);
         }

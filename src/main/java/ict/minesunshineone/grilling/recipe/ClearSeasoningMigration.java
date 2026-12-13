@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.plugin.ContentInstaller;
 import org.yaml.snakeyaml.*;
 import org.yaml.snakeyaml.nodes.*;
 import java.io.*;
@@ -36,6 +37,7 @@ public final class ClearSeasoningMigration {
             String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)).substring(0,12);}catch(NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
             Path backup=file.resolveSibling(file.getFileName()+".pre-clear-seasoning-"+hash);if(Files.isSymbolicLink(backup))throw new IOException("Clear recipe backup is a link");if(Files.exists(backup)){if(!Arrays.equals(original,Files.readAllBytes(backup)))throw new IOException("Clear recipe backup differs");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
             Path temporary=Files.createTempFile(file.getParent(),"clear-seasoning-",".tmp");try{Files.write(temporary,next);if(!Arrays.equals(original,Files.readAllBytes(file)))throw new IOException("Clear recipe configuration changed before commit");Files.move(temporary,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(temporary);}
+            ContentInstaller.recordMigration(root,file,original,next,ApplianceMigration.stockHashes());
             return changes.size()+removed.size();
         }
     }
