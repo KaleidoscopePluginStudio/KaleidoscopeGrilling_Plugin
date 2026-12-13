@@ -13,22 +13,7 @@ blocks:
         fall: minecraft:block.glass.fall
     behavior:
       type: kaleidoscope_grilling:seasoning_bottle
-    states:
-      properties:
-        facing:
-          type: 4-direction
-          default: north
-        count:
-          type: int
-          min: 1
-          max: 4
-          default: 1
-      appearances:
-        bottle:
-          state: minecraft:barrier
-          transparent: true
-      variants:
-        '':
-          appearance: bottle
+    state:
+      state: minecraft:barrier
     loot:
       pools: []

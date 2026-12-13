@@ -7,6 +7,7 @@ import ict.minesunshineone.grilling.block.entity.VatController;
 import ict.minesunshineone.grilling.compat.CookeryHudData;
 import ict.minesunshineone.grilling.compat.CookeryIntegration;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
+import net.kaleidoscope.lib.hud.ClientEnhancedHandshake;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -45,6 +46,7 @@ public final class MachineHud implements AutoCloseable {
         final BossBar second = BossBar.bossBar(Component.empty(), 0, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         MachineHudText.Frame frame;
         boolean visible;
+        int tickCounter;
 
         View(Player actor) {
             this.actor = actor;
@@ -64,6 +66,17 @@ public final class MachineHud implements AutoCloseable {
 
     public MachineHud(KaleidoscopeGrillingPlugin plugin) {
         this.plugin = plugin;
+        ClientEnhancedHandshake.instance().onEnhanced(plugin, this::hideIfEnhanced);
+    }
+
+    private void hideIfEnhanced(Player player) {
+        View view = this.views.get(player.getUniqueId());
+        if (view != null && view.actor == player && view.visible) {
+            player.hideBossBar(view.first);
+            player.hideBossBar(view.second);
+            view.visible = false;
+            view.frame = null;
+        }
     }
 
     public void enabled(Player player, boolean enabled) {
@@ -132,6 +145,18 @@ public final class MachineHud implements AutoCloseable {
         }
         if (view.actor != player || CraftEntityProxy.INSTANCE.getEntity(player) != view.nativeActor || !player.getWorld().getUID().equals(view.world)) {
             restart(player);
+            return;
+        }
+        if (ClientEnhancedHandshake.instance().isEnhanced(player)) {
+            if (view.visible) {
+                player.hideBossBar(view.first);
+                player.hideBossBar(view.second);
+                view.visible = false;
+            }
+            view.frame = null;
+            return;
+        }
+        if (view.tickCounter++ % 3 != 0) {
             return;
         }
         try {
@@ -225,13 +250,6 @@ public final class MachineHud implements AutoCloseable {
         if (hit == null || hit.getHitBlock() == null) {
             return null;
         }
-        Object vehicle = nativeCompat.rootVehicle(player);
-        RayTraceResult actor = entities > 0
-                ? world.rayTraceEntities(eye, direction, entities, 0.1, entity -> entity != player && nativeCompat.isPickable(entity, vehicle))
-                : null;
-        if (actor != null && actor.getHitPosition().distanceSquared(eye.toVector()) < hit.getHitPosition().distanceSquared(eye.toVector())) {
-            return null;
-        }
         Block block = hit.getHitBlock();
         if (!Bukkit.isOwnedByCurrentRegion(block.getLocation())) {
             return null;
@@ -241,6 +259,27 @@ public final class MachineHud implements AutoCloseable {
         if (be == null || !be.isValid()) {
             return null;
         }
+        MachineHudText.Frame frame = resolveControllerFrame(be);
+        if (frame == null) {
+            return null;
+        }
+        if (entities > 0) {
+            Object vehicle = nativeCompat.rootVehicle(player);
+            RayTraceResult actor = world.rayTraceEntities(
+                    eye,
+                    direction,
+                    entities,
+                    0.1,
+                    entity -> entity != player && nativeCompat.isPickable(entity, vehicle)
+            );
+            if (actor != null && actor.getHitPosition().distanceSquared(eye.toVector()) < hit.getHitPosition().distanceSquared(eye.toVector())) {
+                return null;
+            }
+        }
+        return frame;
+    }
+
+    private MachineHudText.Frame resolveControllerFrame(BlockEntity be) {
         OilPressController press = be.controller.get(OilPressController.class, 0);
         if (press != null) {
             OilPressController.HudData data = press.hudData();
@@ -305,6 +344,7 @@ public final class MachineHud implements AutoCloseable {
 
     @Override
     public void close() {
+        ClientEnhancedHandshake.instance().unregisterCallbacks(this.plugin);
         List<View> old;
         synchronized (this.views) {
             this.closed = true;

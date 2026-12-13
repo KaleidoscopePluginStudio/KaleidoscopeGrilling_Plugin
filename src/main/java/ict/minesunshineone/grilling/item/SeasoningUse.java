@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.render.GrillSoundPackets;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SeasoningShakeModels;
@@ -24,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Actual native start/stop owns the sound; the shared maintenance clock only follows its source. */
 public final class SeasoningUse implements AutoCloseable {
-    public static final String ID="kaleidoscope_grilling:pending_seasoning";
+    public static final String ID = GrillingKeys.PENDING_SEASONING;
     private final KaleidoscopeGrillingPlugin plugin;
     private final Map<UUID,Use> using=new ConcurrentHashMap<>();
     private final AtomicBoolean reported=new AtomicBoolean();

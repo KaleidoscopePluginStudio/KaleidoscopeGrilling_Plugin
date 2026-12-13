@@ -26,9 +26,13 @@ public final class VatController extends WorkstationController {
     private final ItemDisplaySlots display;
     private ItemStack template;
     private boolean dirty = true, suppressDrops, initialized;
+    private long generation = Long.MIN_VALUE;
     private VatFluids.Container shownProfile;
     private record PotFill(ItemStack result,OilPotState state,String fluid,int available,int buckets,long activation,long generation){ }
-    public VatController(BlockEntity entity, AddonPlugin plugin) { super(entity, plugin, "big_vat"); display = new ItemDisplaySlots(plugin, entity.pos, 1); }
+    public VatController(BlockEntity entity, AddonPlugin plugin) {
+        super(entity, plugin, "big_vat");
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 1);
+    }
     private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) plugin; }
     public Location location() { return new Location((World) blockEntity.world.world().platformWorld(), blockEntity.pos.x(), blockEntity.pos.y(), blockEntity.pos.z()); }
     public boolean owned() { return !delivering() && sourceOwned(); }
@@ -111,15 +115,41 @@ public final class VatController extends WorkstationController {
         display.activate(); dirty = true; tick();
     }
     @Override public void onUnload() { display.deactivate(); }
-    @Override public void tick() {
-        if (!owned()) return;
-        if (initialized && template == null) { template = Items.create(VatData.ID, 1); if (template != null) changed(); }
-        var profile = grilling().vatFluids().fluid(tank.fluid());
-        if (!dirty && profile == shownProfile) return;
-        shownProfile = profile; dirty = false;
-        ItemStack surface = profile == null || tank.amount() == 0 ? null : Items.create(profile.surface(), 1);
-        display.publish(surface == null ? List.of() : List.of(new ItemDisplaySlots.Draw(new ItemDisplaySlots.Appearance(ItemStackUtils.wrap(surface), new Vector3f(1),
-                new Quaternionf(), (byte) 0, profile.glowing() ? 0xF000F0 : -1), new Vector3f(0, tank.height() - .5f, 0))));
+    @Override
+    public void tick() {
+        long currentGen = this.plugin.contentGeneration();
+        if (!this.dirty && this.generation == currentGen && (!this.initialized || this.template != null)) {
+            return;
+        }
+        if (!owned()) {
+            return;
+        }
+        if (this.initialized && this.template == null) {
+            this.template = Items.create(VatData.ID, 1);
+            if (this.template != null) {
+                changed();
+            }
+        }
+        VatFluids.Container profile = grilling().vatFluids().fluid(this.tank.fluid());
+        this.generation = currentGen;
+        if (!this.dirty && profile == this.shownProfile) {
+            return;
+        }
+        this.shownProfile = profile;
+        this.dirty = false;
+        ItemStack surface = profile == null || this.tank.amount() == 0 ? null : Items.create(profile.surface(), 1);
+        this.display.publish(surface == null
+                ? List.of()
+                : List.of(new ItemDisplaySlots.Draw(
+                        new ItemDisplaySlots.Appearance(
+                                ItemStackUtils.wrap(surface),
+                                new Vector3f(1),
+                                new Quaternionf(),
+                                (byte) 0,
+                                profile.glowing() ? 0xF000F0 : -1
+                        ),
+                        new Vector3f(0, this.tank.height() - .5f, 0)
+                )));
     }
     @Override public void loadCustomDataFromItem(Item item) {
         ItemStack stack = (ItemStack) item.platformItem(); VatTank saved = VatData.read(stack.asOne());

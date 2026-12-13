@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.block.WorkstationController;
 import net.kaleidoscope.lib.block.ItemDisplaySlots;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -14,6 +15,7 @@ import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityEl
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.util.Direction;
 import net.momirealms.craftengine.core.block.UpdateFlags;
+import net.momirealms.craftengine.libraries.nbt.CompoundTag;
 import net.momirealms.craftengine.proxy.minecraft.world.level.LevelProxy;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -26,9 +28,13 @@ import java.util.*;
 public final class SeasoningBottleController extends WorkstationController {
     private static final float[][][] OFFSETS = {{{0, 0}}, {{4, 3}, {-3, -1}}, {{4, 4}, {-3, 3}, {3, -3.75f}}, {{4, 5}, {-3, 4}, {3.5f, -3.25f}, {-4.25f, -3.25f}}};
     private final ItemDisplaySlots display;
+    private Direction facing = Direction.NORTH;
     private boolean dirty = true, countDirty = true, suppressDrops;
     private long paletteRevision = -1;
-    public SeasoningBottleController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) { super(entity, plugin, "seasoning_bottle"); display = new ItemDisplaySlots(plugin, entity.pos, 4); }
+    public SeasoningBottleController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
+        super(entity, plugin, "seasoning_bottle");
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 4);
+    }
     private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) plugin; }
     private Location location() { return new Location((World) blockEntity.world.world().platformWorld(), blockEntity.pos.x(), blockEntity.pos.y(), blockEntity.pos.z()); }
     @Override public void loadCustomDataFromItem(Item item) {
@@ -38,10 +44,43 @@ public final class SeasoningBottleController extends WorkstationController {
     }
     private boolean owned(){return sourceOwned()&&blockEntity.world.getBlockStateAtIfLoaded(blockEntity.pos)==blockEntity.blockState;}
     @Override public void interact(Player player){interact(player,EquipmentSlot.HAND);}
+    public int bottleCount() { return Math.max(1, inputs.size()); }
+    public Direction facing() {
+        var prop = blockEntity.blockState.<Direction>getProperty("facing");
+        return prop != null ? blockEntity.blockState.get(prop, Direction.NORTH) : facing;
+    }
+    public void setFacing(Direction direction) {
+        Direction normalized = normalizeFacing(direction);
+        if (this.facing != normalized) {
+            this.facing = normalized;
+            changed();
+        }
+        if (owned() && dirty) render();
+    }
+    private static Direction normalizeFacing(Direction direction) {
+        if (direction == null) return Direction.NORTH;
+        return switch (direction) {
+            case NORTH, SOUTH, EAST, WEST -> direction;
+            default -> Direction.NORTH;
+        };
+    }
+    private static Direction parseFacing(String raw) {
+        if (raw == null || raw.isEmpty()) return Direction.NORTH;
+        return switch (raw.toLowerCase(Locale.ROOT)) {
+            case "east" -> Direction.EAST;
+            case "south" -> Direction.SOUTH;
+            case "west" -> Direction.WEST;
+            default -> Direction.NORTH;
+        };
+    }
+    @Override protected void saveProcess(CompoundTag data) { data.putString("facing", facing.name().toLowerCase(Locale.ROOT)); }
+    @Override protected void loadProcess(CompoundTag data) { facing = parseFacing(data.getString("facing", "")); dirty = true; }
     private void syncCount() {
         if(!countDirty||!owned()||delivering())return;
         var state = blockEntity.blockState;
-        int count=Math.max(1,inputs.size());var next=state.with(state.<Integer>getProperty("count"),count);
+        var countProp = state.<Integer>getProperty("count");
+        if (countProp == null) { countDirty = false; return; }
+        int count=Math.max(1,inputs.size());var next=state.with(countProp,count);
         if(next!=state){blockEntity.world.world().setBlockState(blockEntity.pos.x(),blockEntity.pos.y(),blockEntity.pos.z(),next,UpdateFlags.UPDATE_ALL);
             if(!blockEntity.isValid()||blockEntity.world.getBlockStateAtIfLoaded(blockEntity.pos)!=next)return;blockEntity.setBlockState(next);}
         countDirty=inputs.size()!=count&&!(inputs.isEmpty()&&count==1);
@@ -54,7 +93,7 @@ public final class SeasoningBottleController extends WorkstationController {
             if (inputs.isEmpty()) return true;
             ItemStack result = inputs.getLast().asOne();
             var values = SeasoningData.ingredients(result);
-            if (Items.id(result).equals("kaleidoscope_grilling:empty_seasoning_bottle") && grilling().seasonings().hasBase(values)) {
+            if (Items.id(result).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) && grilling().seasonings().hasBase(values)) {
                 result = SeasoningData.pending(result,grilling());
                 if (result == null) return false;
                 SeasoningData.ingredients(result, values);
@@ -117,7 +156,7 @@ public final class SeasoningBottleController extends WorkstationController {
         long revision = grilling().seasonings().revision();
         if ((!dirty && revision == paletteRevision) || blockEntity.world == null) return;
         List<ItemDisplaySlots.Draw> frame = new ArrayList<>();
-        Direction facing = blockEntity.blockState.get(blockEntity.blockState.<Direction>getProperty("facing"), Direction.NORTH);
+        Direction facing = facing();
         float degrees = switch (facing) { case EAST -> -90; case SOUTH -> 180; case WEST -> 90; default -> 0; };
         Quaternionf rotation = new Quaternionf().rotateY((float) Math.toRadians(degrees));
         for (int index = 0; index < inputs.size(); index++) {

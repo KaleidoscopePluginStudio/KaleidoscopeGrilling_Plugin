@@ -74,9 +74,18 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         if(failed){plugin.getLogger().warning("Fortress replacement reload failed; retaining previous rules.");return;}
         rules=pending;
         if(rules==null){for(Job job:jobs.values())job.stop();return;}
-        SafeScheduler.runGlobal(plugin,()->{
-            if(!active())return;
-            for(World world:Bukkit.getWorlds())for(Chunk chunk:world.getLoadedChunks())queue(world,chunk.getX(),chunk.getZ());
+        SafeScheduler.runGlobal(plugin, () -> {
+            if (!active()) {
+                return;
+            }
+            for (World world : Bukkit.getWorlds()) {
+                if (world.getEnvironment() != World.Environment.NETHER) {
+                    continue;
+                }
+                for (Chunk chunk : world.getLoadedChunks()) {
+                    queue(world, chunk.getX(), chunk.getZ());
+                }
+            }
         });
     }
     private boolean active(){return !closed&&plugin.isEnabled()&&plugin.activation()==activation;}
@@ -111,8 +120,23 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
             if(boundsFailure.compareAndSet(false,true))plugin.getLogger().log(java.util.logging.Level.SEVERE,"Fortress bounds observation unavailable; retaining structure-event candidate fallback",failure);
         }
     }
-    @EventHandler public void loaded(ChunkLoadEvent event){queue(event.getWorld(),event.getChunk().getX(),event.getChunk().getZ());}
-    private void queue(World world,int x,int z){if(active())SafeScheduler.runRegion(plugin,world,x,z,()->bind(world,x,z,true));}
+    @EventHandler
+    public void loaded(ChunkLoadEvent event) {
+        World world = event.getWorld();
+        if (world.getEnvironment() != World.Environment.NETHER) {
+            return;
+        }
+        queue(world, event.getChunk().getX(), event.getChunk().getZ());
+    }
+
+    private void queue(World world, int x, int z) {
+        if (world.getEnvironment() != World.Environment.NETHER) {
+            return;
+        }
+        if (active()) {
+            SafeScheduler.runRegion(plugin, world, x, z, () -> bind(world, x, z, true));
+        }
+    }
     private static boolean owned(World world,int x,int z){return Bukkit.isOwnedByCurrentRegion(world,x,z)&&world.isChunkLoaded(x,z);}
     private void bind(World world,int x,int z,boolean start) {
         var key=new ChunkKey(world.getUID(),x,z);
@@ -145,8 +169,20 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     }
     private static ImmutableBlockState[] states(Key id,List<Integer> ages) {
         var block=CraftEngineBlocks.byId(id);if(block==null)throw new IllegalArgumentException("Missing fortress crop: "+id);
-        var state=block.defaultState();var age=state.<Integer>getProperty("age");var red=state.<Boolean>getProperty("red_variant");
-        if(age==null||red==null)throw new IllegalArgumentException("Fortress crop requires age/red_variant");
+        var state=block.defaultState();
+        var stage=state.<String>getProperty("stage");
+        if(stage!=null) {
+            var result=new ImmutableBlockState[4];
+            for(int i=0;i<4;i++) {
+                int age=ages.get(i);
+                String name=age>=5?(age+"_red"):Integer.toString(age);
+                if(!stage.possibleValues().contains(name))throw new IllegalArgumentException("Fortress crop missing stage: "+name);
+                result[i]=state.with(stage,name);
+            }
+            return result;
+        }
+        var age=state.<Integer>getProperty("age");var red=state.<Boolean>getProperty("red_variant");
+        if(age==null||red==null)throw new IllegalArgumentException("Fortress crop requires stage or age/red_variant");
         var result=new ImmutableBlockState[4];for(int i=0;i<4;i++)result[i]=state.with(age,ages.get(i)).with(red,true);return result;
     }
     private final class Job {
@@ -185,10 +221,20 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         }
         void stop(){jobs.remove(key,this);if(task!=null)task.cancel();}
     }
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void unloading(ChunkUnloadEvent event) {
-        Chunk chunk=event.getChunk();var key=new ChunkKey(event.getWorld().getUID(),chunk.getX(),chunk.getZ());
-        bind(event.getWorld(),chunk.getX(),chunk.getZ(),false);var job=jobs.remove(key);if(job!=null)job.stop();reported.remove(key);
+        World world = event.getWorld();
+        if (world.getEnvironment() != World.Environment.NETHER) {
+            return;
+        }
+        Chunk chunk = event.getChunk();
+        ChunkKey key = new ChunkKey(world.getUID(), chunk.getX(), chunk.getZ());
+        bind(world, chunk.getX(), chunk.getZ(), false);
+        Job job = jobs.remove(key);
+        if (job != null) {
+            job.stop();
+        }
+        reported.remove(key);
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void worldUnloaded(WorldUnloadEvent event) {

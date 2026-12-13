@@ -134,15 +134,9 @@ blocks:
         age=3:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/canola_crop_stage3
-        age=4:
-          auto_state: tripwire
-          model: kaleidoscope_grilling:block/canola_crop_stage4
         age=5:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/canola_crop_stage5
-        age=6:
-          auto_state: tripwire
-          model: kaleidoscope_grilling:block/canola_crop_stage6
         age=7:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/canola_crop_stage7
@@ -156,11 +150,11 @@ blocks:
         age=3:
           appearance: age=3
         age=4:
-          appearance: age=4
+          appearance: age=3
         age=5:
           appearance: age=5
         age=6:
-          appearance: age=6
+          appearance: age=5
         age=7:
           appearance: age=7
     loot:
@@ -204,116 +198,88 @@ blocks:
         max: 5
     states:
       properties:
-        age:
-          type: int
-          min: 0
-          max: 7
-          default: 0
-        red_variant:
-          type: boolean
-          default: false
+        stage:
+          type: string
+          values:
+            - '0'
+            - '1'
+            - '2'
+            - '3'
+            - '4'
+            - '5'
+            - '5_red'
+            - '6'
+            - '6_red'
+            - '7'
+            - '7_red'
+          default: '0'
       appearances:
-        age=0,red_variant=false:
+        '0':
           auto_state:
             type: tripwire
             id: kaleidoscope_grilling:houttuynia_crop/stage0
           model: kaleidoscope_grilling:block/houttuynia_crop_stage0
-        age=0,red_variant=true:
-          auto_state:
-            type: tripwire
-            id: kaleidoscope_grilling:houttuynia_crop/stage0
-          model: kaleidoscope_grilling:block/houttuynia_crop_stage0
-        age=1,red_variant=false:
+        '1':
           auto_state:
             type: tripwire
             id: kaleidoscope_grilling:houttuynia_crop/stage1
           model: kaleidoscope_grilling:block/houttuynia_crop_stage1
-        age=1,red_variant=true:
-          auto_state:
-            type: tripwire
-            id: kaleidoscope_grilling:houttuynia_crop/stage1
-          model: kaleidoscope_grilling:block/houttuynia_crop_stage1
-        age=2,red_variant=false:
+        '2':
           auto_state:
             type: tripwire
             id: kaleidoscope_grilling:houttuynia_crop/stage2
           model: kaleidoscope_grilling:block/houttuynia_crop_stage2
-        age=2,red_variant=true:
-          auto_state:
-            type: tripwire
-            id: kaleidoscope_grilling:houttuynia_crop/stage2
-          model: kaleidoscope_grilling:block/houttuynia_crop_stage2
-        age=3,red_variant=false:
+        '3':
           auto_state:
             type: tripwire
             id: kaleidoscope_grilling:houttuynia_crop/stage3
           model: kaleidoscope_grilling:block/houttuynia_crop_stage3
-        age=3,red_variant=true:
-          auto_state:
-            type: tripwire
-            id: kaleidoscope_grilling:houttuynia_crop/stage3
-          model: kaleidoscope_grilling:block/houttuynia_crop_stage3
-        age=4,red_variant=false:
+        '4':
           auto_state:
             type: tripwire
             id: kaleidoscope_grilling:houttuynia_crop/stage4
           model: kaleidoscope_grilling:block/houttuynia_crop_stage4
-        age=4,red_variant=true:
-          auto_state:
-            type: tripwire
-            id: kaleidoscope_grilling:houttuynia_crop/stage4
-          model: kaleidoscope_grilling:block/houttuynia_crop_stage4
-        age=5,red_variant=false:
+        '5':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage5
-        age=5,red_variant=true:
+        '5_red':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage5_2
-        age=6,red_variant=false:
+        '6':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage6
-        age=6,red_variant=true:
+        '6_red':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage6_2
-        age=7,red_variant=false:
+        '7':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage7
-        age=7,red_variant=true:
+        '7_red':
           auto_state: tripwire
           model: kaleidoscope_grilling:block/houttuynia_crop_stage7_2
       variants:
-        age=0,red_variant=false:
-          appearance: age=0,red_variant=false
-        age=0,red_variant=true:
-          appearance: age=0,red_variant=true
-        age=1,red_variant=false:
-          appearance: age=1,red_variant=false
-        age=1,red_variant=true:
-          appearance: age=1,red_variant=true
-        age=2,red_variant=false:
-          appearance: age=2,red_variant=false
-        age=2,red_variant=true:
-          appearance: age=2,red_variant=true
-        age=3,red_variant=false:
-          appearance: age=3,red_variant=false
-        age=3,red_variant=true:
-          appearance: age=3,red_variant=true
-        age=4,red_variant=false:
-          appearance: age=4,red_variant=false
-        age=4,red_variant=true:
-          appearance: age=4,red_variant=true
-        age=5,red_variant=false:
-          appearance: age=5,red_variant=false
-        age=5,red_variant=true:
-          appearance: age=5,red_variant=true
-        age=6,red_variant=false:
-          appearance: age=6,red_variant=false
-        age=6,red_variant=true:
-          appearance: age=6,red_variant=true
-        age=7,red_variant=false:
-          appearance: age=7,red_variant=false
-        age=7,red_variant=true:
-          appearance: age=7,red_variant=true
+        stage=0:
+          appearance: '0'
+        stage=1:
+          appearance: '1'
+        stage=2:
+          appearance: '2'
+        stage=3:
+          appearance: '3'
+        stage=4:
+          appearance: '4'
+        stage=5:
+          appearance: '5'
+        stage=5_red:
+          appearance: '5_red'
+        stage=6:
+          appearance: '6'
+        stage=6_red:
+          appearance: '6_red'
+        stage=7:
+          appearance: '7'
+        stage=7_red:
+          appearance: '7_red'
     loot:
       pools:
         - rolls: 1
@@ -332,9 +298,14 @@ blocks:
                     extra: 1
                     probability: 0.5714286
           conditions:
-            - type: match_block_property
-              properties:
-                age: 7
+            - type: any_of
+              terms:
+                - type: match_block_property
+                  properties:
+                    stage: '7'
+                - type: match_block_property
+                  properties:
+                    stage: '7_red'
   kaleidoscope_grilling:onion_crop:
     settings:
       hardness: 0
@@ -455,21 +426,12 @@ blocks:
         age=1:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/sweet_potato_crop_stage1
-        age=2:
-          auto_state: tripwire
-          model: kaleidoscope_grilling:block/sweet_potato_crop_stage2
         age=3:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/sweet_potato_crop_stage3
-        age=4:
-          auto_state: tripwire
-          model: kaleidoscope_grilling:block/sweet_potato_crop_stage4
         age=5:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/sweet_potato_crop_stage5
-        age=6:
-          auto_state: tripwire
-          model: kaleidoscope_grilling:block/sweet_potato_crop_stage6
         age=7:
           auto_state: tripwire
           model: kaleidoscope_grilling:block/sweet_potato_crop_stage7
@@ -479,15 +441,15 @@ blocks:
         age=1:
           appearance: age=1
         age=2:
-          appearance: age=2
+          appearance: age=1
         age=3:
           appearance: age=3
         age=4:
-          appearance: age=4
+          appearance: age=3
         age=5:
           appearance: age=5
         age=6:
-          appearance: age=6
+          appearance: age=5
         age=7:
           appearance: age=7
     loot:

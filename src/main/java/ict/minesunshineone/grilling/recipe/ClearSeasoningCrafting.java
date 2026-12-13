@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.item.SeasoningData;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.momirealms.craftengine.core.item.Item;
@@ -21,7 +22,7 @@ public final class ClearSeasoningCrafting {
         DataComponentPredicates.register(KEY,section->new DataComponentPredicate(){
             @Override public boolean test(Item item){try{return active(plugin)&&SeasoningData.clearable((ItemStack)item.platformItem());}catch(IllegalArgumentException invalid){return false;}}
             @Override public void apply(Item item){
-                if(!item.id().asString().equals("kaleidoscope_grilling:empty_seasoning_bottle")||plugin.seasonings()==null)return;
+                if (!item.id().asString().equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) || plugin.seasonings() == null) return;
                 var base=plugin.seasonings().bases().stream().findFirst();if(base.isPresent()){ItemStack example=(ItemStack)item.platformItem();SeasoningData.ingredients(example,List.of(base.get()));SeasoningData.refresh(example,plugin);}
             }
         });

@@ -44,12 +44,17 @@ public final class AdvancedRackController extends BlockEntityController implemen
     private ItemStack template;
     private ItemStack[] checkedItems,checkedFilters;
     private long checkedGeneration=-1;
-    private boolean dirty=true,suppressDrops,soundFailed;
+    private boolean dirty = true, suppressDrops, soundFailed, hasRemoved;
     private volatile boolean destroyed,loaded;
     private long generation=-1;
-    public AdvancedRackController(BlockEntity entity,KaleidoscopeGrillingPlugin plugin) {
-        super(entity);this.plugin=plugin;Arrays.fill(items,ItemStack.empty());Arrays.fill(filters,ItemStack.empty());
-        display=new ItemDisplaySlots(plugin,entity.pos,3);container=CraftEngine.instance().platform().createContainer(storage);inventory=CraftInventoryProxy.INSTANCE.newInstance(container);
+    public AdvancedRackController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
+        super(entity);
+        this.plugin = plugin;
+        Arrays.fill(this.items, ItemStack.empty());
+        Arrays.fill(this.filters, ItemStack.empty());
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 3);
+        this.container = CraftEngine.instance().platform().createContainer(this.storage);
+        this.inventory = CraftInventoryProxy.INSTANCE.newInstance(this.container);
     }
     public Location location(){return new Location((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()+.5,blockEntity.pos.y()+.5,blockEntity.pos.z()+.5);}
     public boolean valid(){return !destroyed&&loaded&&plugin.isEnabled()&&blockEntity.world!=null&&Bukkit.isOwnedByCurrentRegion((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()>>4,blockEntity.pos.z()>>4)&&blockEntity.isValid()&&!CraftEngine.instance().isReloading();}
@@ -88,7 +93,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
     public BlockPos pos(){return blockEntity.pos;}
     boolean matches(AdvancedRackData.Contents before){return valid()&&AdvancedRackTransfers.same(Arrays.asList(items),before.items())&&AdvancedRackTransfers.same(Arrays.asList(filters),before.filters());}
     void applyDraft(AdvancedRackData.Contents before,AdvancedRackData.Contents after){if(!matches(before))throw new ConcurrentModificationException("Rack changed during transfer");restore(after);}
-    private void restore(AdvancedRackData.Contents data){for(int i=0;i<9;i++){items[i]=craft(data.items().get(i));filters[i]=data.filters().get(i).isEmpty()&& !items[i].isEmpty()?items[i].asOne():craft(data.filters().get(i));}Arrays.fill(removed,null);changed();}
+    private void restore(AdvancedRackData.Contents data){for(int i=0;i<9;i++){items[i]=craft(data.items().get(i));filters[i]=data.filters().get(i).isEmpty()&& !items[i].isEmpty()?items[i].asOne():craft(data.filters().get(i));}if(hasRemoved){Arrays.fill(removed,null);hasRemoved=false;}changed();}
     private static ItemStack craft(ItemStack item){return item.isEmpty()?ItemStack.empty():ItemStackUtils.ensureCraftItemStack(item.clone());}
     public int insertFromPlayer(Player player,int playerSlot) {
         if(!accessible(player)||playerSlot<0||playerSlot>=36)return 0;
@@ -130,13 +135,51 @@ public final class AdvancedRackController extends BlockEntityController implemen
     @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world,ImmutableBlockState state){return createTickerHelper((BlockEntityTicker<AdvancedRackController>)(level,pos,block,value)->value.tick());}
     @Override public void preBlockStateChange(ImmutableBlockState state){dirty=true;}
     private void tick() {
-        Arrays.fill(removed,null);if(!valid()||!dirty&&generation==plugin.contentGeneration())return;generation=plugin.contentGeneration();dirty=false;
-        int level=AdvancedRackRules.spiceLevel(Arrays.stream(items).map(item->!item.isEmpty()).toList());var state=blockEntity.blockState;var property=state.<Integer>getProperty("spice_level");
-        if(state.get(property)!=level)blockEntity.world.world().setBlockState(blockEntity.pos.x(),blockEntity.pos.y(),blockEntity.pos.z(),state.with(property,level),UpdateFlags.UPDATE_ALL);
-        var facing=blockEntity.blockState.<Direction>get(blockEntity.blockState.getProperty("facing"));var frame=new ArrayList<ItemDisplaySlots.Draw>();int hook=0;
-        for(int slot=5;slot<9&&hook<3;slot++)if(!items[slot].isEmpty()){var pose=AdvancedRackRules.hook(facing,hook++);frame.add(new ItemDisplaySlots.Draw(new ItemDisplaySlots.Appearance(ItemStackUtils.wrap(items[slot].asOne()),new Vector3f(.75f),pose.rotation(),(byte)8,-1),pose.translation()));}
-        display.publish(frame);
-        plugin.rackShortcuts().refresh(this);
+        if (this.hasRemoved) {
+            Arrays.fill(this.removed, null);
+            this.hasRemoved = false;
+        }
+        long currentGen = this.plugin.contentGeneration();
+        if (!this.dirty && this.generation == currentGen) {
+            return;
+        }
+        if (!valid()) {
+            return;
+        }
+        this.generation = currentGen;
+        this.dirty = false;
+        int level = AdvancedRackRules.spiceLevel(Arrays.stream(this.items).map(item -> !item.isEmpty()).toList());
+        var state = this.blockEntity.blockState;
+        var property = state.<Integer>getProperty("spice_level");
+        if (state.get(property) != level) {
+            this.blockEntity.world.world().setBlockState(
+                    this.blockEntity.pos.x(),
+                    this.blockEntity.pos.y(),
+                    this.blockEntity.pos.z(),
+                    state.with(property, level),
+                    UpdateFlags.UPDATE_ALL
+            );
+        }
+        var facing = this.blockEntity.blockState.<Direction>get(this.blockEntity.blockState.getProperty("facing"));
+        List<ItemDisplaySlots.Draw> frame = new ArrayList<>();
+        int hook = 0;
+        for (int slot = 5; slot < 9 && hook < 3; slot++) {
+            if (!this.items[slot].isEmpty()) {
+                var pose = AdvancedRackRules.hook(facing, hook++);
+                frame.add(new ItemDisplaySlots.Draw(
+                        new ItemDisplaySlots.Appearance(
+                                ItemStackUtils.wrap(this.items[slot].asOne()),
+                                new Vector3f(.75f),
+                                pose.rotation(),
+                                (byte) 8,
+                                -1
+                        ),
+                        pose.translation()
+                ));
+            }
+        }
+        this.display.publish(frame);
+        this.plugin.rackShortcuts().refresh(this);
     }
     @Override public void onLoad(){loaded=true;display.activate();plugin.rackShortcuts().register(this,true);dirty=true;tick();}
     public void closeViews(){var owner=net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine.instance().javaPlugin();for(var viewer:List.copyOf(viewers))if(viewer instanceof Player player)SafeScheduler.runEntity(owner,player,()->{if(isInventory(player.getOpenInventory().getTopInventory()))player.closeInventory();});}
@@ -146,7 +189,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
         @Override public int containerSize(){return 9;}
         @Override public boolean isEmpty(){return !valid()||Arrays.stream(items).allMatch(ItemStack::isEmpty);}
         @Override public Item getItem(int slot){return valid()&&slot>=0&&slot<9&&!items[slot].isEmpty()?ItemStackUtils.wrap(items[slot]):Item.empty();}
-        @Override public Item removeItem(int slot,int amount){if(!valid()||slot<0||slot>=9||amount<=0||items[slot].isEmpty())return Item.empty();var before=items[slot].clone();int count=Math.min(amount,before.getAmount());items[slot]=count==before.getAmount()?ItemStack.empty():craft(before.asQuantity(before.getAmount()-count));removed[slot]=before;changed();return ItemStackUtils.wrap(before.asQuantity(count));}
+        @Override public Item removeItem(int slot,int amount){if(!valid()||slot<0||slot>=9||amount<=0||items[slot].isEmpty())return Item.empty();var before=items[slot].clone();int count=Math.min(amount,before.getAmount());items[slot]=count==before.getAmount()?ItemStack.empty():craft(before.asQuantity(before.getAmount()-count));removed[slot]=before;hasRemoved=true;changed();return ItemStackUtils.wrap(before.asQuantity(count));}
         @Override public Item removeItemNoUpdate(int slot){return removeItem(slot,Integer.MAX_VALUE);}
         @Override public void setItem(int slot,Item item){if(valid()&&slot>=0&&slot<9)set(slot,item.isEmpty()?ItemStack.empty():(ItemStack)item.platformItem());}
         @Override public int maxStackSize(){return 99;}

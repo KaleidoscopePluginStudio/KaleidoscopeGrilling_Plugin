@@ -1,10 +1,12 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.scheduler.ClientTickService;
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.lang.reflect.Constructor;
 import java.util.Collections;
@@ -17,11 +19,13 @@ import java.util.function.BiFunction;
 import java.util.logging.Level;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.text.Component;
+import net.momirealms.craftengine.bukkit.api.CraftEngineItems;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
@@ -32,30 +36,39 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 
-/** Expiry runs on entity regions; furnace heat is temporary until native inventory transfer commits. */
+/** Expiry runs on entity regions; player maintenance shares the shared ClientTickService. */
 public final class HotFoodMaintenance implements Listener, AutoCloseable {
     private static final String STORAGE_COMPAT = "ict.minesunshineone.grilling.item.compat.HotFoodStorageBridgeCompat";
+    private static final String GRILLING_NAMESPACE = "kaleidoscope_grilling";
 
-    private static final class Watch {
-        final Entity entity;
+    private static final class ItemWatch {
+        final Item entity;
         volatile ScheduledTask task;
+
+        ItemWatch(Item entity) {
+            this.entity = entity;
+        }
+    }
+
+    private static final class PlayerState {
+        final Player actor;
         int ticks;
 
-        Watch(Entity entity) {
-            this.entity = entity;
+        PlayerState(Player actor) {
+            this.actor = actor;
         }
     }
 
@@ -72,10 +85,12 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     }
 
     private final KaleidoscopeGrillingPlugin plugin;
-    private final Map<UUID, Watch> watching = new ConcurrentHashMap<>();
+    private final Map<UUID, ItemWatch> watchingItems = new ConcurrentHashMap<>();
+    private final Map<UUID, PlayerState> playerStates = new ConcurrentHashMap<>();
     private final ThreadLocal<Set<Object>> furnaceScopes = ThreadLocal.withInitial(() -> Collections.newSetFromMap(new IdentityHashMap<>()));
     private StorageBridge bridge;
     private volatile HotFoodBadge badge;
+    private AutoCloseable playerTickHandle;
     private final MachineHud machineHud;
     private volatile boolean closed;
 
@@ -106,9 +121,12 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
         this.badge = new HotFoodBadge(this.plugin);
         Bukkit.getPluginManager().registerEvents(this, this.plugin);
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            SafeScheduler.runEntity(this.plugin, player, () -> watch(player));
-        }
+        this.playerTickHandle = ClientTickService.register(
+                this.plugin,
+                () -> !this.closed && this.plugin.isEnabled(),
+                this::tickPlayer,
+                this::onPlayerQuit
+        );
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
                 int x = chunk.getX();
@@ -127,73 +145,114 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
     }
 
-    private void watch(Entity entity) {
+    private void tickPlayer(Player player) {
+        if (this.closed || !this.plugin.isEnabled() || !Bukkit.isOwnedByCurrentRegion(player)) {
+            return;
+        }
+        UUID id = player.getUniqueId();
+        PlayerState state = this.playerStates.get(id);
+        if (state == null || state.actor != player) {
+            state = new PlayerState(player);
+            this.playerStates.put(id, state);
+        }
+        this.plugin.seasoningUse().tick(player);
+        this.plugin.grillActions().tick(player);
+        this.badge.tick(player);
+        this.machineHud.tick(player);
+        this.plugin.weddingCandy().tick(player);
+        this.plugin.advancements().tick(player);
+        if (state.ticks++ % 20 == 0) {
+            clear(player.getInventory(), player.getWorld());
+        }
+    }
+
+    private void onPlayerQuit(Player player) {
+        this.playerStates.computeIfPresent(player.getUniqueId(), (key, state) -> state.actor == player ? null : state);
+        this.plugin.seasoningUse().stop(player);
+        this.plugin.grillActions().stop(player);
+        if (this.badge != null) {
+            this.badge.forget(player);
+        }
+        this.plugin.weddingCandy().departed(player);
+        this.machineHud.forget(player);
+    }
+
+    private void watchItem(Item item) {
         if (this.closed || !this.plugin.isEnabled()) {
             return;
         }
-        Watch previous = this.watching.get(entity.getUniqueId());
-        if (previous != null && previous.entity == entity) {
+        ItemWatch previous = this.watchingItems.get(item.getUniqueId());
+        if (previous != null && previous.entity == item) {
             return;
         }
-        Watch value = new Watch(entity);
-        previous = this.watching.put(entity.getUniqueId(), value);
+        ItemWatch value = new ItemWatch(item);
+        previous = this.watchingItems.put(item.getUniqueId(), value);
         if (previous != null && previous.task != null) {
             previous.task.cancel();
         }
-        value.task = SafeScheduler.runEntityAtFixedRate(this.plugin, entity, task -> {
-            if (this.closed || this.watching.get(entity.getUniqueId()) != value) {
+        value.task = SafeScheduler.runEntityAtFixedRate(this.plugin, item, task -> {
+            if (this.closed || this.watchingItems.get(item.getUniqueId()) != value) {
                 task.cancel();
                 return;
             }
-            if (entity instanceof Player player) {
-                this.plugin.knifeSources().publish(player, task);
-                this.plugin.seasoningUse().tick(player);
-                this.plugin.grillActions().tick(player);
-                this.badge.tick(player);
-                this.machineHud.tick(player);
-                this.plugin.weddingCandy().tick(player);
-                this.plugin.advancements().tick(player);
-                if (value.ticks++ % 20 == 0) {
-                    clear(player.getInventory(), player.getWorld());
-                    clear(player.getEnderChest(), player.getWorld());
-                }
-            } else if (entity instanceof Item item) {
-                ItemStack stack = maintainItemStack(item);
-                if (HotFoodData.expiry(stack) == null) {
-                    if (this.watching.remove(entity.getUniqueId(), value)) {
-                        task.cancel();
-                    }
+            ItemStack stack = maintainItemStack(item);
+            if (HotFoodData.expiry(stack) == null) {
+                if (this.watchingItems.remove(item.getUniqueId(), value)) {
+                    task.cancel();
                 }
             }
-        }, () -> {
-            if (this.watching.remove(entity.getUniqueId(), value) && entity instanceof Player player) {
-                this.plugin.seasoningUse().stop(player);
-                this.plugin.grillActions().stop(player);
-                this.badge.forget(player);
-            }
-        }, 1, entity instanceof Player ? 1 : 20);
-        if (value.task == null || this.closed || this.watching.get(entity.getUniqueId()) != value) {
-            this.watching.remove(entity.getUniqueId(), value);
+        }, () -> this.watchingItems.remove(item.getUniqueId(), value), 1, 20);
+        if (value.task == null || this.closed || this.watchingItems.get(item.getUniqueId()) != value) {
+            this.watchingItems.remove(item.getUniqueId(), value);
             if (value.task != null) {
                 value.task.cancel();
             }
         }
     }
 
+    private static boolean hasGrillingPdc(PersistentDataContainerView pdc) {
+        if (pdc.isEmpty()) {
+            return false;
+        }
+        for (NamespacedKey key : pdc.getKeys()) {
+            if (GRILLING_NAMESPACE.equals(key.getNamespace())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void clear(Inventory inventory, World world) {
-        boolean checkVanilla = this.plugin.skewerEating().hasVanillaProfiles();
+        SkewerEating eating = this.plugin.skewerEating();
+        boolean checkVanilla = eating.hasVanillaProfiles();
         for (int index = 0; index < inventory.getSize(); index++) {
             ItemStack stack = inventory.getItem(index);
             if (stack == null || stack.isEmpty() || (!checkVanilla && !stack.hasItemMeta())) {
                 continue;
             }
-            if (this.plugin.skewerEating().live(stack, inventory, index)) {
+            boolean hasGrillingKey = hasGrillingPdc(stack.getPersistentDataContainer());
+            if (!hasGrillingKey) {
+                boolean changed = OilBucketItems.repair(stack);
+                boolean customItem = CraftEngineItems.isCustomItem(stack);
+                if (checkVanilla || customItem) {
+                    changed |= eating.hydrate(stack, false);
+                }
+                if (customItem && GrillingItemComponents.hasContainer(stack)) {
+                    changed |= this.plugin.skewerVisuals().refresh(stack);
+                }
+                if (changed) {
+                    inventory.setItem(index, stack);
+                }
+                continue;
+            }
+            if (eating.live(stack, inventory, index)) {
                 continue;
             }
             boolean changed = HotFoodData.clearExpired(stack, world);
             changed |= OilBucketItems.repair(stack);
             changed |= this.plugin.grillActions().repair(stack);
-            changed |= this.plugin.skewerEating().hydrate(stack);
+            changed |= eating.repair(stack);
+            changed |= eating.hydrate(stack, false);
             changed |= this.plugin.skewerVisuals().refresh(stack);
             if (changed) {
                 inventory.setItem(index, stack);
@@ -201,9 +260,14 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
     }
 
-    @EventHandler
-    public void joined(PlayerJoinEvent event) {
-        watch(event.getPlayer());
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void opened(InventoryOpenEvent event) {
+        if (this.closed || event.getInventory().getType() != InventoryType.ENDER_CHEST) {
+            return;
+        }
+        if (event.getPlayer() instanceof Player player && Bukkit.isOwnedByCurrentRegion(player)) {
+            clear(event.getInventory(), player.getWorld());
+        }
     }
 
     @EventHandler
@@ -212,18 +276,11 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     }
 
     private void restart(Player player) {
-        this.badge.forget(player);
+        if (this.badge != null) {
+            this.badge.forget(player);
+        }
         this.machineHud.restart(player);
-        SafeScheduler.runEntity(this.plugin, player, () -> {
-            if (Bukkit.getPlayer(player.getUniqueId()) != player) {
-                return;
-            }
-            Watch previous = this.watching.remove(player.getUniqueId());
-            if (previous != null && previous.task != null) {
-                previous.task.cancel();
-            }
-            watch(player);
-        });
+        this.playerStates.put(player.getUniqueId(), new PlayerState(player));
     }
 
     @EventHandler
@@ -241,11 +298,17 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         if (stack.isEmpty() || (!stack.hasItemMeta() && !this.plugin.skewerEating().hasVanillaProfiles())) {
             return stack;
         }
-        boolean changed = HotFoodData.clearExpired(stack, item.getWorld());
+        boolean hasGrillingKey = hasGrillingPdc(stack.getPersistentDataContainer());
+        boolean changed = hasGrillingKey && HotFoodData.clearExpired(stack, item.getWorld());
         changed |= OilBucketItems.repair(stack);
-        changed |= this.plugin.grillActions().repair(stack);
-        changed |= this.plugin.skewerEating().hydrate(stack);
-        changed |= this.plugin.skewerVisuals().refresh(stack);
+        if (hasGrillingKey) {
+            changed |= this.plugin.grillActions().repair(stack);
+            changed |= this.plugin.skewerEating().repair(stack);
+        }
+        changed |= this.plugin.skewerEating().hydrate(stack, false);
+        if (hasGrillingKey || GrillingItemComponents.hasContainer(stack)) {
+            changed |= this.plugin.skewerVisuals().refresh(stack);
+        }
         if (changed) {
             item.setItemStack(stack);
         }
@@ -262,7 +325,7 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
         stack = maintainItemStack(item);
         if (HotFoodData.expiry(stack) != null) {
-            watch(item);
+            watchItem(item);
         }
     }
 
@@ -280,30 +343,26 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     @EventHandler
     public void removed(EntityRemoveFromWorldEvent event) {
         if (event.getEntity() instanceof Player player) {
-            this.badge.forget(player);
+            if (this.badge != null) {
+                this.badge.forget(player);
+            }
             this.plugin.weddingCandy().departed(player);
+            this.playerStates.computeIfPresent(player.getUniqueId(), (key, state) -> state.actor == player ? null : state);
+            return;
         }
-        Watch value = this.watching.get(event.getEntity().getUniqueId());
-        if (value != null && value.entity == event.getEntity()
-                && this.watching.remove(event.getEntity().getUniqueId(), value)
-                && value.task != null) {
-            value.task.cancel();
+        if (event.getEntity() instanceof Item item) {
+            ItemWatch value = this.watchingItems.get(item.getUniqueId());
+            if (value != null && value.entity == item
+                    && this.watchingItems.remove(item.getUniqueId(), value)
+                    && value.task != null) {
+                value.task.cancel();
+            }
         }
     }
 
     @EventHandler
     public void quit(PlayerQuitEvent event) {
-        this.plugin.seasoningUse().stop(event.getPlayer());
-        this.plugin.grillActions().stop(event.getPlayer());
-        this.badge.forget(event.getPlayer());
-        this.plugin.weddingCandy().departed(event.getPlayer());
-        this.machineHud.forget(event.getPlayer());
-        Watch value = this.watching.get(event.getPlayer().getUniqueId());
-        if (value != null && value.entity == event.getPlayer()
-                && this.watching.remove(event.getPlayer().getUniqueId(), value)
-                && value.task != null) {
-            value.task.cancel();
-        }
+        onPlayerQuit(event.getPlayer());
     }
 
     private boolean owned(Location location, Player player) {
@@ -440,6 +499,14 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     @Override
     public void close() {
         this.closed = true;
+        HandlerList.unregisterAll(this);
+        try {
+            if (this.playerTickHandle != null) {
+                AutoCloseable handle = this.playerTickHandle;
+                this.playerTickHandle = null;
+                handle.close();
+            }
+        } catch (Exception ignored) { }
         try {
             if (this.bridge != null) {
                 AutoCloseable active = this.bridge;
@@ -457,12 +524,13 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
                 try {
                     this.machineHud.close();
                 } finally {
-                    for (Watch value : this.watching.values()) {
+                    this.playerStates.clear();
+                    for (ItemWatch value : this.watchingItems.values()) {
                         if (value.task != null) {
                             value.task.cancel();
                         }
                     }
-                    this.watching.clear();
+                    this.watchingItems.clear();
                 }
             }
         }

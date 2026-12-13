@@ -85,7 +85,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_8
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -95,7 +95,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_9
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -105,7 +105,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_10
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -115,7 +115,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_11
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -125,7 +125,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_12
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -135,7 +135,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_13
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -145,7 +145,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_14
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -155,7 +155,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.canola_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/canola_oil_15
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 12618276
@@ -165,7 +165,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_0
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -175,7 +175,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_1
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_1
       tints:
         - type: constant
           value: 14699306
@@ -185,7 +185,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_2
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_2
       tints:
         - type: constant
           value: 14699306
@@ -195,7 +195,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_3
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_3
       tints:
         - type: constant
           value: 14699306
@@ -205,7 +205,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_4
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_4
       tints:
         - type: constant
           value: 14699306
@@ -215,7 +215,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_5
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_5
       tints:
         - type: constant
           value: 14699306
@@ -225,7 +225,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_6
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_6
       tints:
         - type: constant
           value: 14699306
@@ -235,7 +235,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_7
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_7
       tints:
         - type: constant
           value: 14699306
@@ -245,7 +245,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_8
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -255,7 +255,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_9
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -265,7 +265,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_10
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -275,7 +275,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_11
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -285,7 +285,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_12
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -295,7 +295,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_13
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -305,7 +305,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_14
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -315,7 +315,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.secret_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/secret_chili_oil_15
+      model: kaleidoscope_grilling:block/world_oil/canola_oil_0
       tints:
         - type: constant
           value: 14699306
@@ -405,7 +405,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_8
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -415,7 +415,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_9
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -425,7 +425,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_10
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -435,7 +435,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_11
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -445,7 +445,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_12
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -455,7 +455,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_13
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -465,7 +465,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_14
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622
@@ -475,7 +475,7 @@ items:
       item_name: <!i><gray><lang:block.kaleidoscope_grilling.premium_chili_oil>
     model:
       type: model
-      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_15
+      model: kaleidoscope_grilling:block/world_oil/premium_chili_oil_0
       tints:
         - type: constant
           value: 10361622

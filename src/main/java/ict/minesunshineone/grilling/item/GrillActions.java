@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.GrillActionModels;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
@@ -129,16 +130,52 @@ public final class GrillActions implements NetworkItemProcessor,Listener,AutoClo
     @Override public boolean applyNetworkItem(NetworkItemBuildContext context,NetworkItemData data){
         try{return project(context,data);}catch(RuntimeException|LinkageError failure){report(failure);return false;}
     }
-    private boolean project(NetworkItemBuildContext context,NetworkItemData data){
-        if(closed||context.source()!=ItemPacketSource.CONTAINER&&context.source()!=ItemPacketSource.SET_EQUIPMENT&&context.source()!=ItemPacketSource.GENERIC)return false;
-        Object token=context.item().getTagAsJava("PublicBukkitValues",TOKEN.asString());if(!(token instanceof String value))return false;Use use=tokens.get(value);if(use==null||!use.active)return false;
-        String model=context.item().itemModel().orElse(null);if(model==null||!modelKeys.contains(model))return false;
-        if(data!=null){data.saveComponentPatch(DATA);data.saveComponentPatch(MODEL);}Item copy=context.item().copy();copy.itemModel(GrillActionModels.companion(model));copy.setTag(use.frame,"PublicBukkitValues",GrillActionModels.MARKER);copy.setTag((byte)1,"PublicBukkitValues",GrillActionModels.ACTIVE);if(!use.active)return false;context.setItem(copy);return true;
+    private boolean project(NetworkItemBuildContext context, NetworkItemData data) {
+        if (this.closed || this.tokens.isEmpty()) {
+            return false;
+        }
+        ItemPacketSource source = context.source();
+        if (source != ItemPacketSource.CONTAINER
+                && source != ItemPacketSource.SET_EQUIPMENT
+                && source != ItemPacketSource.GENERIC) {
+            return false;
+        }
+        Object token = context.item().getTagAsJava("PublicBukkitValues", TOKEN.asString());
+        if (!(token instanceof String value)) {
+            return false;
+        }
+        Use use = this.tokens.get(value);
+        if (use == null || !use.active) {
+            return false;
+        }
+        String model = context.item().itemModel().orElse(null);
+        if (model == null || !this.modelKeys.contains(model)) {
+            return false;
+        }
+        if (data != null) {
+            data.saveComponentPatch(DATA);
+            data.saveComponentPatch(MODEL);
+        }
+        Item copy = context.item().copy();
+        copy.itemModel(GrillActionModels.companion(model));
+        copy.setTag(use.frame, "PublicBukkitValues", GrillActionModels.MARKER);
+        copy.setTag((byte) 1, "PublicBukkitValues", GrillActionModels.ACTIVE);
+        if (!use.active) {
+            return false;
+        }
+        context.setItem(copy);
+        return true;
     }
     public void prepareModels(java.nio.file.Path root)throws java.io.IOException{var keys=GrillActionModels.apply(root,models());if(!closed)modelKeys=keys;}
     private Map<String,Boolean> models(){
         if (!VersionHelper.isOrAbove1_21_2) return Map.of();
-        var result=new HashMap<String,Boolean>();for(String id:List.of("kaleidoscope_grilling:oil_pot","kaleidoscope_grilling:oil_pot_empty","kaleidoscopecookery:oil_pot","kaleidoscopecookery:oil_pot_empty","kaleidoscope_grilling:special_seasoning")){
+        Map<String, Boolean> result = new HashMap<>();
+        for (String id : List.of(
+                GrillingKeys.OIL_POT,
+                GrillingKeys.OIL_POT_EMPTY,
+                "kaleidoscopecookery:oil_pot",
+                "kaleidoscopecookery:oil_pot_empty",
+                GrillingKeys.SPECIAL_SEASONING)) {
             Item item=Item.byId(Key.of(id));if(item!=null&&!item.isEmpty())net.kaleidoscope.lib.item.ClientItemModels.resolve(item).ifPresent(model->result.put(model,id.endsWith("seasoning")));
         }for(var type:ict.minesunshineone.grilling.recipe.OilPotState.Type.values()){var profile=plugin.oils().get(type);if(profile!=null)result.put(profile.heldModel(),false);}return Map.copyOf(result);
     }

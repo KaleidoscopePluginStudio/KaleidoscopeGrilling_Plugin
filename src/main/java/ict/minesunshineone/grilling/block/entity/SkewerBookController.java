@@ -47,10 +47,20 @@ public final class SkewerBookController extends FurnitureController {
         super(furniture); this.plugin = plugin;
         var position = furniture.position();
         displayOrigin = new BlockPos((int) Math.floor(position.x), (int) Math.floor(position.y), (int) Math.floor(position.z));
-        display = new ItemDisplaySlots(plugin, displayOrigin, 1);
+        display = ItemDisplaySlots.forContainer(plugin, displayOrigin, 1);
         render();
     }
     private ItemStack book() { var source = furniture.sourceItem(); return source == null ? null : (ItemStack) source.copyWithCount(1).platformItem(); }
+    public ItemStack recordedSkewer() {
+        if (!loaded || !furniture.isValid()) return null;
+        ItemStack source = book();
+        if (source == null) return null;
+        try {
+            return SkewerBookData.readFast(source);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
     private Location location() { return ((BukkitFurniture) furniture).location(); }
     @Override public void gatherElements(java.util.function.Consumer<FurnitureElement> consumer) { consumer.accept(display); }
     @Override public void onLoad() {

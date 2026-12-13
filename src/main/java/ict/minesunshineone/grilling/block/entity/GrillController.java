@@ -1,66 +1,100 @@
 package ict.minesunshineone.grilling.block.entity;
 
-import net.kaleidoscope.lib.block.WorkstationController;
-import net.kaleidoscope.lib.plugin.AddonPlugin;
-import net.kaleidoscope.lib.recipe.StationRecipe;
-import net.kaleidoscope.lib.item.Items;
+import static ict.minesunshineone.grilling.api.GrillAutomationApi.Status.*;
+
+import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.api.GrillAutomationApi;
+import ict.minesunshineone.grilling.api.SkewerCompatApi;
+import ict.minesunshineone.grilling.block.behavior.GrillBehavior;
+import ict.minesunshineone.grilling.block.entity.render.GrillContents;
+import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import ict.minesunshineone.grilling.item.GrillingListener;
+import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.item.SeasoningData;
 import ict.minesunshineone.grilling.item.SkewerData;
-import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import ict.minesunshineone.grilling.block.behavior.GrillBehavior;
-import ict.minesunshineone.grilling.api.GrillAutomationApi;
-import static ict.minesunshineone.grilling.api.GrillAutomationApi.Status.*;
-import net.momirealms.craftengine.core.block.*;
-import net.momirealms.craftengine.core.block.entity.BlockEntity;
-import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
-import net.momirealms.craftengine.core.util.Direction;
-import ict.minesunshineone.grilling.block.entity.render.GrillContents;
-import net.momirealms.craftengine.libraries.nbt.CompoundTag;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import net.kaleidoscope.lib.block.WorkstationController;
+import net.kaleidoscope.lib.compat.GameRuleCompat;
+import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.plugin.AddonPlugin;
+import net.kaleidoscope.lib.recipe.StationRecipe;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.bukkit.world.BukkitContainer;
+import net.momirealms.craftengine.core.block.ImmutableBlockState;
+import net.momirealms.craftengine.core.block.UpdateFlags;
+import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
-import net.momirealms.craftengine.core.world.WorldlyContainer;
+import net.momirealms.craftengine.core.util.Direction;
 import net.momirealms.craftengine.core.world.WorldPosition;
+import net.momirealms.craftengine.core.world.WorldlyContainer;
+import net.momirealms.craftengine.libraries.nbt.CompoundTag;
 import net.momirealms.craftengine.proxy.bukkit.craftbukkit.inventory.CraftInventoryProxy;
-import org.bukkit.Material;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.GameMode;
-import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import java.util.function.BooleanSupplier;
-import java.util.ArrayList;
-import java.util.List;
+import org.bukkit.inventory.PlayerInventory;
 
 public final class GrillController extends WorkstationController {
     private static final int[] ALL_SLOTS = {0, 1, 2};
     private static final int[] NO_SLOTS = {};
+
+    public enum Operation { INSERT, OIL, FLIP, SEASON, EXTRACT, IGNITE, EXTINGUISH }
+
+    public record HudData(int count, int phase, int ticks, int flips, boolean seasoned) { }
+
     private final GrillProcess process = new GrillProcess();
-    private boolean legacyLit,restoreLegacy,refreshState=true;
+    private boolean legacyLit;
+    private boolean restoreLegacy;
+    private boolean refreshState = true;
     private boolean seasoned;
-    private boolean failed,automating;
-    private final GrillAutomationLease automation=new GrillAutomationLease();
+    private boolean failed;
+    private boolean automating;
+    private final GrillAutomationLease automation = new GrillAutomationLease();
     private Location automationAt;
-    public enum Operation { INSERT,OIL,FLIP,SEASON,EXTRACT,IGNITE,EXTINGUISH }
     private int heatTicks;
     private List<String> spices = List.of();
     private final GrillContents contents;
     private final Object container;
-    private final org.bukkit.inventory.Inventory containerInventory;
+    private final Inventory containerInventory;
     private boolean visualCookedChecked;
     private boolean renderDirty = true;
     private int slots;
-    private java.util.UUID ambienceWorld;
-    private boolean ambienceLit,ambienceOccupied;
-    public record HudData(int count,int phase,int ticks,int flips,boolean seasoned){ }
-    public HudData hudData(){return owned()?new HudData(inputs.size(),process.phase,process.age,process.flips,seasoned):null;}
+    private UUID ambienceWorld;
+    private boolean ambienceLit;
+    private boolean ambienceOccupied;
 
-    public GrillController(BlockEntity entity, AddonPlugin plugin) { super(entity, plugin, "grill");contents=new GrillContents((KaleidoscopeGrillingPlugin)plugin,entity.pos);container=CraftEngine.instance().platform().createContainer(new Skewers());containerInventory=CraftInventoryProxy.INSTANCE.newInstance(container); }
+    public GrillController(BlockEntity entity, AddonPlugin plugin) {
+        super(entity, plugin, "grill");
+        this.contents = new GrillContents((KaleidoscopeGrillingPlugin) plugin, entity.pos);
+        this.container = CraftEngine.instance().platform().createContainer(new Skewers());
+        this.containerInventory = CraftInventoryProxy.INSTANCE.newInstance(this.container);
+    }
+
+    public HudData hudData() {
+        return owned()
+                ? new HudData(this.inputs.size(), this.process.phase, this.process.age, this.process.flips, this.seasoned)
+                : null;
+    }
 
     private boolean isIdleForWork() {
         return !this.automating && !delivering() && this.pending == null && this.outputs.isEmpty();
@@ -73,92 +107,408 @@ public final class GrillController extends WorkstationController {
                 && !CraftEngine.instance().isReloading()
                 && this.blockEntity.world.getBlockEntityAtIfLoaded(this.blockEntity.pos, false) == this.blockEntity;
     }
-    public Object container(){if(!containerReady())return null;reconcileContainerReferences();return container;}
-    public org.bukkit.inventory.Inventory containerInventory(){return containerReady()?containerInventory:null;}
-    private void reconcileContainerReferences(){
-        int before=slots,index=0;for(int slot=0;slot<3;slot++)if((before&(1<<slot))!=0){if(inputs.get(index).isEmpty()){inputs.remove(index);slots&=~(1<<slot);}else index++;}
-        if(before!=slots)changed();
-    }
-    private ItemStack containerItem(int slot){int index=GrillSlots.index(slots,slot);return index<0?ItemStack.empty():inputs.get(index);}
-    private void containerSet(int slot,ItemStack item,boolean dirty){
-        int index=GrillSlots.index(slots,slot);if(item.isEmpty()){if(index>=0){inputs.remove(index);slots&=~(1<<slot);}}
-        else if(index>=0)inputs.set(index,item);else{inputs.add(Integer.bitCount(slots&((1<<slot)-1)),item);slots|=1<<slot;}
-        if(dirty)changed();
-    }
-    private final class Skewers implements BukkitContainer,WorldlyContainer,org.bukkit.inventory.InventoryHolder {
-        private boolean valid(int slot){return slot>=0&&slot<3&&containerReady();}
-        @Override public int containerSize(){return 3;}
-        @Override public boolean isEmpty(){if(!containerReady())return true;reconcileContainerReferences();return inputs.isEmpty();}
-        @Override public Item getItem(int slot){if(!valid(slot))return Item.empty();reconcileContainerReferences();var value=containerItem(slot);return value.isEmpty()?Item.empty():ItemStackUtils.wrap(value);}
-        @Override public Item removeItem(int slot,int amount){if(!valid(slot)||amount<1)return Item.empty();reconcileContainerReferences();var before=containerItem(slot);if(before.isEmpty())return Item.empty();int count=Math.min(amount,before.getAmount());var output=before.asQuantity(count);containerSet(slot,before.asQuantity(before.getAmount()-count),true);return ItemStackUtils.wrap(output);}
-        @Override public Item removeItemNoUpdate(int slot){if(!valid(slot))return Item.empty();reconcileContainerReferences();var output=containerItem(slot);containerSet(slot,ItemStack.empty(),false);return output.isEmpty()?Item.empty():ItemStackUtils.wrap(output);}
-        @Override public void setItem(int slot,Item item){if(!valid(slot))return;reconcileContainerReferences();var value=item==null||item.isEmpty()?ItemStack.empty():(ItemStack)item.platformItem();containerSet(slot,value.isEmpty()?ItemStack.empty():value.asOne(),true);}
-        @Override public int maxStackSize(){return 1;}
-        @Override public void setChanged(){if(containerReady()){reconcileContainerReferences();changed();}}
-        @Override public boolean stillValid(net.momirealms.craftengine.core.entity.player.Player player){if(!containerReady()||player==null)return false;var actor=(org.bukkit.entity.Player)player.platformPlayer();return Bukkit.isOwnedByCurrentRegion(actor)&&actor.isValid()&&actor.getWorld()==location().getWorld()&&actor.getLocation().distanceSquared(location())<=64;}
-        @Override public void clearContent(){if(containerReady()){inputs.clear();slots=0;changed();}}
-        @Override public List<Item> contents(){return List.of(getItem(0),getItem(1),getItem(2));}
-        @Override public void setMaxStackSize(int size){}
-        @Override public WorldPosition position(){return blockEntity.world==null?null:new WorldPosition(blockEntity.world.world(),blockEntity.pos);}
-        @Override public int[] getSlotsForFace(Direction face){return containerReady()?ALL_SLOTS:NO_SLOTS;}
-        @Override public boolean canPlaceItem(int slot,Item item){return valid(slot);}
-        @Override public boolean canTakeItem(Object into,int slot,Item item){return valid(slot);}
-        @Override public boolean canPlaceItemThroughFace(int slot,Item item,Direction face){return valid(slot);}
-        @Override public boolean canTakeItemThroughFace(int slot,Item item,Direction face){return valid(slot);}
-        @Override public void onOpen(org.bukkit.entity.HumanEntity player){}
-        @Override public void onClose(org.bukkit.entity.HumanEntity player){}
-        @Override public List<org.bukkit.entity.HumanEntity> getViewers(){return List.of();}
-        @Override public org.bukkit.inventory.InventoryHolder getOwner(){return this;}
-        @Override public org.bukkit.inventory.Inventory getInventory(){return containerInventory;}
+
+    public Object container() {
+        if (!containerReady()) {
+            return null;
+        }
+        reconcileContainerReferences();
+        return this.container;
     }
 
-    private Location location(){return new Location((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()+.5,blockEntity.pos.y()+.5,blockEntity.pos.z()+.5);}
-    private boolean owned(){return plugin.isEnabled()&&blockEntity.world!=null&&Bukkit.isOwnedByCurrentRegion((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()>>4,blockEntity.pos.z()>>4)&&blockEntity.isValid();}
-    private boolean lit(){var property=blockEntity.blockState.<Boolean>getProperty("lit");return property==null?legacyLit:blockEntity.blockState.get(property);}
-    public boolean burning(){if(!owned())return false;syncState();return lit();}
+    public Inventory containerInventory() {
+        return containerReady() ? this.containerInventory : null;
+    }
+
+    private void reconcileContainerReferences() {
+        int before = this.slots;
+        int index = 0;
+        for (int slot = 0; slot < 3; slot++) {
+            if ((before & (1 << slot)) != 0) {
+                if (this.inputs.get(index).isEmpty()) {
+                    this.inputs.remove(index);
+                    this.slots &= ~(1 << slot);
+                } else {
+                    index++;
+                }
+            }
+        }
+        if (before != this.slots) {
+            changed();
+        }
+    }
+
+    private ItemStack containerItem(int slot) {
+        int index = GrillSlots.index(this.slots, slot);
+        return index < 0 ? ItemStack.empty() : this.inputs.get(index);
+    }
+
+    private void containerSet(int slot, ItemStack item, boolean dirty) {
+        int index = GrillSlots.index(this.slots, slot);
+        if (item.isEmpty()) {
+            if (index >= 0) {
+                this.inputs.remove(index);
+                this.slots &= ~(1 << slot);
+            }
+        } else if (index >= 0) {
+            this.inputs.set(index, item);
+        } else {
+            this.inputs.add(Integer.bitCount(this.slots & ((1 << slot) - 1)), item);
+            this.slots |= 1 << slot;
+        }
+        if (dirty) {
+            changed();
+        }
+    }
+
+    private final class Skewers implements BukkitContainer, WorldlyContainer, InventoryHolder {
+        private boolean valid(int slot) {
+            return slot >= 0 && slot < 3 && containerReady();
+        }
+
+        @Override
+        public int containerSize() {
+            return 3;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            if (!containerReady()) {
+                return true;
+            }
+            reconcileContainerReferences();
+            return GrillController.this.inputs.isEmpty();
+        }
+
+        @Override
+        public Item getItem(int slot) {
+            if (!valid(slot)) {
+                return Item.empty();
+            }
+            reconcileContainerReferences();
+            ItemStack value = containerItem(slot);
+            return value.isEmpty() ? Item.empty() : ItemStackUtils.wrap(value);
+        }
+
+        @Override
+        public Item removeItem(int slot, int amount) {
+            if (!valid(slot) || amount < 1) {
+                return Item.empty();
+            }
+            reconcileContainerReferences();
+            ItemStack before = containerItem(slot);
+            if (before.isEmpty()) {
+                return Item.empty();
+            }
+            int count = Math.min(amount, before.getAmount());
+            ItemStack output = before.asQuantity(count);
+            containerSet(slot, before.asQuantity(before.getAmount() - count), true);
+            return ItemStackUtils.wrap(output);
+        }
+
+        @Override
+        public Item removeItemNoUpdate(int slot) {
+            if (!valid(slot)) {
+                return Item.empty();
+            }
+            reconcileContainerReferences();
+            ItemStack output = containerItem(slot);
+            containerSet(slot, ItemStack.empty(), false);
+            return output.isEmpty() ? Item.empty() : ItemStackUtils.wrap(output);
+        }
+
+        @Override
+        public void setItem(int slot, Item item) {
+            if (!valid(slot)) {
+                return;
+            }
+            reconcileContainerReferences();
+            ItemStack value = item == null || item.isEmpty() ? ItemStack.empty() : (ItemStack) item.platformItem();
+            containerSet(slot, value.isEmpty() ? ItemStack.empty() : value.asOne(), true);
+        }
+
+        @Override
+        public int maxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            if (containerReady()) {
+                reconcileContainerReferences();
+                changed();
+            }
+        }
+
+        @Override
+        public boolean stillValid(net.momirealms.craftengine.core.entity.player.Player player) {
+            if (!containerReady() || player == null) {
+                return false;
+            }
+            Player actor = (Player) player.platformPlayer();
+            return Bukkit.isOwnedByCurrentRegion(actor)
+                    && actor.isValid()
+                    && actor.getWorld() == location().getWorld()
+                    && actor.getLocation().distanceSquared(location()) <= 64;
+        }
+
+        @Override
+        public void clearContent() {
+            if (containerReady()) {
+                GrillController.this.inputs.clear();
+                GrillController.this.slots = 0;
+                changed();
+            }
+        }
+
+        @Override
+        public List<Item> contents() {
+            return List.of(getItem(0), getItem(1), getItem(2));
+        }
+
+        @Override
+        public void setMaxStackSize(int size) { }
+
+        @Override
+        public WorldPosition position() {
+            return GrillController.this.blockEntity.world == null
+                    ? null
+                    : new WorldPosition(GrillController.this.blockEntity.world.world(), GrillController.this.blockEntity.pos);
+        }
+
+        @Override
+        public int[] getSlotsForFace(Direction face) {
+            return containerReady() ? ALL_SLOTS : NO_SLOTS;
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, Item item) {
+            return valid(slot);
+        }
+
+        @Override
+        public boolean canTakeItem(Object into, int slot, Item item) {
+            return valid(slot);
+        }
+
+        @Override
+        public boolean canPlaceItemThroughFace(int slot, Item item, Direction face) {
+            return valid(slot);
+        }
+
+        @Override
+        public boolean canTakeItemThroughFace(int slot, Item item, Direction face) {
+            return valid(slot);
+        }
+
+        @Override
+        public void onOpen(HumanEntity player) { }
+
+        @Override
+        public void onClose(HumanEntity player) { }
+
+        @Override
+        public List<HumanEntity> getViewers() {
+            return List.of();
+        }
+
+        @Override
+        public InventoryHolder getOwner() {
+            return this;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return GrillController.this.containerInventory;
+        }
+    }
+
+    private Location location() {
+        return new Location(
+                (World) this.blockEntity.world.world().platformWorld(),
+                this.blockEntity.pos.x() + 0.5,
+                this.blockEntity.pos.y() + 0.5,
+                this.blockEntity.pos.z() + 0.5
+        );
+    }
+
+    private boolean owned() {
+        return this.plugin.isEnabled()
+                && this.blockEntity.world != null
+                && Bukkit.isOwnedByCurrentRegion(
+                        (World) this.blockEntity.world.world().platformWorld(),
+                        this.blockEntity.pos.x() >> 4,
+                        this.blockEntity.pos.z() >> 4)
+                && this.blockEntity.isValid();
+    }
+
+    private boolean lit() {
+        var property = this.blockEntity.blockState.<Boolean>getProperty("lit");
+        return property == null ? this.legacyLit : this.blockEntity.blockState.get(property);
+    }
+
+    public boolean burning() {
+        if (!owned()) {
+            return false;
+        }
+        syncState();
+        return lit();
+    }
+
     private boolean setState(ImmutableBlockState state) {
-        if(!owned())return false;if(state==blockEntity.blockState)return true;
-        blockEntity.world.world().setBlockState(blockEntity.pos.x(),blockEntity.pos.y(),blockEntity.pos.z(),state,UpdateFlags.UPDATE_ALL);
-        if(!blockEntity.isValid()||blockEntity.world.getBlockStateAtIfLoaded(blockEntity.pos)!=state)return false;
-        blockEntity.setBlockState(state);changed();return true;
+        if (!owned()) {
+            return false;
+        }
+        if (state == this.blockEntity.blockState) {
+            return true;
+        }
+        this.blockEntity.world.world().setBlockState(
+                this.blockEntity.pos.x(),
+                this.blockEntity.pos.y(),
+                this.blockEntity.pos.z(),
+                state,
+                UpdateFlags.UPDATE_ALL
+        );
+        if (!this.blockEntity.isValid() || this.blockEntity.world.getBlockStateAtIfLoaded(this.blockEntity.pos) != state) {
+            return false;
+        }
+        this.blockEntity.setBlockState(state);
+        changed();
+        return true;
     }
+
     private void syncState() {
-        if(!refreshState&&!restoreLegacy||!owned())return;var state=blockEntity.blockState;
-        var legs=state.<Boolean>getProperty("legged");if(legs!=null)state=state.with(legs,GrillBehavior.legged(blockEntity.world.world().minecraftWorld(),blockEntity.pos));
-        var fire=state.<Boolean>getProperty("lit");if(fire!=null&&restoreLegacy)state=state.with(fire,legacyLit);
-        if(setState(state)){refreshState=false;restoreLegacy=false;}
+        if ((!this.refreshState && !this.restoreLegacy) || !owned()) {
+            return;
+        }
+        ImmutableBlockState state = this.blockEntity.blockState;
+        var legs = state.<Boolean>getProperty("legged");
+        if (legs != null) {
+            state = state.with(legs, GrillBehavior.legged(this.blockEntity.world.world().minecraftWorld(), this.blockEntity.pos));
+        }
+        var fire = state.<Boolean>getProperty("lit");
+        if (fire != null && this.restoreLegacy) {
+            state = state.with(fire, this.legacyLit);
+        }
+        if (setState(state)) {
+            this.refreshState = false;
+            this.restoreLegacy = false;
+        }
     }
-    private boolean setLit(boolean value){syncState();if(!owned())return false;var fire=blockEntity.blockState.<Boolean>getProperty("lit");if(fire==null){legacyLit=value;changed();return true;}return setState(blockEntity.blockState.with(fire,value));}
-    private void sound(String id,float volume,float pitch){if(owned())location().getWorld().playSound(location(),id,volume,pitch);}
-    public void extinguish(boolean forceUnlock){
-        if(automating||delivering())return;
-        syncState();if(!owned()||!lit())return;
-        if(forceUnlock)automationForceUnlock();
-        if(setLit(false))sound("minecraft:block.fire.extinguish",.5f,2.6f+(java.util.concurrent.ThreadLocalRandom.current().nextFloat()-java.util.concurrent.ThreadLocalRandom.current().nextFloat())*.8f);
+
+    private boolean setLit(boolean value) {
+        syncState();
+        if (!owned()) {
+            return false;
+        }
+        var fire = this.blockEntity.blockState.<Boolean>getProperty("lit");
+        if (fire == null) {
+            this.legacyLit = value;
+            changed();
+            return true;
+        }
+        return setState(this.blockEntity.blockState.with(fire, value));
     }
-    @Override public boolean hasElement(){return true;}
-    @Override public void gatherElements(java.util.function.Consumer<BlockEntityElement> consumer){consumer.accept(contents.display);}
-    @Override protected void processChanged(){this.renderDirty=true;contents.invalidate();}
-    @Override public void preBlockStateChange(ImmutableBlockState state){this.renderDirty=true;contents.invalidate();}
-    @Override public void onLoad(){refreshState=true;visualCookedChecked=false;this.renderDirty=true;contents.load();if(automation.owner!=null)trackAutomation();}
-    @Override public void onUnload(){untrackAutomation();clearAmbience();contents.unload();}
-    private void clearAmbience(){if(ambienceWorld!=null){((KaleidoscopeGrillingPlugin)plugin).grillAmbience().update(ambienceWorld,blockEntity.pos,this,false,false);ambienceWorld=null;}}
-    private void updateAmbience(){
-        boolean fire=lit(),occupied=!inputs.isEmpty();
-        if(ambienceWorld==null||fire!=ambienceLit||occupied!=ambienceOccupied){
-            ambienceWorld=((org.bukkit.World)blockEntity.world.world().platformWorld()).getUID();ambienceLit=fire;ambienceOccupied=occupied;
-            ((KaleidoscopeGrillingPlugin)plugin).grillAmbience().update(ambienceWorld,blockEntity.pos,this,fire,occupied);
+
+    private void sound(String id, float volume, float pitch) {
+        if (owned()) {
+            location().getWorld().playSound(location(), id, volume, pitch);
+        }
+    }
+
+    public void extinguish(boolean forceUnlock) {
+        if (this.automating || delivering()) {
+            return;
+        }
+        syncState();
+        if (!owned() || !lit()) {
+            return;
+        }
+        if (forceUnlock) {
+            automationForceUnlock();
+        }
+        if (setLit(false)) {
+            float pitch = 2.6f + (ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.8f;
+            sound("minecraft:block.fire.extinguish", 0.5f, pitch);
+        }
+    }
+
+    @Override
+    public boolean hasElement() {
+        return true;
+    }
+
+    @Override
+    public void gatherElements(Consumer<BlockEntityElement> consumer) {
+        consumer.accept(this.contents.display);
+    }
+
+    @Override
+    protected void processChanged() {
+        this.renderDirty = true;
+        this.contents.invalidate();
+    }
+
+    @Override
+    public void preBlockStateChange(ImmutableBlockState state) {
+        this.renderDirty = true;
+        this.contents.invalidate();
+    }
+
+    @Override
+    public void onLoad() {
+        this.refreshState = true;
+        this.visualCookedChecked = false;
+        this.renderDirty = true;
+        this.contents.load();
+        if (this.automation.owner != null) {
+            trackAutomation();
+        }
+    }
+
+    @Override
+    public void onUnload() {
+        untrackAutomation();
+        clearAmbience();
+        this.contents.unload();
+    }
+
+    private void clearAmbience() {
+        if (this.ambienceWorld != null) {
+            ((KaleidoscopeGrillingPlugin) this.plugin).grillAmbience()
+                    .update(this.ambienceWorld, this.blockEntity.pos, this, false, false);
+            this.ambienceWorld = null;
+        }
+    }
+
+    private void updateAmbience() {
+        boolean fire = lit();
+        boolean occupied = !this.inputs.isEmpty();
+        if (this.ambienceWorld == null || fire != this.ambienceLit || occupied != this.ambienceOccupied) {
+            this.ambienceWorld = ((World) this.blockEntity.world.world().platformWorld()).getUID();
+            this.ambienceLit = fire;
+            this.ambienceOccupied = occupied;
+            ((KaleidoscopeGrillingPlugin) this.plugin).grillAmbience()
+                    .update(this.ambienceWorld, this.blockEntity.pos, this, fire, occupied);
         }
     }
 
     @Override
     public boolean insert(ItemStack item) {
-        int next=insertionSlots(item);if(next<0)return false;
-        int index=GrillSlots.index(next,Integer.numberOfTrailingZeros(next^slots));
-        inputs.add(index,item.asOne());slots=next;changed();return true;
+        int next = insertionSlots(item);
+        if (next < 0) {
+            return false;
+        }
+        int index = GrillSlots.index(next, Integer.numberOfTrailingZeros(next ^ this.slots));
+        this.inputs.add(index, item.asOne());
+        this.slots = next;
+        changed();
+        return true;
     }
+
     private int insertionSlots(ItemStack item) {
-        if (!isIdleForWork() || item == null || item.isEmpty() || this.process.phase != 0 || this.inputs.size() >= 3 || !acceptsRaw(item)) {
+        if (!isIdleForWork() || item == null || item.isEmpty()
+                || this.process.phase != 0 || this.inputs.size() >= 3 || !acceptsRaw(item)) {
             return -1;
         }
         if (SkewerData.secret(item) && (SkewerData.cooked(item) || SkewerData.raw(item).size() != 3)) {
@@ -166,93 +516,402 @@ public final class GrillController extends WorkstationController {
         }
         return GrillSlots.insert(this.slots);
     }
-    private boolean acceptsRaw(ItemStack item){return plugin.recipes().accepts(station,Items.id(item))||((KaleidoscopeGrillingPlugin)plugin).skewers().raw(item);}
 
-    public static boolean automationRaw(KaleidoscopeGrillingPlugin plugin,ItemStack item){
-        return item!=null&&!item.isEmpty()&&(plugin.recipes().accepts("grill",Items.id(item))||plugin.skewers().raw(item))&&(!SkewerData.secret(item)||!SkewerData.cooked(item)&&SkewerData.raw(item).size()==3);
+    private boolean acceptsRaw(ItemStack item) {
+        return this.plugin.recipes().accepts(this.station, Items.id(item))
+                || ((KaleidoscopeGrillingPlugin) this.plugin).skewers().raw(item);
     }
+
+    public static boolean automationRaw(KaleidoscopeGrillingPlugin plugin, ItemStack item) {
+        return item != null
+                && !item.isEmpty()
+                && (plugin.recipes().accepts("grill", Items.id(item)) || plugin.skewers().raw(item))
+                && (!SkewerData.secret(item) || (!SkewerData.cooked(item) && SkewerData.raw(item).size() == 3));
+    }
+
     private boolean automationReady() {
         return isIdleForWork() && owned() && sourceOwned() && !CraftEngine.instance().isReloading();
     }
-    private long automationTime(){return location().getWorld().getGameTime();}
-    private void trackAutomation(){automationAt=location();GrillAutomationApi.trackLoadedLease(this,automationAt,plugin);}
-    private void untrackAutomation(){if(automationAt!=null){GrillAutomationApi.untrackExpiredLease(this,automationAt);automationAt=null;}}
-    private void expireAutomation(){if(automation.expire(automationTime())){untrackAutomation();changed();}}
-    public GrillAutomationApi.Snapshot automationSnapshot(){if(!automationReady())return null;expireAutomation();return new GrillAutomationApi.Snapshot(lit(),process.phase,process.flips,inputs.size(),process.cooldown,seasoned,failed,automation.owner);}
-    public boolean automationAcquire(java.util.UUID owner){if(!automationReady()||!automation.acquire(owner,automationTime()))return false;trackAutomation();changed();return true;}
-    public boolean automationHeartbeat(java.util.UUID owner){if(!automationReady()||!automation.heartbeat(owner,automationTime()))return false;changed();return true;}
-    public boolean automationRelease(java.util.UUID owner){if(!automationReady()||!automation.release(owner))return false;untrackAutomation();changed();return true;}
-    public boolean automationForceUnlock(){if(!automationReady()||!automation.force(automationTime()))return false;untrackAutomation();changed();return true;}
-    private static void replaceStack(ItemStack target,ItemStack source){
-        if(target==source)return;if(source.isEmpty()){target.setAmount(0);return;}target.setType(source.getType());if(!target.setItemMeta(source.getItemMeta()))throw new IllegalStateException("Cannot preserve automation item components");target.setAmount(source.getAmount());
+
+    private long automationTime() {
+        return location().getWorld().getGameTime();
     }
-    private static ItemStack damageAutomationTool(ItemStack item, org.bukkit.entity.LivingEntity actor, EquipmentSlot slot) {
-        return ict.minesunshineone.grilling.item.GrillingItemComponents.damageAutomationTool(item, actor, slot);
+
+    private void trackAutomation() {
+        this.automationAt = location();
+        GrillAutomationApi.trackLoadedLease(this, this.automationAt, this.plugin);
     }
-    public GrillAutomationApi.Result automate(Operation action,ItemStack item,org.bukkit.entity.LivingEntity actor,EquipmentSlot slot,boolean simulate,boolean consume){
-        if(!automationReady())return GrillAutomationApi.Result.failure(NOT_READY);
-        if(action==null||item==null||slot==null)return GrillAutomationApi.Result.failure(INVALID_INPUT);
-        if(actor!=null&&(!Bukkit.isOwnedByCurrentRegion(actor)||actor.getWorld()!=location().getWorld()))return GrillAutomationApi.Result.failure(REGION_UNAVAILABLE);
-        automating=true;
-        try{return switch(action){
-            case INSERT->{
-                if(!automationRaw((KaleidoscopeGrillingPlugin)plugin,item))yield GrillAutomationApi.Result.failure(INVALID_INPUT);
-                if(!lit())yield GrillAutomationApi.Result.failure(NOT_LIT);if(process.phase!=0)yield GrillAutomationApi.Result.failure(WRONG_PHASE);if(inputs.size()>=3)yield GrillAutomationApi.Result.failure(FULL);
-                if(!simulate){int next=GrillSlots.insert(slots),index=GrillSlots.index(next,Integer.numberOfTrailingZeros(next^slots));var added=item.asOne();if(consume)item.subtract(1);inputs.add(index,added);slots=next;changed();}yield GrillAutomationApi.Result.success(1);
+
+    private void untrackAutomation() {
+        if (this.automationAt != null) {
+            GrillAutomationApi.untrackExpiredLease(this, this.automationAt);
+            this.automationAt = null;
+        }
+    }
+
+    private void expireAutomation() {
+        if (this.automation.expire(automationTime())) {
+            untrackAutomation();
+            changed();
+        }
+    }
+
+    public GrillAutomationApi.Snapshot automationSnapshot() {
+        if (!automationReady()) {
+            return null;
+        }
+        expireAutomation();
+        return new GrillAutomationApi.Snapshot(
+                lit(),
+                this.process.phase,
+                this.process.flips,
+                this.inputs.size(),
+                this.process.cooldown,
+                this.seasoned,
+                this.failed,
+                this.automation.owner
+        );
+    }
+
+    public boolean automationAcquire(UUID owner) {
+        if (!automationReady() || !this.automation.acquire(owner, automationTime())) {
+            return false;
+        }
+        trackAutomation();
+        changed();
+        return true;
+    }
+
+    public boolean automationHeartbeat(UUID owner) {
+        if (!automationReady() || !this.automation.heartbeat(owner, automationTime())) {
+            return false;
+        }
+        changed();
+        return true;
+    }
+
+    public boolean automationRelease(UUID owner) {
+        if (!automationReady() || !this.automation.release(owner)) {
+            return false;
+        }
+        untrackAutomation();
+        changed();
+        return true;
+    }
+
+    public boolean automationForceUnlock() {
+        if (!automationReady() || !this.automation.force(automationTime())) {
+            return false;
+        }
+        untrackAutomation();
+        changed();
+        return true;
+    }
+
+    private static void replaceStack(ItemStack target, ItemStack source) {
+        if (target == source) {
+            return;
+        }
+        if (source.isEmpty()) {
+            target.setAmount(0);
+            return;
+        }
+        target.setType(source.getType());
+        if (!target.setItemMeta(source.getItemMeta())) {
+            throw new IllegalStateException("Cannot preserve automation item components");
+        }
+        target.setAmount(source.getAmount());
+    }
+
+    private static ItemStack damageAutomationTool(ItemStack item, LivingEntity actor, EquipmentSlot slot) {
+        return GrillingItemComponents.damageAutomationTool(item, actor, slot);
+    }
+
+    public GrillAutomationApi.Result automate(
+            Operation action,
+            ItemStack item,
+            LivingEntity actor,
+            EquipmentSlot slot,
+            boolean simulate,
+            boolean consume
+    ) {
+        if (!automationReady()) {
+            return GrillAutomationApi.Result.failure(NOT_READY);
+        }
+        if (action == null || item == null || slot == null) {
+            return GrillAutomationApi.Result.failure(INVALID_INPUT);
+        }
+        if (actor != null && (!Bukkit.isOwnedByCurrentRegion(actor) || actor.getWorld() != location().getWorld())) {
+            return GrillAutomationApi.Result.failure(REGION_UNAVAILABLE);
+        }
+        this.automating = true;
+        try {
+            return switch (action) {
+                case INSERT -> automateInsert(item, simulate, consume);
+                case OIL -> automateOil(item, simulate, consume);
+                case FLIP -> automateFlip(simulate);
+                case SEASON -> automateSeason(item, simulate, consume);
+                case EXTRACT -> automateExtract(simulate);
+                case IGNITE -> automateIgnite(item, actor, slot, simulate, consume);
+                case EXTINGUISH -> automateExtinguish(simulate);
+            };
+        } finally {
+            this.automating = false;
+        }
+    }
+
+    private GrillAutomationApi.Result automateInsert(ItemStack item, boolean simulate, boolean consume) {
+        if (!automationRaw((KaleidoscopeGrillingPlugin) this.plugin, item)) {
+            return GrillAutomationApi.Result.failure(INVALID_INPUT);
+        }
+        if (!lit()) {
+            return GrillAutomationApi.Result.failure(NOT_LIT);
+        }
+        if (this.process.phase != 0) {
+            return GrillAutomationApi.Result.failure(WRONG_PHASE);
+        }
+        if (this.inputs.size() >= 3) {
+            return GrillAutomationApi.Result.failure(FULL);
+        }
+        if (!simulate) {
+            int next = GrillSlots.insert(this.slots);
+            int index = GrillSlots.index(next, Integer.numberOfTrailingZeros(next ^ this.slots));
+            ItemStack added = item.asOne();
+            if (consume) {
+                item.subtract(1);
             }
-            case OIL->{
-                if(!OilPotData.pot(item)||item.getAmount()!=1)yield GrillAutomationApi.Result.failure(INVALID_INPUT);if(process.phase!=0)yield GrillAutomationApi.Result.failure(WRONG_PHASE);int needed=inputs.size();if(needed==0)yield GrillAutomationApi.Result.failure(EMPTY);
-                var oil=OilPotData.read(item);if(oil.points()<needed)yield GrillAutomationApi.Result.failure(INSUFFICIENT_RESOURCE);int heat=((KaleidoscopeGrillingPlugin)plugin).oils().heatTicks(oil.type());
-                if(!simulate){if(consume){oil.consume(needed);var next=OilPotData.write(item,oil,(KaleidoscopeGrillingPlugin)plugin);if(next==null)yield GrillAutomationApi.Result.failure(NOT_READY);replaceStack(item,next);}process.oil();heatTicks=heat;changed();}yield GrillAutomationApi.Result.success(needed);
+            this.inputs.add(index, added);
+            this.slots = next;
+            changed();
+        }
+        return GrillAutomationApi.Result.success(1);
+    }
+
+    private GrillAutomationApi.Result automateOil(ItemStack item, boolean simulate, boolean consume) {
+        if (!OilPotData.pot(item) || item.getAmount() != 1) {
+            return GrillAutomationApi.Result.failure(INVALID_INPUT);
+        }
+        if (this.process.phase != 0) {
+            return GrillAutomationApi.Result.failure(WRONG_PHASE);
+        }
+        int needed = this.inputs.size();
+        if (needed == 0) {
+            return GrillAutomationApi.Result.failure(EMPTY);
+        }
+        var oil = OilPotData.read(item);
+        if (oil.points() < needed) {
+            return GrillAutomationApi.Result.failure(INSUFFICIENT_RESOURCE);
+        }
+        KaleidoscopeGrillingPlugin grilling = (KaleidoscopeGrillingPlugin) this.plugin;
+        int heat = grilling.oils().heatTicks(oil.type());
+        if (!simulate) {
+            if (consume) {
+                oil.consume(needed);
+                ItemStack next = OilPotData.write(item, oil, grilling);
+                if (next == null) {
+                    return GrillAutomationApi.Result.failure(NOT_READY);
+                }
+                replaceStack(item, next);
             }
-            case FLIP->{
-                if(process.phase!=1)yield GrillAutomationApi.Result.failure(WRONG_PHASE);if(process.cooldown>0)yield GrillAutomationApi.Result.failure(COOLDOWN);
-                if(!simulate){process.flip();if(process.phase==2){failed=false;for(var input:inputs)SkewerData.ensureCooked(input,(KaleidoscopeGrillingPlugin)plugin);}changed();}yield GrillAutomationApi.Result.success(inputs.size());
+            this.process.oil();
+            this.heatTicks = heat;
+            changed();
+        }
+        return GrillAutomationApi.Result.success(needed);
+    }
+
+    private GrillAutomationApi.Result automateFlip(boolean simulate) {
+        if (this.process.phase != 1) {
+            return GrillAutomationApi.Result.failure(WRONG_PHASE);
+        }
+        if (this.process.cooldown > 0) {
+            return GrillAutomationApi.Result.failure(COOLDOWN);
+        }
+        if (!simulate) {
+            this.process.flip();
+            if (this.process.phase == 2) {
+                this.failed = false;
+                for (ItemStack input : this.inputs) {
+                    SkewerData.ensureCooked(input, (KaleidoscopeGrillingPlugin) this.plugin);
+                }
             }
-            case SEASON->{
-                if(!Items.id(item).equals("kaleidoscope_grilling:special_seasoning")||item.getAmount()!=1)yield GrillAutomationApi.Result.failure(INVALID_INPUT);if(process.phase!=2||seasoned)yield GrillAutomationApi.Result.failure(WRONG_PHASE);int needed=inputs.size();if(needed==0)yield GrillAutomationApi.Result.failure(EMPTY);if(16-SeasoningData.used(item)<needed)yield GrillAutomationApi.Result.failure(INSUFFICIENT_RESOURCE);
-                ItemStack replacement=ItemStack.empty();if(!simulate){var values=List.copyOf(SeasoningData.ingredients(item));if(consume){var next=SeasoningData.afterUse(item,needed,(KaleidoscopeGrillingPlugin)plugin);if(next==null)yield GrillAutomationApi.Result.failure(NOT_READY);if(Items.id(next).equals(Items.id(item)))replaceStack(item,next);else replacement=next;}seasoned=true;spices=values;changed();}yield new GrillAutomationApi.Result(SUCCESS,needed,ItemStack.empty(),replacement);
+            changed();
+        }
+        return GrillAutomationApi.Result.success(this.inputs.size());
+    }
+
+    private GrillAutomationApi.Result automateSeason(ItemStack item, boolean simulate, boolean consume) {
+        if (!Items.id(item).equals(GrillingKeys.SPECIAL_SEASONING) || item.getAmount() != 1) {
+            return GrillAutomationApi.Result.failure(INVALID_INPUT);
+        }
+        if (this.process.phase != 2 || this.seasoned) {
+            return GrillAutomationApi.Result.failure(WRONG_PHASE);
+        }
+        int needed = this.inputs.size();
+        if (needed == 0) {
+            return GrillAutomationApi.Result.failure(EMPTY);
+        }
+        if (16 - SeasoningData.used(item) < needed) {
+            return GrillAutomationApi.Result.failure(INSUFFICIENT_RESOURCE);
+        }
+        ItemStack replacement = ItemStack.empty();
+        if (!simulate) {
+            List<String> values = List.copyOf(SeasoningData.ingredients(item));
+            if (consume) {
+                ItemStack next = SeasoningData.afterUse(item, needed, (KaleidoscopeGrillingPlugin) this.plugin);
+                if (next == null) {
+                    return GrillAutomationApi.Result.failure(NOT_READY);
+                }
+                if (Items.id(next).equals(Items.id(item))) {
+                    replaceStack(item, next);
+                } else {
+                    replacement = next;
+                }
             }
-            case EXTRACT->{
-                if(process.phase!=3&&(process.phase!=2||!seasoned))yield GrillAutomationApi.Result.failure(NOT_READY);if(inputs.isEmpty())yield GrillAutomationApi.Result.failure(EMPTY);var output=buildResult(inputs.getFirst());
-                if(!simulate){inputs.removeFirst();slots=GrillSlots.removeFirst(slots,1);if(inputs.isEmpty())reset();changed();}yield new GrillAutomationApi.Result(SUCCESS,1,output,ItemStack.empty());
+            this.seasoned = true;
+            this.spices = values;
+            changed();
+        }
+        return new GrillAutomationApi.Result(SUCCESS, needed, ItemStack.empty(), replacement);
+    }
+
+    private GrillAutomationApi.Result automateExtract(boolean simulate) {
+        if (this.process.phase != 3 && (this.process.phase != 2 || !this.seasoned)) {
+            return GrillAutomationApi.Result.failure(NOT_READY);
+        }
+        if (this.inputs.isEmpty()) {
+            return GrillAutomationApi.Result.failure(EMPTY);
+        }
+        ItemStack output = buildResult(this.inputs.getFirst());
+        if (!simulate) {
+            this.inputs.removeFirst();
+            this.slots = GrillSlots.removeFirst(this.slots, 1);
+            if (this.inputs.isEmpty()) {
+                reset();
             }
-            case IGNITE->{
-                if(item.getType()!=Material.FLINT_AND_STEEL||item.isEmpty())yield GrillAutomationApi.Result.failure(INVALID_INPUT);if(lit())yield GrillAutomationApi.Result.success(0);
-                if(!simulate){var event=new BlockIgniteEvent(location().getBlock(),BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL,(org.bukkit.entity.Entity)actor);if(!event.callEvent()||!owned()||!sourceOwned()||!setLit(true))yield GrillAutomationApi.Result.failure(NOT_READY);
-                    sound("minecraft:item.flintandsteel.use",1,.8f+java.util.concurrent.ThreadLocalRandom.current().nextFloat()*.4f);
-                    if(consume){if(actor!=null)replaceStack(item,damageAutomationTool(item,actor,slot));else ict.minesunshineone.grilling.item.GrillingItemComponents.damageToolWithoutActor(item);}
-                }yield GrillAutomationApi.Result.success(1);
+            changed();
+        }
+        return new GrillAutomationApi.Result(SUCCESS, 1, output, ItemStack.empty());
+    }
+
+    private GrillAutomationApi.Result automateIgnite(
+            ItemStack item,
+            LivingEntity actor,
+            EquipmentSlot slot,
+            boolean simulate,
+            boolean consume
+    ) {
+        if (item.getType() != Material.FLINT_AND_STEEL || item.isEmpty()) {
+            return GrillAutomationApi.Result.failure(INVALID_INPUT);
+        }
+        if (lit()) {
+            return GrillAutomationApi.Result.success(0);
+        }
+        if (!simulate) {
+            BlockIgniteEvent event = new BlockIgniteEvent(
+                    location().getBlock(),
+                    BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL,
+                    (Entity) actor
+            );
+            if (!event.callEvent() || !owned() || !sourceOwned() || !setLit(true)) {
+                return GrillAutomationApi.Result.failure(NOT_READY);
             }
-            case EXTINGUISH->{if(!lit())yield GrillAutomationApi.Result.success(0);if(!simulate){if(!setLit(false))yield GrillAutomationApi.Result.failure(NOT_READY);sound("minecraft:block.fire.extinguish",.5f,2.6f+(java.util.concurrent.ThreadLocalRandom.current().nextFloat()-java.util.concurrent.ThreadLocalRandom.current().nextFloat())*.8f);}yield GrillAutomationApi.Result.success(1);}
-        };}finally{automating=false;}
+            sound("minecraft:item.flintandsteel.use", 1, 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+            if (consume) {
+                if (actor != null) {
+                    replaceStack(item, damageAutomationTool(item, actor, slot));
+                } else {
+                    GrillingItemComponents.damageToolWithoutActor(item);
+                }
+            }
+        }
+        return GrillAutomationApi.Result.success(1);
+    }
+
+    private GrillAutomationApi.Result automateExtinguish(boolean simulate) {
+        if (!lit()) {
+            return GrillAutomationApi.Result.success(0);
+        }
+        if (!simulate) {
+            if (!setLit(false)) {
+                return GrillAutomationApi.Result.failure(NOT_READY);
+            }
+            float pitch = 2.6f + (ThreadLocalRandom.current().nextFloat() - ThreadLocalRandom.current().nextFloat()) * 0.8f;
+            sound("minecraft:block.fire.extinguish", 0.5f, pitch);
+        }
+        return GrillAutomationApi.Result.success(1);
     }
 
     @Override
-    public boolean begin() { return false; }
+    public boolean begin() {
+        return false;
+    }
 
     @Override
     public void interact(Player player) {
-        use(player,EquipmentSlot.HAND);
+        use(player, EquipmentSlot.HAND);
     }
 
-    public BooleanSupplier inputGuard(Player player,EquipmentSlot hand){
-        if(!owned()||!Bukkit.isOwnedByCurrentRegion(player))return ()->false;
-        var session=Bukkit.getPlayer(player.getUniqueId());if(session!=null&&session!=player)return ()->false;
-        long activation=plugin.activation(),generation=plugin.contentGeneration();
-        return inputGuard(player,hand,()->plugin.activation()==activation&&plugin.contentGeneration()==generation
-                &&!net.momirealms.craftengine.core.plugin.CraftEngine.instance().isReloading()&&owned()
-                &&Bukkit.isOwnedByCurrentRegion(player)&&Bukkit.getPlayer(player.getUniqueId())==session&&player.getWorld()==location().getWorld());
-    }
-    static BooleanSupplier inputGuard(Player player,EquipmentSlot hand,BooleanSupplier ready){
-        if(hand!=EquipmentSlot.HAND&&hand!=EquipmentSlot.OFF_HAND||!ready.getAsBoolean()||!player.isValid()||player.isDead()||player.getGameMode()==GameMode.SPECTATOR)return ()->false;
-        var inventory=player.getInventory();int selected=inventory.getHeldItemSlot();var origin=player.getLocation();var mode=player.getGameMode();
-        var held=inventory.getItem(hand);if(held==null)return ()->false;var before=held.clone();
-        return ()->ready.getAsBoolean()&&player.isValid()&&!player.isDead()&&player.getGameMode()==mode
-                &&player.getInventory()==inventory&&inventory.getHeldItemSlot()==selected&&origin.equals(player.getLocation())&&before.equals(inventory.getItem(hand));
+    public BooleanSupplier inputGuard(Player player, EquipmentSlot hand) {
+        if (!owned() || !Bukkit.isOwnedByCurrentRegion(player)) {
+            return () -> false;
+        }
+        Player session = Bukkit.getPlayer(player.getUniqueId());
+        if (session != null && session != player) {
+            return () -> false;
+        }
+        long activation = this.plugin.activation();
+        long generation = this.plugin.contentGeneration();
+        return inputGuard(
+                player,
+                hand,
+                () -> this.plugin.activation() == activation
+                        && this.plugin.contentGeneration() == generation
+                        && !CraftEngine.instance().isReloading()
+                        && owned()
+                        && Bukkit.isOwnedByCurrentRegion(player)
+                        && Bukkit.getPlayer(player.getUniqueId()) == session
+                        && player.getWorld() == location().getWorld()
+        );
     }
 
-    private boolean matchesProcessSnapshot(long generation, long activation, List<ItemStack> original, int mask, int expectedPhase, int age, int flips, int cooldown) {
+    static BooleanSupplier inputGuard(Player player, EquipmentSlot hand, BooleanSupplier ready) {
+        if ((hand != EquipmentSlot.HAND && hand != EquipmentSlot.OFF_HAND)
+                || !ready.getAsBoolean()
+                || !player.isValid()
+                || player.isDead()
+                || player.getGameMode() == GameMode.SPECTATOR) {
+            return () -> false;
+        }
+        PlayerInventory inventory = player.getInventory();
+        int selected = inventory.getHeldItemSlot();
+        Location origin = player.getLocation();
+        GameMode mode = player.getGameMode();
+        ItemStack held = inventory.getItem(hand);
+        if (held == null) {
+            return () -> false;
+        }
+        ItemStack before = held.clone();
+        return () -> ready.getAsBoolean()
+                && player.isValid()
+                && !player.isDead()
+                && player.getGameMode() == mode
+                && player.getInventory() == inventory
+                && inventory.getHeldItemSlot() == selected
+                && origin.equals(player.getLocation())
+                && before.equals(inventory.getItem(hand));
+    }
+
+    private boolean matchesProcessSnapshot(
+            long generation,
+            long activation,
+            List<ItemStack> original,
+            int mask,
+            int expectedPhase,
+            int age,
+            int flips,
+            int cooldown
+    ) {
         return this.plugin.contentGeneration() == generation
                 && this.plugin.activation() == activation
                 && original.equals(this.inputs)
@@ -263,91 +922,238 @@ public final class GrillController extends WorkstationController {
                 && this.process.cooldown == cooldown;
     }
 
-    public boolean use(Player player,EquipmentSlot hand) {
-        if(automating||delivering())return true;
-        var contextValid=inputGuard(player,hand);if(!contextValid.getAsBoolean())return false;
-        syncState();if(!contextValid.getAsBoolean())return false;
+    public boolean use(Player player, EquipmentSlot hand) {
+        if (this.automating || delivering()) {
+            return true;
+        }
+        BooleanSupplier contextValid = inputGuard(player, hand);
+        if (!contextValid.getAsBoolean()) {
+            return false;
+        }
+        syncState();
+        if (!contextValid.getAsBoolean()) {
+            return false;
+        }
         ItemStack held = player.getInventory().getItem(hand);
         String id = Items.id(held);
-        if (held.isEmpty() && !outputs.isEmpty()) {
-            returnItems(player,outputs,outputs.size());
+        if (held.isEmpty() && !this.outputs.isEmpty()) {
+            returnItems(player, this.outputs, this.outputs.size());
         } else if (held.getType() == Material.FLINT_AND_STEEL) {
-            if(lit())return true;var event=new BlockIgniteEvent(location().getBlock(),BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL,player);
-            if(!event.callEvent()||!contextValid.getAsBoolean()||!setLit(true))return true;
-            if(contextValid.getAsBoolean())player.damageItemStack(hand,1);
-            sound("minecraft:item.flintandsteel.use",1,.8f+java.util.concurrent.ThreadLocalRandom.current().nextFloat()*.4f);
+            if (lit()) {
+                return true;
+            }
+            BlockIgniteEvent event = new BlockIgniteEvent(
+                    location().getBlock(),
+                    BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL,
+                    player
+            );
+            if (!event.callEvent() || !contextValid.getAsBoolean() || !setLit(true)) {
+                return true;
+            }
+            if (contextValid.getAsBoolean()) {
+                player.damageItemStack(hand, 1);
+            }
+            sound("minecraft:item.flintandsteel.use", 1, 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
         } else if (OilPotData.pot(held)) {
-            if(inputs.isEmpty()||process.phase!=0){message(player,"当前没有可刷油的烤串");return true;}
-            var grilling = (KaleidoscopeGrillingPlugin) plugin;
-            ItemStack before=held.clone();var original=copyItems(inputs);int mask=slots,age=process.age,flips=process.flips,cooldown=process.cooldown;long generation=plugin.contentGeneration(),activation=plugin.activation();
-            var oil = OilPotData.read(held);
-            int duration = grilling.oils().heatTicks(oil.type());
-            String brush=oil.type().id.isEmpty()?"canola":oil.type().id;
-            if (!oil.consume(inputs.size())) { message(player, "油量不足，需要每串一点油"); return true; }
-            ItemStack replacement = OilPotData.write(held, oil, grilling);
-            if (replacement == null) { message(player, "当前无法完成刷油，油料已保留"); return true; }
-            if(!replaceHand(player,hand,before,replacement,()->matchesProcessSnapshot(generation,activation,original,mask,0,age,flips,cooldown),
-                    ()->{if(!process.oil())return false;heatTicks=duration;return true;}))return true;
-            grilling.advancements().award(player,"gleaming_with_oil");
-            grilling.grillActions().start(player,hand,brush,replacement);
-            sound("kaleidoscope_grilling:grill_flip", .75f, 1);
-            message(player, "已刷油：空手右键翻面四次，每次间隔一秒");
-            return true;
-        } else if (id.equals("kaleidoscope_grilling:special_seasoning")) {
-            if(process.phase!=2||seasoned||inputs.isEmpty()){message(player,"当前没有可调味的烤串");return true;}
-            var grilling = (KaleidoscopeGrillingPlugin) plugin;
-            ItemStack before=held.clone();var original=copyItems(inputs);int mask=slots,age=process.age,flips=process.flips,cooldown=process.cooldown;long generation=plugin.contentGeneration(),activation=plugin.activation();var preparedSpices=List.copyOf(SeasoningData.ingredients(held));
-            if (16 - SeasoningData.used(held) < inputs.size()) { message(player, "调料剩余次数不足，需要每串一次"); return true; }
-            ItemStack replacement = SeasoningData.afterUse(held, inputs.size(), grilling);
-            if (replacement == null) { message(player, "当前无法完成调味，调料已保留"); return true; }
-            if(!replaceHand(player,hand,before,replacement,()->!seasoned&&matchesProcessSnapshot(generation,activation,original,mask,2,age,flips,cooldown),
-                    ()->{seasoned=true;spices=preparedSpices;return true;}))return true;
-            if(hand==EquipmentSlot.HAND&&Items.id(replacement).equals("kaleidoscope_grilling:special_seasoning"))grilling.grillActions().start(player,hand,"season",replacement);
-            sound("kaleidoscope_grilling:season",.85f,1);
-            message(player, "调味完成，空手右键取串");
-            return true;
-        } else if (held.isEmpty() && process.phase == 1) {
-            if (process.flip()) {if(process.phase==2){failed=false;for(var input:inputs)SkewerData.ensureCooked(input,(KaleidoscopeGrillingPlugin)plugin);}sound("kaleidoscope_grilling:grill_flip",.75f,1);message(player, "翻面 " + process.flips + "/4" + (process.phase == 2 ? "；使用调料粉调味" : ""));}
-            else message(player, "翻面需要间隔一秒");
-        } else if (held.isEmpty() && (process.phase == 3 || process.phase == 2 && seasoned)) {
-            var before=copyItems(inputs);int phase=process.phase,mask=slots,heat=heatTicks;boolean wasSeasoned=seasoned;var originalSpices=spices;
-            int count = player.isSneaking() ? inputs.size() : 1;
-            List<ItemStack> prepared = inputs.subList(0,count).stream().map(this::buildResult).toList();
-            if(claim(player,prepared,()->phase==process.phase&&mask==slots&&heat==heatTicks&&wasSeasoned==seasoned&&originalSpices.equals(spices)&&before.equals(inputs),()->{
-                inputs.subList(0,count).clear();slots=GrillSlots.removeFirst(slots,count);if(inputs.isEmpty())reset();
-            }))sound("kaleidoscope_grilling:pickup_item",.8f,1);
-        } else if (!held.isEmpty()&&acceptsRaw(held)&&!lit()) {
-            message(player,"先使用打火石点燃烧烤架");
+            return useOilPot(player, hand, held);
+        } else if (id.equals(GrillingKeys.SPECIAL_SEASONING)) {
+            return useSeasoning(player, hand, held);
+        } else if (held.isEmpty() && this.process.phase == 1) {
+            if (this.process.flip()) {
+                if (this.process.phase == 2) {
+                    this.failed = false;
+                    for (ItemStack input : this.inputs) {
+                        SkewerData.ensureCooked(input, (KaleidoscopeGrillingPlugin) this.plugin);
+                    }
+                }
+                sound("kaleidoscope_grilling:grill_flip", 0.75f, 1);
+                message(player, "翻面 " + this.process.flips + "/4" + (this.process.phase == 2 ? "；使用调料粉调味" : ""));
+            } else {
+                message(player, "翻面需要间隔一秒");
+            }
+        } else if (held.isEmpty() && (this.process.phase == 3 || (this.process.phase == 2 && this.seasoned))) {
+            List<ItemStack> before = copyItems(this.inputs);
+            int phase = this.process.phase;
+            int mask = this.slots;
+            int heat = this.heatTicks;
+            boolean wasSeasoned = this.seasoned;
+            List<String> originalSpices = this.spices;
+            int count = player.isSneaking() ? this.inputs.size() : 1;
+            List<ItemStack> prepared = this.inputs.subList(0, count).stream().map(this::buildResult).toList();
+            BooleanSupplier guard = () -> phase == this.process.phase
+                    && mask == this.slots
+                    && heat == this.heatTicks
+                    && wasSeasoned == this.seasoned
+                    && originalSpices.equals(this.spices)
+                    && before.equals(this.inputs);
+            if (claim(player, prepared, guard, () -> {
+                this.inputs.subList(0, count).clear();
+                this.slots = GrillSlots.removeFirst(this.slots, count);
+                if (this.inputs.isEmpty()) {
+                    reset();
+                }
+            })) {
+                sound("kaleidoscope_grilling:pickup_item", 0.8f, 1);
+            }
+        } else if (!held.isEmpty() && acceptsRaw(held) && !lit()) {
+            message(player, "先使用打火石点燃烧烤架");
         } else if (!held.isEmpty()) {
-            int next=insertionSlots(held);if(next<0)return false;var before=copyItems(inputs);int previousSlots=slots,index=GrillSlots.index(next,Integer.numberOfTrailingZeros(next^slots));
-            ItemStack original=held.clone(),added=original.asOne(),remaining=player.getGameMode()==org.bukkit.GameMode.CREATIVE?original:original.asQuantity(original.getAmount()-1);
-            if(!replaceHand(player,hand,original,remaining,()->owned()&&lit()&&process.phase==0&&slots==previousSlots&&before.equals(inputs)&&pending==null&&outputs.isEmpty(),()->{inputs.add(index,added);slots=next;return true;}))return true;
-            sound("kaleidoscope_grilling:action_success",.65f,1);
-            message(player, "已放入 " + inputs.size() + "/3 串；使用油壶刷油");
+            int next = insertionSlots(held);
+            if (next < 0) {
+                return false;
+            }
+            List<ItemStack> before = copyItems(this.inputs);
+            int previousSlots = this.slots;
+            int index = GrillSlots.index(next, Integer.numberOfTrailingZeros(next ^ this.slots));
+            ItemStack original = held.clone();
+            ItemStack added = original.asOne();
+            ItemStack remaining = player.getGameMode() == GameMode.CREATIVE
+                    ? original
+                    : original.asQuantity(original.getAmount() - 1);
+            BooleanSupplier guard = () -> owned()
+                    && lit()
+                    && this.process.phase == 0
+                    && this.slots == previousSlots
+                    && before.equals(this.inputs)
+                    && this.pending == null
+                    && this.outputs.isEmpty();
+            if (!replaceHand(player, hand, original, remaining, guard, () -> {
+                this.inputs.add(index, added);
+                this.slots = next;
+                return true;
+            })) {
+                return true;
+            }
+            sound("kaleidoscope_grilling:action_success", 0.65f, 1);
+            message(player, "已放入 " + this.inputs.size() + "/3 串；使用油壶刷油");
             return true;
-        } else if(held.isEmpty()&&process.phase==0&&!inputs.isEmpty())message(player,"先给烤串刷油");
-        else if(held.isEmpty()&&process.phase==2&&!seasoned)message(player,"需要给烤串调味");
-        else return false;
+        } else if (held.isEmpty() && this.process.phase == 0 && !this.inputs.isEmpty()) {
+            message(player, "先给烤串刷油");
+        } else if (held.isEmpty() && this.process.phase == 2 && !this.seasoned) {
+            message(player, "需要给烤串调味");
+        } else {
+            return false;
+        }
         changed();
         return true;
     }
 
-    private List<ItemStack> buildResults() {
-        return inputs.stream().map(this::buildResult).toList();
+    private boolean useOilPot(Player player, EquipmentSlot hand, ItemStack held) {
+        if (this.inputs.isEmpty() || this.process.phase != 0) {
+            message(player, "当前没有可刷油的烤串");
+            return true;
+        }
+        KaleidoscopeGrillingPlugin grilling = (KaleidoscopeGrillingPlugin) this.plugin;
+        ItemStack before = held.clone();
+        List<ItemStack> original = copyItems(this.inputs);
+        int mask = this.slots;
+        int age = this.process.age;
+        int flips = this.process.flips;
+        int cooldown = this.process.cooldown;
+        long generation = this.plugin.contentGeneration();
+        long activation = this.plugin.activation();
+        var oil = OilPotData.read(held);
+        int duration = grilling.oils().heatTicks(oil.type());
+        String brush = oil.type().id.isEmpty() ? "canola" : oil.type().id;
+        if (!oil.consume(this.inputs.size())) {
+            message(player, "油量不足，需要每串一点油");
+            return true;
+        }
+        ItemStack replacement = OilPotData.write(held, oil, grilling);
+        if (replacement == null) {
+            message(player, "当前无法完成刷油，油料已保留");
+            return true;
+        }
+        BooleanSupplier guard = () -> matchesProcessSnapshot(generation, activation, original, mask, 0, age, flips, cooldown);
+        if (!replaceHand(player, hand, before, replacement, guard, () -> {
+            if (!this.process.oil()) {
+                return false;
+            }
+            this.heatTicks = duration;
+            return true;
+        })) {
+            return true;
+        }
+        grilling.advancements().award(player, "gleaming_with_oil");
+        grilling.grillActions().start(player, hand, brush, replacement);
+        sound("kaleidoscope_grilling:grill_flip", 0.75f, 1);
+        message(player, "已刷油：空手右键翻面四次，每次间隔一秒");
+        return true;
     }
+
+    private boolean useSeasoning(Player player, EquipmentSlot hand, ItemStack held) {
+        if (this.process.phase != 2 || this.seasoned || this.inputs.isEmpty()) {
+            message(player, "当前没有可调味的烤串");
+            return true;
+        }
+        KaleidoscopeGrillingPlugin grilling = (KaleidoscopeGrillingPlugin) this.plugin;
+        ItemStack before = held.clone();
+        List<ItemStack> original = copyItems(this.inputs);
+        int mask = this.slots;
+        int age = this.process.age;
+        int flips = this.process.flips;
+        int cooldown = this.process.cooldown;
+        long generation = this.plugin.contentGeneration();
+        long activation = this.plugin.activation();
+        List<String> preparedSpices = List.copyOf(SeasoningData.ingredients(held));
+        if (16 - SeasoningData.used(held) < this.inputs.size()) {
+            message(player, "调料剩余次数不足，需要每串一次");
+            return true;
+        }
+        ItemStack replacement = SeasoningData.afterUse(held, this.inputs.size(), grilling);
+        if (replacement == null) {
+            message(player, "当前无法完成调味，调料已保留");
+            return true;
+        }
+        BooleanSupplier guard = () -> !this.seasoned
+                && matchesProcessSnapshot(generation, activation, original, mask, 2, age, flips, cooldown);
+        if (!replaceHand(player, hand, before, replacement, guard, () -> {
+            this.seasoned = true;
+            this.spices = preparedSpices;
+            return true;
+        })) {
+            return true;
+        }
+        if (hand == EquipmentSlot.HAND && Items.id(replacement).equals(GrillingKeys.SPECIAL_SEASONING)) {
+            grilling.grillActions().start(player, hand, "season", replacement);
+        }
+        sound("kaleidoscope_grilling:season", 0.85f, 1);
+        message(player, "调味完成，空手右键取串");
+        return true;
+    }
+
+    private List<ItemStack> buildResults() {
+        return this.inputs.stream().map(this::buildResult).toList();
+    }
+
     private ItemStack buildResult(ItemStack input) {
-            StationRecipe recipe = plugin.recipes().match(station, List.of(Items.id(input)));
-            String resultId = process.phase == 3 ? "kaleidoscope_grilling:dark_grilling"
-                    : failed || recipe == null || process.phase != 2 || !seasoned ? "kaleidoscope_grilling:mysterious_skewer" : recipe.result();
-            ItemStack result = process.phase == 2 && seasoned && !failed && !SkewerData.secret(input)
-                    ? ict.minesunshineone.grilling.api.SkewerCompatApi.customCookedResult(input) : ItemStack.empty();
-            if(result.isEmpty()&&process.phase==2&&seasoned&&!failed&&recipe==null){String inferred=((KaleidoscopeGrillingPlugin)plugin).skewers().cookedResult(Items.id(input));if(!inferred.isEmpty())result=Items.create(inferred,1);}
-            if (result == null || result.isEmpty()) result = Items.create(resultId, 1);
-            if (result == null) throw new IllegalStateException("Unregistered grill result: " + resultId);
-            SkewerData.copy(input, result, process.phase == 2 && seasoned&&!failed, (KaleidoscopeGrillingPlugin) plugin);
-            if (process.phase == 2 && seasoned&&!failed) SeasoningData.ingredients(result, spices);
-            if (process.phase == 2 && seasoned&&!failed) GrillingListener.setHeat(result, ((org.bukkit.World) blockEntity.world.world().platformWorld()).getGameTime() + heatTicks);
-            return result;
+        StationRecipe recipe = this.plugin.recipes().match(this.station, List.of(Items.id(input)));
+        boolean success = this.process.phase == 2 && this.seasoned && !this.failed;
+        String resultId = this.process.phase == 3
+                ? GrillingKeys.DARK_GRILLING
+                : (!success || recipe == null ? GrillingKeys.MYSTERIOUS_SKEWER : recipe.result());
+        ItemStack result = success && !SkewerData.secret(input)
+                ? SkewerCompatApi.customCookedResult(input)
+                : ItemStack.empty();
+        if (result.isEmpty() && success && recipe == null) {
+            String inferred = ((KaleidoscopeGrillingPlugin) this.plugin).skewers().cookedResult(Items.id(input));
+            if (!inferred.isEmpty()) {
+                result = Items.create(inferred, 1);
+            }
+        }
+        if (result == null || result.isEmpty()) {
+            result = Items.create(resultId, 1);
+        }
+        if (result == null) {
+            throw new IllegalStateException("Unregistered grill result: " + resultId);
+        }
+        SkewerData.copy(input, result, success, (KaleidoscopeGrillingPlugin) this.plugin);
+        if (success) {
+            SeasoningData.ingredients(result, this.spices);
+            long gameTime = ((World) this.blockEntity.world.world().platformWorld()).getGameTime();
+            GrillingListener.setHeat(result, gameTime + this.heatTicks);
+        }
+        return result;
     }
 
     @Override
@@ -380,11 +1186,12 @@ public final class GrillController extends WorkstationController {
             this.inputs.clear();
             reset();
             changed();
-            org.bukkit.World world = (org.bukkit.World) this.blockEntity.world.world().platformWorld();
-            if (net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(world)) {
+            World world = (World) this.blockEntity.world.world().platformWorld();
+            if (GameRuleCompat.blockDrops(world)) {
                 world.dropItem(
                         new Location(world, this.blockEntity.pos.x() + 0.5, this.blockEntity.pos.y() + 0.5, this.blockEntity.pos.z() + 0.5),
-                        new ItemStack(Material.CHARCOAL, java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 3)));
+                        new ItemStack(Material.CHARCOAL, ThreadLocalRandom.current().nextInt(1, 3))
+                );
             }
             this.renderDirty = false;
             render();
@@ -396,53 +1203,104 @@ public final class GrillController extends WorkstationController {
         this.renderDirty = false;
         render();
     }
-    private void render(){if(owned()){
-        updateAmbience();
-        if(!visualCookedChecked){visualCookedChecked=true;if(!failed&&(process.phase==2||process.phase==3&&process.flips>=4)){for(var input:inputs)SkewerData.ensureCooked(input,(KaleidoscopeGrillingPlugin)plugin);changed();}}
-        var property=blockEntity.blockState.<Direction>getProperty("facing");contents.render(inputs,slots,process.phase,process.flips,property==null?Direction.NORTH:blockEntity.blockState.get(property),System.nanoTime());
-    }}
 
-    private void reset() { process.reset();slots=0; seasoned = failed = false; spices = List.of(); heatTicks = 0; }
+    private void render() {
+        if (!owned()) {
+            return;
+        }
+        updateAmbience();
+        if (!this.visualCookedChecked) {
+            this.visualCookedChecked = true;
+            if (!this.failed && (this.process.phase == 2 || (this.process.phase == 3 && this.process.flips >= 4))) {
+                for (ItemStack input : this.inputs) {
+                    SkewerData.ensureCooked(input, (KaleidoscopeGrillingPlugin) this.plugin);
+                }
+                changed();
+            }
+        }
+        var property = this.blockEntity.blockState.<Direction>getProperty("facing");
+        Direction facing = property == null ? Direction.NORTH : this.blockEntity.blockState.get(property);
+        this.contents.render(this.inputs, this.slots, this.process.phase, this.process.flips, facing, System.nanoTime());
+    }
+
+    private void reset() {
+        this.process.reset();
+        this.slots = 0;
+        this.seasoned = false;
+        this.failed = false;
+        this.spices = List.of();
+        this.heatTicks = 0;
+    }
 
     @Override
     public void onRemove() {
-        untrackAutomation();automation.release(automation.owner);
+        untrackAutomation();
+        this.automation.release(this.automation.owner);
         clearAmbience();
-        contents.unload();
-        var drops=new ArrayList<>(outputs);drops.addAll(process.phase>0?buildResults():List.copyOf(inputs));
-        inputs.clear();outputs.clear();pending=null;remainder=null;remaining=0;reset();
+        this.contents.unload();
+        List<ItemStack> drops = new ArrayList<>(this.outputs);
+        drops.addAll(this.process.phase > 0 ? buildResults() : List.copyOf(this.inputs));
+        this.inputs.clear();
+        this.outputs.clear();
+        this.pending = null;
+        this.remainder = null;
+        this.remaining = 0;
+        reset();
         // Detach the batch before drop callbacks can remove/re-enter this block again.
-        if(blockEntity.world!=null&&net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld()))for(var item:drops)location().getWorld().dropItem(location(),item);
+        if (this.blockEntity.world != null && GameRuleCompat.blockDrops(location().getWorld())) {
+            for (ItemStack item : drops) {
+                location().getWorld().dropItem(location(), item);
+            }
+        }
     }
 
     @Override
     protected void saveProcess(CompoundTag data) {
-        data.putBoolean("lit", lit());data.putInt("grill_state_version",1);
-        data.putBoolean("seasoned", seasoned);
-        data.putBoolean("failed",failed);data.putString("automation_owner",automation.owner==null?"":automation.owner.toString());data.putLong("automation_heartbeat",automation.heartbeat);data.putString("automation_blocked_owner",automation.blockedOwner==null?"":automation.blockedOwner.toString());data.putLong("automation_blocked_until",automation.blockedUntil);
-        data.putInt("phase", process.phase);
-        data.putInt("flips", process.flips);
-        data.putInt("age", process.age);
-        data.putInt("heat_ticks", heatTicks);
-        data.putString("spices", String.join(",", spices));
-        data.putInt("flip_cooldown", process.cooldown);
-        data.putInt("occupied_slots",slots);
+        data.putBoolean("lit", lit());
+        data.putInt("grill_state_version", 1);
+        data.putBoolean("seasoned", this.seasoned);
+        data.putBoolean("failed", this.failed);
+        data.putString("automation_owner", this.automation.owner == null ? "" : this.automation.owner.toString());
+        data.putLong("automation_heartbeat", this.automation.heartbeat);
+        data.putString("automation_blocked_owner", this.automation.blockedOwner == null ? "" : this.automation.blockedOwner.toString());
+        data.putLong("automation_blocked_until", this.automation.blockedUntil);
+        data.putInt("phase", this.process.phase);
+        data.putInt("flips", this.process.flips);
+        data.putInt("age", this.process.age);
+        data.putInt("heat_ticks", this.heatTicks);
+        data.putString("spices", String.join(",", this.spices));
+        data.putInt("flip_cooldown", this.process.cooldown);
+        data.putInt("occupied_slots", this.slots);
     }
 
     @Override
     protected void loadProcess(CompoundTag data) {
-        slots=data.containsKey("occupied_slots")?GrillSlots.restore(data.getInt("occupied_slots"),inputs.size()):GrillSlots.legacy(inputs.size());
-        int stateVersion=data.getInt("grill_state_version",0);if(stateVersion!=0&&stateVersion!=1)throw new IllegalArgumentException("Unknown grill state data version");
-        legacyLit=data.getBoolean("lit",false);restoreLegacy=stateVersion==0;refreshState=true;
-        seasoned = data.getBoolean("seasoned", false);
-        failed=data.getBoolean("failed",false);String owner=data.getString("automation_owner",""),blocked=data.getString("automation_blocked_owner","");automation.owner=owner.isEmpty()?null:java.util.UUID.fromString(owner);automation.heartbeat=data.getLong("automation_heartbeat",0);automation.blockedOwner=blocked.isEmpty()?null:java.util.UUID.fromString(blocked);automation.blockedUntil=data.getLong("automation_blocked_until",0);
-        process.phase = Math.clamp(data.getInt("phase", 0), 0, 3);
-        process.flips = Math.clamp(data.getInt("flips", 0), 0, 4);
-        process.age = Math.max(0, data.getInt("age", 0));
-        heatTicks = data.containsKey("heat_ticks") ? Math.clamp(data.getInt("heat_ticks", 0), 0, 1_728_000)
+        this.slots = data.containsKey("occupied_slots")
+                ? GrillSlots.restore(data.getInt("occupied_slots"), this.inputs.size())
+                : GrillSlots.legacy(this.inputs.size());
+        int stateVersion = data.getInt("grill_state_version", 0);
+        if (stateVersion != 0 && stateVersion != 1) {
+            throw new IllegalArgumentException("Unknown grill state data version");
+        }
+        this.legacyLit = data.getBoolean("lit", false);
+        this.restoreLegacy = stateVersion == 0;
+        this.refreshState = true;
+        this.seasoned = data.getBoolean("seasoned", false);
+        this.failed = data.getBoolean("failed", false);
+        String owner = data.getString("automation_owner", "");
+        String blocked = data.getString("automation_blocked_owner", "");
+        this.automation.owner = owner.isEmpty() ? null : UUID.fromString(owner);
+        this.automation.heartbeat = data.getLong("automation_heartbeat", 0);
+        this.automation.blockedOwner = blocked.isEmpty() ? null : UUID.fromString(blocked);
+        this.automation.blockedUntil = data.getLong("automation_blocked_until", 0);
+        this.process.phase = Math.clamp(data.getInt("phase", 0), 0, 3);
+        this.process.flips = Math.clamp(data.getInt("flips", 0), 0, 4);
+        this.process.age = Math.max(0, data.getInt("age", 0));
+        this.heatTicks = data.containsKey("heat_ticks")
+                ? Math.clamp(data.getInt("heat_ticks", 0), 0, 1_728_000)
                 : (int) Math.clamp(data.getInt("heat_seconds", 30) * 20L, 0, 1_728_000);
         String savedSpices = data.getString("spices", "");
-        spices = savedSpices.isEmpty() ? List.of() : java.util.Arrays.stream(savedSpices.split(",")).limit(8).toList();
-        process.cooldown = Math.clamp(data.getInt("flip_cooldown", 0), 0, 20);
+        this.spices = savedSpices.isEmpty() ? List.of() : Arrays.stream(savedSpices.split(",")).limit(8).toList();
+        this.process.cooldown = Math.clamp(data.getInt("flip_cooldown", 0), 0, 20);
     }
 }

@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.kaleidoscope.lib.item.Items;
@@ -41,9 +42,9 @@ public final class SeasoningListener implements Listener {
         var item = event.getItem();
         try {
             if (SeasoningData.hasData(item)) SeasoningData.ingredients(item);
-            if (!Items.id(item).equals("kaleidoscope_grilling:pending_seasoning")) return;
-            if(item.getAmount()!=1){event.setCancelled(true);return;}
-            if(Items.create("kaleidoscope_grilling:special_seasoning",1)==null)event.setCancelled(true);
+            if (!Items.id(item).equals(GrillingKeys.PENDING_SEASONING)) return;
+            if (item.getAmount() != 1) { event.setCancelled(true); return; }
+            if (Items.create(GrillingKeys.SPECIAL_SEASONING, 1) == null) event.setCancelled(true);
         } catch (IllegalArgumentException invalid) { event.setCancelled(true); event.getPlayer().sendMessage("调料数据无效，已保留原物品"); }
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -71,7 +72,14 @@ public final class SeasoningListener implements Listener {
         if(expected==null){event.setCancelled(true);event.getInventory().setResult(null);}
         else if(!expected.equals(event.getCurrentItem()))event.setCurrentItem(expected);
     }
-    private static String source(String key){return switch(key){case "kaleidoscope_grilling:clear_seasoning_empty"->"kaleidoscope_grilling:empty_seasoning_bottle";case "kaleidoscope_grilling:clear_seasoning_pending"->"kaleidoscope_grilling:pending_seasoning";case "kaleidoscope_grilling:clear_seasoning_special"->"kaleidoscope_grilling:special_seasoning";default->null;};}
+    private static String source(String key) {
+        return switch (key) {
+            case "kaleidoscope_grilling:clear_seasoning_empty" -> GrillingKeys.EMPTY_SEASONING_BOTTLE;
+            case "kaleidoscope_grilling:clear_seasoning_pending" -> GrillingKeys.PENDING_SEASONING;
+            case "kaleidoscope_grilling:clear_seasoning_special" -> GrillingKeys.SPECIAL_SEASONING;
+            default -> null;
+        };
+    }
     public ItemStack clearResult(String key,ItemStack[] matrix){
         return clearResult(key,matrix,null);
     }

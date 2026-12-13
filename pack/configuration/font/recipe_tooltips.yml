@@ -181,10 +181,6 @@ kaleidoscope_grilling:recipe_tooltips:
       kaleidoscope_tavern:wine: 󰂱
       kaleidoscope_tavern:yellow_pendant_lamp: 󰂲
       kaleidoscope_tavern:ysbb_painting: 󰂳
-      kaleidoscope_twilight:kita_stuffed_crisp: 󰂴
-      kaleidoscope_twilight:liangshan_ice_cone: 󰂵
-      kaleidoscope_twilight:magic_crispy_corner: 󰂶
-      kaleidoscope_twilight:pochi_pudding: 󰂷
       kaleidoscopecookery:apple_platter: 󰃔
       kaleidoscopecookery:bamboo_tube_rice: 󰃕
       kaleidoscopecookery:baozi: 󰃖
@@ -806,6 +802,7 @@ kaleidoscope_grilling:recipe_tooltips:
       minecraft:iron_axe: 󰌾
       minecraft:iron_bars: 󰌿
       minecraft:iron_boots: 󰍀
+      minecraft:chain: 󰍁
       minecraft:iron_chain: 󰍁
       minecraft:iron_chestplate: 󰍂
       minecraft:iron_door: 󰍃

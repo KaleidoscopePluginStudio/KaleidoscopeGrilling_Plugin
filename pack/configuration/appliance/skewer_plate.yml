@@ -21,25 +21,21 @@ blocks:
       appearances:
         south:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 0
         west:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 90
         north:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 180
         east:
           state: minecraft:barrier
-          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 270

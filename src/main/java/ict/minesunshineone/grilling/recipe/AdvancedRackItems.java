@@ -2,6 +2,7 @@ package ict.minesunshineone.grilling.recipe;
 
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.item.OilPotData;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
 import net.kaleidoscope.lib.item.Items;
@@ -17,7 +18,11 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public final class AdvancedRackItems extends RetainingSectionParser {
-    private static final Set<String> SEASONINGS=Set.of("kaleidoscope_grilling:empty_seasoning_bottle","kaleidoscope_grilling:pending_seasoning","kaleidoscope_grilling:special_seasoning");
+    private static final Set<String> SEASONINGS = Set.of(
+            GrillingKeys.EMPTY_SEASONING_BOTTLE,
+            GrillingKeys.PENDING_SEASONING,
+            GrillingKeys.SPECIAL_SEASONING
+    );
     private record Selector(Key id,boolean tag){boolean matches(Item item){return tag?item.hasPluginTag(id)||item.hasVanillaTag(id):id.equals(item.id());}}
     private record Profile(List<Selector> seasonings,List<Selector> tools) { }
     private final AddonPlugin plugin;

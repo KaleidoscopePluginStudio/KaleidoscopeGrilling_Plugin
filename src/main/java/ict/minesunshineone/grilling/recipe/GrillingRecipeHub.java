@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.recipe;
 
+import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.item.OilPotData;
 import ict.minesunshineone.grilling.item.WeddingCandy;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -32,35 +33,41 @@ public final class GrillingRecipeHub {
                         "有序穿串",
                         "kaleidoscope_grilling:raw_beef_skewer",
                         List.of("副手持木棍，主手按 1→2→3 顺序穿制生串", "含全部有序串谱与自定义秘制串规则"),
-                        () -> skewerRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.skewers() == null ? null : plugin.skewers().recipes(),
+                                () -> skewerRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "grill",
                         "烧烤架",
                         "kaleidoscope_grilling:grill",
                         List.of("生串烤制为熟串（800 tick / 40 秒）", "需点炭、刷油、间隔翻面 4 次并撒调料"),
-                        () -> grillRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.recipes() == null ? null : plugin.recipes().forStation("grill"),
+                                () -> grillRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "oil_press",
                         "榨油机",
                         "kaleidoscope_grilling:oil_press",
                         List.of("放入 4 块油饼，用压榨石或铁砧压榨出菜籽油", "菜籽油自动输出至附近大油缸，副产油渣"),
-                        () -> oilPressRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.recipes() == null ? null : List.of(
+                                plugin.recipes().forStation("oil_press"), plugin.getConfig().getStringList("press-stones")),
+                                () -> oilPressRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "seasoning",
                         "调料瓶调配",
-                        "kaleidoscope_grilling:special_seasoning",
+                        GrillingKeys.SPECIAL_SEASONING,
                         List.of("最多 8 味粉料（含 3 种必需基料），摇匀 4 秒", "点击各粉料查看属性与增益效果"),
-                        () -> seasoningRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.seasonings() == null ? null : plugin.seasonings().revision(),
+                                () -> seasoningRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
                         "special",
                         "特殊手搓与大油缸",
                         "kaleidoscope_grilling:big_vat",
                         List.of("红薯粉皮手搓、凉拌折耳根、烤串书记录/清空", "大油缸流体存取与油壶热效换装"),
-                        () -> specialAndVatRecipes(plugin)
+                        RecipeHub.indexed(() -> plugin.getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin"),
+                                () -> specialAndVatRecipes(plugin))
                 )
         );
     }
@@ -119,10 +126,7 @@ public final class GrillingRecipeHub {
             return List.of();
         }
         List<RecipeEntry> entries = new ArrayList<>();
-        for (StationRecipe recipe : book.all()) {
-            if (!"grill".equals(recipe.station())) {
-                continue;
-            }
+        for (StationRecipe recipe : book.forStation("grill")) {
             RecipeEntry.Builder builder = RecipeEntry.builder("grill/" + recipe.id(), recipe.result(), recipe.count())
                     .note("烤制时长：" + formatTicks(recipe.ticks()))
                     .note("步骤 1：使用煤炭/木炭点燃烧烤架，放上 1~3 串生串")
@@ -182,10 +186,7 @@ public final class GrillingRecipeHub {
         }
         List<String> pressTools = resolvePressTools(plugin);
         List<RecipeEntry> entries = new ArrayList<>();
-        for (StationRecipe recipe : book.all()) {
-            if (!"oil_press".equals(recipe.station())) {
-                continue;
-            }
+        for (StationRecipe recipe : book.forStation("oil_press")) {
             int cakeCount = Math.max(1, recipe.ingredients().size());
             String cakeId = recipe.ingredients().isEmpty()
                     ? "kaleidoscope_grilling:oil_cake"
@@ -226,9 +227,9 @@ public final class GrillingRecipeHub {
         List<RecipeEntry> entries = new ArrayList<>();
 
         // Overview mixing rule card
-        RecipeEntry.Builder mixBuilder = RecipeEntry.builder("seasoning/00_mix_rule", "kaleidoscope_grilling:special_seasoning", 1)
+        RecipeEntry.Builder mixBuilder = RecipeEntry.builder("seasoning/00_mix_rule", GrillingKeys.SPECIAL_SEASONING, 1)
                 .resultName("特制调料（调配与摇匀规则）")
-                .carrier("kaleidoscope_grilling:empty_seasoning_bottle")
+                .carrier(GrillingKeys.EMPTY_SEASONING_BOTTLE)
                 .note("1. 向空调料瓶装入全部 " + bases.size() + " 种必需基料（花椒、青椒粉、洋葱粉）")
                 .note("2. 最多可装入 " + SeasoningRules.CAPACITY + " 味粉料，装瓶后变为「待摇晃的调料」")
                 .note("3. 手持「待摇晃的调料」长按右键 4 秒摇匀，制成 16 次可用的特制调料")
@@ -266,7 +267,7 @@ public final class GrillingRecipeHub {
                             itemId,
                             1)
                     .input(itemId, 1)
-                    .carrier("kaleidoscope_grilling:empty_seasoning_bottle")
+                    .carrier(GrillingKeys.EMPTY_SEASONING_BOTTLE)
                     .note(info.base() ? "定位：必需基料（摇匀前必须至少加入 1 份）" : "定位：可选功能粉料（可多份叠加）")
                     .note("效果：" + kindDesc)
                     .note("最多 8 味装瓶后长按右键 4 秒摇匀制成 16 次可用特制调料")
@@ -328,11 +329,11 @@ public final class GrillingRecipeHub {
                 .build());
 
         // 5. Clear seasoning bottle
-        entries.add(RecipeEntry.builder("special/05_clear_seasoning_bottle", "kaleidoscope_grilling:empty_seasoning_bottle", 1)
+        entries.add(RecipeEntry.builder("special/05_clear_seasoning_bottle", GrillingKeys.EMPTY_SEASONING_BOTTLE, 1)
                 .input(List.of(
-                        "kaleidoscope_grilling:empty_seasoning_bottle",
-                        "kaleidoscope_grilling:pending_seasoning",
-                        "kaleidoscope_grilling:special_seasoning"
+                        GrillingKeys.EMPTY_SEASONING_BOTTLE,
+                        GrillingKeys.PENDING_SEASONING,
+                        GrillingKeys.SPECIAL_SEASONING
                 ), 1)
                 .note("工作台无序合成：将装有粉料或已摇匀的调料瓶单独放入即可倒空还原")
                 .searchTerm("调料瓶")

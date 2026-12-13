@@ -4,6 +4,7 @@ import java.util.*;
 
 /** Immutable indexes retain configuration order without expanding ingredient alternatives. */
 public final class SkewerIndex {
+    private final List<SkewerRecipe> ordered;
     private final Map<String, SkewerRecipe> raw = new HashMap<>(), any = new HashMap<>();
     private final Map<String, List<SkewerRecipe>> first = new HashMap<>();
     private final Set<String> ingredients = new HashSet<>(), uncooked = new HashSet<>();
@@ -14,6 +15,7 @@ public final class SkewerIndex {
             for (Set<String> group : recipe.ingredients()) ingredients.addAll(group);
             for (String id : recipe.ingredients().getFirst()) first.computeIfAbsent(id, unused -> new ArrayList<>()).add(recipe);
         }
+        ordered = List.copyOf(raw.values());
         first.replaceAll((id, candidates) -> List.copyOf(candidates));
     }
     public SkewerRecipe match(List<String> input) {
@@ -26,5 +28,5 @@ public final class SkewerIndex {
     public boolean skewer(String id) { return any.containsKey(id); }
     public List<Set<String>> ingredients(String id) { SkewerRecipe recipe = raw.get(id); return recipe == null ? List.of() : recipe.ingredients(); }
     public SkewerRecipe display(String id) { return any.get(id); }
-    public Collection<SkewerRecipe> recipes() { return List.copyOf(raw.values()); }
+    public Collection<SkewerRecipe> recipes() { return ordered; }
 }
