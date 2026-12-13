@@ -101,6 +101,12 @@ blocks:
       hardness: 0
       push_reaction: popped
       item: kaleidoscope_grilling:canola_seeds
+      sounds:
+        break: minecraft:block.crop.break
+        place: minecraft:item.crop.plant
+        step: minecraft:block.grass.step
+        hit: minecraft:block.grass.hit
+        fall: minecraft:block.grass.fall
     behavior:
       type: kaleidoscope_grilling:crop
       light_requirement: 9
@@ -183,6 +189,12 @@ blocks:
       hardness: 0
       push_reaction: popped
       item: kaleidoscope_grilling:houttuynia
+      sounds:
+        break: minecraft:block.nether_wart.break
+        place: minecraft:item.nether_wart.plant
+        step: minecraft:block.stone.step
+        hit: minecraft:block.stone.hit
+        fall: minecraft:block.stone.fall
     behavior:
       type: kaleidoscope_grilling:crop
       light_requirement: 9
@@ -328,6 +340,12 @@ blocks:
       hardness: 0
       push_reaction: popped
       item: kaleidoscope_grilling:onion
+      sounds:
+        break: minecraft:block.crop.break
+        place: minecraft:item.crop.plant
+        step: minecraft:block.grass.step
+        hit: minecraft:block.grass.hit
+        fall: minecraft:block.grass.fall
     behavior:
       type: kaleidoscope_grilling:crop
       light_requirement: 9
@@ -410,6 +428,12 @@ blocks:
       hardness: 0
       push_reaction: popped
       item: kaleidoscope_grilling:sweet_potato
+      sounds:
+        break: minecraft:block.crop.break
+        place: minecraft:item.crop.plant
+        step: minecraft:block.grass.step
+        hit: minecraft:block.grass.hit
+        fall: minecraft:block.grass.fall
     behavior:
       type: kaleidoscope_grilling:crop
       light_requirement: 9

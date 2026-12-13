@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
@@ -55,6 +56,7 @@ public final class NativeOilFluidTypes {
                 .defineField("oilFlowing", Fluid.class, Modifier.PUBLIC)
                 .defineField("oilBucket", Item.class, Modifier.PUBLIC)
                 .defineField("oilBlockStates", Map.class, Modifier.PUBLIC)
+                .defineField("oilPickupSound", Optional.class, Modifier.PUBLIC)
                 .method(named("getSource").and(takesArguments(0))).intercept(FieldAccessor.ofField("oilSource"))
                 .method(named("getFlowing").and(takesArguments(0))).intercept(FieldAccessor.ofField("oilFlowing"))
                 .method(named("getBucket")).intercept(FieldAccessor.ofField("oilBucket"))
@@ -120,8 +122,11 @@ public final class NativeOilFluidTypes {
 
     public static final class Pickup {
         @Advice.OnMethodExit
-        public static void exit(@Advice.Return(readOnly = false, typing = Assigner.Typing.DYNAMIC) Object result) {
-            result = Optional.empty();
+        public static void exit(
+                @Advice.FieldValue("oilPickupSound") Optional<?> sound,
+                @Advice.Return(readOnly = false, typing = Assigner.Typing.DYNAMIC) Object result
+        ) {
+            result = sound != null ? sound : Optional.of(SoundEvents.BUCKET_FILL);
         }
     }
 

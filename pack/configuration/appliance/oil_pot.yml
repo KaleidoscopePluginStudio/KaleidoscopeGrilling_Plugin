@@ -5,6 +5,12 @@ blocks:
       resistance: 0.5
       push_reaction: immoveable
       item: kaleidoscope_grilling:oil_pot_empty
+      sounds:
+        break: minecraft:block.lantern.break
+        step: minecraft:block.lantern.step
+        place: minecraft:block.lantern.place
+        hit: minecraft:block.lantern.hit
+        fall: minecraft:block.lantern.fall
     behavior:
       type: kaleidoscope_grilling:oil_pot
     states:

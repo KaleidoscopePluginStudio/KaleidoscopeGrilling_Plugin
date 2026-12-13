@@ -13,6 +13,10 @@ furniture:
     settings:
       item: kaleidoscope_grilling:pepper_log
       hit_times: 3
+      sounds:
+        break: minecraft:block.wood.break
+        place: minecraft:block.wood.place
+        hit: minecraft:block.wood.hit
     variants:
       ground:
         elements:
@@ -36,6 +40,10 @@ furniture:
     settings:
       item: kaleidoscope_grilling:pepper_leaves
       hit_times: 3
+      sounds:
+        break: minecraft:block.grass.break
+        place: minecraft:block.grass.place
+        hit: minecraft:block.grass.hit
     variants:
       ground:
         elements:
@@ -106,6 +114,10 @@ furniture:
     settings:
       item: kaleidoscope_grilling:pepper_sapling
       hit_times: 3
+      sounds:
+        break: minecraft:block.grass.break
+        place: minecraft:block.grass.place
+        hit: minecraft:block.grass.hit
     variants:
       ground:
         elements:
@@ -129,6 +141,10 @@ furniture:
     settings:
       item: kaleidoscope_grilling:advanced_rack
       hit_times: 3
+      sounds:
+        break: minecraft:block.wood.break
+        place: minecraft:block.wood.place
+        hit: minecraft:block.wood.hit
     variants:
       ground:
         elements:

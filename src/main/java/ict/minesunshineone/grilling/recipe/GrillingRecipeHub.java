@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.recipe;
 
 import ict.minesunshineone.grilling.item.OilPotData;
+import ict.minesunshineone.grilling.item.WeddingCandy;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -375,7 +376,7 @@ public final class GrillingRecipeHub {
             }
         }
         // Pig fat oil pot entry (base FAT oil)
-        entries.add(RecipeEntry.builder(String.format("special/%02d_oil_pot_fat", vatIdx), OilPotData.FILLED, 1)
+        entries.add(RecipeEntry.builder(String.format("special/%02d_oil_pot_fat", vatIdx++), OilPotData.FILLED, 1)
                 .resultName("油壶 · 猪油（热效换装）")
                 .input("kaleidoscopecookery:oil", 1)
                 .carrier(OilPotData.EMPTY)
@@ -386,6 +387,44 @@ public final class GrillingRecipeHub {
                 .searchTerm("猪油")
                 .searchTerm("保温")
                 .build());
+
+        // Seasonal Wedding Candy acquisition guide
+        WeddingCandy weddingCandy = plugin.weddingCandy();
+        String weddingWindow = weddingCandy == null ? "限时活动期间" : weddingCandy.windowSummary();
+        entries.add(RecipeEntry.builder(String.format("special/%02d_wedding_candy", vatIdx++), "kaleidoscope_grilling:wedding_candy", 1)
+                .resultName("喜糖（限时活动获取）")
+                .note("获取方式：活动期间（" + weddingWindow + "）每日在线达到当日日期对应分钟数自动发放")
+                .note("例：9 月 1 日在线满 1 分钟发放 1 颗，9 月 12 日在线满 12 分钟发放 12 颗（每日限领 1 次）")
+                .note("无法通过工作台或厨具合成")
+                .searchTerm("喜糖")
+                .searchTerm("活动")
+                .searchTerm("限时")
+                .build());
+
+        // Sour & Spicy Noodles fallback guide when Tavern addon is absent (otherwise covered by Kitchen FoodRecipeRegistry)
+        if (!plugin.getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin")) {
+            entries.add(RecipeEntry.builder(String.format("special/%02d_sour_spicy_noodles", vatIdx++), "kaleidoscope_grilling:sour_spicy_noodles", 1)
+                    .resultName("酸辣粉（需安装酒馆附属）")
+                    .input(new RecipeEntry.InputSlot(
+                            List.of("kaleidoscope_grilling:vinegar_ingredient"),
+                            1,
+                            false,
+                            "醋（需安装森罗物语：酒馆）",
+                            List.of("安装 KaleidoscopeTavernPlugin 后自动解锁汤锅菜谱")
+                    ))
+                    .input("kaleidoscopecookery:red_chili", 2)
+                    .input("kaleidoscope_grilling:raw_sweet_potato_sheet", 2)
+                    .input("kaleidoscopecookery:lettuce", 1)
+                    .liquid("minecraft:water_bucket", "清水", 1000)
+                    .carrier("minecraft:bowl")
+                    .note("汤锅菜谱：需要安装附属「森罗物语：酒馆（KaleidoscopeTavernPlugin）」后解锁")
+                    .note("完整配方：醋 + 红辣椒 ×2 + 红薯粉皮 ×2 + 生菜，于汤锅加水煮制 15 秒（300 tick）并用碗盛出")
+                    .searchTerm("酸辣粉")
+                    .searchTerm("汤锅")
+                    .searchTerm("酒馆")
+                    .searchTerm("醋")
+                    .build());
+        }
 
         return entries;
     }
