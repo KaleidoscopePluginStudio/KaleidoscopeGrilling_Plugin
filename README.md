@@ -13,7 +13,7 @@
 ![CraftEngine](https://img.shields.io/badge/CraftEngine-26.11-4C8BF5?style=flat-square)
 ![License](https://img.shields.io/badge/License-BSD--3--Clause%20%2F%20CC%20BY--NC--SA%204.0-blue?style=flat-square)
 
-[📦 下载发布版](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/releases) · [🎨 外置资源包 (`external-pack`)](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/tree/external-pack) · [📖 MC百科](https://www.mcmod.cn/class/29020.html) · [🌐 Modrinth](https://modrinth.com/mod/kaleidoscope-grilling)
+[📦 下载发布版](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/releases) · [🎨 外置资源包 (`external-pack`)](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/tree/external-pack) · [📘 配置与开发手册](docs/CONFIGURATION_GUIDE.md) · [📖 MC百科](https://www.mcmod.cn/class/29020.html) · [🌐 Modrinth](https://modrinth.com/mod/kaleidoscope-grilling)
 
 </div>
 
@@ -21,14 +21,14 @@
 
 ## 简介
 
-本项目将《森罗物语：烟火（Kaleidoscope Grilling）》的烧烤、油炸、榨油、大缸酿造与烤串玩法完整迁移至 **Paper / Folia + CraftEngine** 服务端。原版客户端通过服务端资源包即可直接游玩，无需强制安装客户端 Mod；如需原版风格状态效果 HUD、方块注视卡片与更顺滑的客户端表现，可选安装统一客户端增强模组。
+本项目将《森罗物语：烟火（Kaleidoscope Grilling）》的烧烤、油炸、榨油、大缸储液与烤串玩法完整迁移至 **Paper / Folia + CraftEngine** 服务端。原版客户端通过服务端资源包即可直接游玩，无需强制安装客户端 Mod；如需原版风格状态效果 HUD、方块注视卡片与更顺滑的客户端表现，可选安装统一客户端增强模组。
 
 ## 核心特性
 
-- **烟火烧烤与烤串体系**：完整还原烤炉、进阶烤架、烤串盘与自由串签食谱，支持实时烤制、翻面与分段食用交互。
-- **油炸与榨油工序**：内置油锅与榨油机工作台，支持多种食材榨油、油温炸制与风味食用油制作。
-- **大缸酿造与香料作物**：引入大缸工作台、花椒树与特色作物，搭配多款调味料拓展风味料理。
-- **专属料理与状态进度**：收录全套烤串、油炸与喜糖等烟火美食，附带对应状态效果与进度成就，与森罗厨房菜刀及厨具无缝联动。
+- **烟火烧烤与烤串体系**：完整还原烧烤架、高级厨具架、烤串盘、挂墙串谱与自由串签食谱，支持实时烤制、翻面、刷油撒料与分段食用交互。
+- **榨油工序与食用油系统**：内置榨油器、油壶、大缸与 3 种世界油流体，支持油菜籽磨粉压榨、风味食用油调制与热食趁热吃增益。
+- **调料瓶与香料作物**：引入可摇制 8 槽调料瓶、花椒树自然生成以及油菜、红薯、洋葱、折耳根作物与下界要塞替换生成。
+- **专属料理与状态进度**：收录全套烤串、炒菜、喜糖与 5 种烟火状态效果及 21 项进度，与森罗厨房菜刀、砧板、石磨及锅具无缝联动。
 - **纯服务端开箱即玩**：模型、贴图、配方提示与工作台交互均由服务端统一托管，原版客户端零门槛直连体验。
 
 ## 依赖与安装
@@ -42,7 +42,7 @@
 **安装方式（二选一）**：
 
 1. **完整版（推荐，开箱即用）**：从 [Releases](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/releases) 下载 `KaleidoscopeGrillingPlugin-<版本>.jar`（内置 CraftEngine 资源包），放入 `plugins/` 重启即可。
-2. **精简版 + 外置资源包**：下载 `KaleidoscopeGrillingPlugin-<版本>-slim.jar`，并从 [`external-pack`](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/tree/external-pack) 分支获取对应版本资源包合入 CraftEngine 资源目录。
+2. **精简版 + 外置资源包**：从 [Releases](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/releases) 下载 `KaleidoscopeGrillingPlugin-<版本>-slim.jar` 与 `KaleidoscopeGrillingPlugin-<版本>-resourcepack.zip`，将资源包直接解压至 `plugins/CraftEngine/resources/`（压缩包内已含 `kaleidoscope_grilling/resourcepack/` 顶层目录；源码构建亦可参考 [`external-pack`](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/tree/external-pack) 分支）。
 
 > 多款森罗插件联装时，建议在 `plugins/CraftEngine/config.yml` 中将 `block.serverside-blocks` 调至 `16000` 及以上并冷启动（已有更高值请勿下调）。
 
@@ -56,6 +56,10 @@
   ```
   - Windows 请使用 `gradlew.bat`，构建产物位于 `build/libs/`；传入 `-PincludeResourcePack=false` 可构建不含资源包的精简版 JAR。
   - 独立构建前需在本地 Maven 仓库安装同版本 `net.kaleidoscope:kaleidoscope-lib` 与 `net.kaleidoscope:kaleidoscope-cookery`。
+
+## 进阶文档
+
+- [配置与开发手册（`docs/CONFIGURATION_GUIDE.md`）](docs/CONFIGURATION_GUIDE.md) —— `config.yml`、指令与权限、目录结构、设备行为参数、烤串/调料/油液/效果配置、常见改动指南与自动化 API
 
 ## 版权、许可与致谢
 
