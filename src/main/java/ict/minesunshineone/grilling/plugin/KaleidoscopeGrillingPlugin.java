@@ -217,7 +217,18 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 5; }
+    protected int requiredLibApiLevel() { return 7; }
+
+    @Override
+    protected int bstatsPluginId() { return 36044; }
+
+    @Override
+    protected net.kaleidoscope.lib.plugin.KaleidoscopeUpdateChecker.ReleaseTarget updateCheckTarget() {
+        return new net.kaleidoscope.lib.plugin.KaleidoscopeUpdateChecker.ReleaseTarget(
+                "森罗物语 · 烟火",
+                "KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin",
+                "https://www.minebbs.com/resources/kaleidoscope-grilling.19362/");
+    }
 
     void registerParser(ConfigParser parser) { registerManagedParser(parser); }
 
@@ -330,6 +341,14 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         super.onEnable();
         if (!isEnabled()) return;
         GrillingBehaviorRegistrar.registerAll(this);
+        manage(net.kaleidoscope.lib.block.ClientShapes.instance().register(this,
+                ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior.class));
+        for (String crop : List.of("canola_crop", "houttuynia_crop", "onion_crop", "sweet_potato_crop")) {
+            registerBlockShape(namespace() + ":" + crop, state -> {
+                var behavior = state.behavior().getFirst(ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior.class);
+                return new double[][]{{0, 0, 0, 16, (behavior.getAge(state) + 1) * 2, 16}};
+            }, false);
+        }
         manage(new OilMotionSync(this, this.worldOils));
     }
 

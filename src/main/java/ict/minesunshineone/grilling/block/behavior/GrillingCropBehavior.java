@@ -97,7 +97,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         }
     }
 
-    private int getAge(ImmutableBlockState state) {
+    public int getAge(ImmutableBlockState state) {
         if (stage != null) return stageAge(state.get(stage));
         return state.get(age);
     }
