@@ -54,3 +54,12 @@ skewers:
   eating-animations: true
   allow-full-hunger: true
   intercept-kitchen-table: true
+
+# bStats 匿名统计 (https://bstats.org/plugin/bukkit/KaleidoscopeGrillingPlugin/36044)
+metrics:
+  enabled: true
+
+# 自动检查 GitHub 最新正式版更新提示（受厨房框架总开关控制）
+update-checker:
+  enabled: true
+  notify-op: true
