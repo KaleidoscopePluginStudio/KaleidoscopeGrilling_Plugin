@@ -60,7 +60,10 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
     }
     private static View compile(List<SkewerRecipe> authored, Map<Material, List<SmokingRecipe>> smoking) {
         var tags = IngredientSelectors.ce();
-        var index = new SkewerIndex(authored.stream().map(recipe -> new SkewerRecipe(recipe.raw(), recipe.cooked(),
+        var index = new SkewerIndex(authored.stream()
+                .filter(recipe -> tags.available(recipe.raw()) && tags.available(recipe.result())
+                        && (recipe.cooked().isEmpty() || tags.available(recipe.cooked())))
+                .map(recipe -> new SkewerRecipe(recipe.raw(), recipe.cooked(),
                 recipe.threadingResult(), tags.resolve(recipe.ingredients()))).toList());
         Map<String, List<List<Key>>> display = new HashMap<>();
         for (SkewerRecipe recipe : index.recipes()) display.put(recipe.raw(), recipe.ingredients().stream()

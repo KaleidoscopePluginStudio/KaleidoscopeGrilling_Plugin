@@ -58,8 +58,9 @@ public final class NativePepperTypes {
     private static MapCodec<?> featureCodec;
     private static MapCodec<?> filterCodec;
     private static Class<?> legacyFilterClass;
-    private static final Map<Object, TagKey<Biome>> LEGACY_FILTER_TAGS = new java.util.IdentityHashMap<>();
-    private static final Map<Object, String> LEGACY_FILTER_NAMES = new java.util.IdentityHashMap<>();
+    private record LegacyFilter(String name, TagKey<Biome> tag) { }
+    // Each reload creates a fresh placement filter. The metadata must not pin retired generations.
+    private static final Map<Object, LegacyFilter> LEGACY_FILTERS = new java.util.WeakHashMap<>();
     private static volatile boolean installed;
     private static volatile boolean interfaceMode;
     private static volatile BiFunction<String, Object[], Boolean> handler;
@@ -278,8 +279,7 @@ public final class NativePepperTypes {
             Constructor<?> ctor = legacyFilterClass.getDeclaredConstructor();
             ctor.setAccessible(true);
             Object instance = ctor.newInstance();
-            LEGACY_FILTER_TAGS.put(instance, tag);
-            LEGACY_FILTER_NAMES.put(instance, normalized);
+            LEGACY_FILTERS.put(instance, new LegacyFilter(normalized, tag));
             return instance;
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot construct legacy pepper PlacementFilter", error);
@@ -287,11 +287,9 @@ public final class NativePepperTypes {
     }
 
     private static synchronized String legacyFilterName(Object filter) {
-        String name = LEGACY_FILTER_NAMES.get(filter);
-        if (name == null) {
-            throw new IllegalArgumentException("Foreign legacy pepper filter");
-        }
-        return name;
+        LegacyFilter meta = LEGACY_FILTERS.get(filter);
+        if (meta == null) throw new IllegalArgumentException("Foreign legacy pepper filter");
+        return meta.name();
     }
 
     public static final class LegacyFeatureInterceptor {
@@ -343,16 +341,16 @@ public final class NativePepperTypes {
             if ("type".equals(method.getName())) {
                 return registeredFilter;
             }
-            TagKey<Biome> tag;
+            LegacyFilter meta;
             synchronized (NativePepperTypes.class) {
-                tag = LEGACY_FILTER_TAGS.get(self);
+                meta = LEGACY_FILTERS.get(self);
             }
-            if (tag == null) {
+            if (meta == null) {
                 return false;
             }
             PlacementContext context = (PlacementContext) args[0];
             BlockPos pos = (BlockPos) args[2];
-            return context.getLevel().getBiome(pos).is(tag);
+            return context.getLevel().getBiome(pos).is(meta.tag());
         }
     }
 

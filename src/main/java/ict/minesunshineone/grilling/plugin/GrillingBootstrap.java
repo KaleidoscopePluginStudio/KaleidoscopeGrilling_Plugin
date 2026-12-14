@@ -37,7 +37,7 @@ public final class GrillingBootstrap implements PluginBootstrap {
                 throw new IllegalStateException("Incompatible pepper discovery adapter", failure);
             }
         } else {
-            context.getLogger().warn("Native pepper world generation is unavailable without DATAPACK_DISCOVERY.");
+            context.getLogger().info("未提供 DATAPACK_DISCOVERY，花椒树将通过运行时植被阶段生成。");
         }
         SourceDataBootstrap.register(context, DATAPACK_RESOURCE, "grilling", GrillingBootstrap::stripWorldgenEntries);
     }

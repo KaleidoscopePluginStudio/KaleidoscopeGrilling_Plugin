@@ -224,7 +224,11 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
 
     public boolean hasProfile(String id) {
         // String callers historically had to supply the full ID, not a default namespace.
-        return id != null && id.indexOf(':') > 0 && this.profiles.containsKey(Key.of(id));
+        return id != null && id.indexOf(':') > 0 && hasProfileKey(Key.of(id));
+    }
+
+    boolean hasProfileKey(Key id) {
+        return this.profiles.containsKey(id);
     }
 
     public void bindVanillaProfileListener(Consumer<Boolean> listener) {

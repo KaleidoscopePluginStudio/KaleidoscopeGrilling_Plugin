@@ -102,6 +102,18 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         return state.get(age);
     }
 
+    public static int growthAge(ImmutableBlockState state) {
+        var crop = state.behavior().getFirst(GrillingCropBehavior.class);
+        return crop == null ? -1 : crop.getAge(state);
+    }
+
+    public static ImmutableBlockState resetAfterSickle(ImmutableBlockState state) {
+        var crop = state.behavior().getFirst(GrillingCropBehavior.class);
+        if (crop == null) return null;
+        // Preserve unrelated state fields; folded variants have only one legal seedling state.
+        return crop.stage == null ? state.with(crop.age, 0) : state.with(crop.stage, stageName(0, false));
+    }
+
     private boolean isRed(ImmutableBlockState state) {
         if (stage != null) return state.get(stage).endsWith("_red");
         return red != null && state.get(red);

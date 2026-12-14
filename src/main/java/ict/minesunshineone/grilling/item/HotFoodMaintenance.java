@@ -19,7 +19,8 @@ import java.util.function.BiFunction;
 import java.util.logging.Level;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.text.Component;
-import net.momirealms.craftengine.bukkit.api.CraftEngineItems;
+import net.kaleidoscope.lib.item.Items;
+import net.momirealms.craftengine.bukkit.item.BukkitItemManager;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -225,42 +226,46 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     }
 
     private void clear(Inventory inventory, World world) {
-        SkewerEating eating = this.plugin.skewerEating();
-        boolean checkVanilla = eating.hasVanillaProfiles();
         for (int index = 0; index < inventory.getSize(); index++) {
             ItemStack stack = inventory.getItem(index);
-            if (stack == null || stack.isEmpty() || (!checkVanilla && !stack.hasItemMeta())) {
-                continue;
-            }
-            var data = stack.getPersistentDataContainer();
-            boolean hasGrillingKey = hasGrillingPdc(data);
-            if (!hasGrillingKey) {
-                boolean changed = OilBucketItems.repair(stack);
-                boolean customItem = CraftEngineItems.isCustomItem(stack);
-                if (checkVanilla || customItem) {
-                    changed |= eating.hydrate(stack, false);
-                }
-                if (customItem && GrillingItemComponents.hasContainer(stack)) {
-                    changed |= this.plugin.skewerVisuals().refresh(stack);
-                }
-                if (changed) {
-                    inventory.setItem(index, stack);
-                }
-                continue;
-            }
-            if (eating.live(stack, inventory, index)) {
-                continue;
-            }
-            boolean changed = HotFoodData.clearExpired(stack, world, data);
-            changed |= OilBucketItems.repair(stack);
-            changed |= this.plugin.grillActions().repair(stack);
-            changed |= eating.repair(stack);
-            changed |= eating.hydrate(stack, false);
-            changed |= this.plugin.skewerVisuals().refresh(stack);
-            if (changed) {
+            if (stack != null && !stack.isEmpty() && maintain(stack, world, inventory, index)) {
                 inventory.setItem(index, stack);
             }
         }
+    }
+
+    // Paper can materialize the entire CraftMetaItem for hasItemMeta(). Read only the PDC view
+    // and CE identity on the common path (e.g. thousands of unrelated crop drops).
+    private boolean maintain(ItemStack stack, World world, Inventory inventory, int index) {
+        var eating = plugin.skewerEating();
+        var data = stack.getPersistentDataContainer();
+        if (!hasGrillingPdc(data)) {
+            var id = Items.key(stack);
+            boolean changed = OilBucketItems.isBucket(id) && OilBucketItems.repair(stack);
+            boolean profile = eating.hasProfileKey(id);
+            boolean plate = SkewerPlateData.PLATE.equals(id);
+            if (!profile && !plate) return changed;
+            // Inventory scans must not reclassify stale CE IDs as registered custom items.
+            if (inventory != null) {
+                var definition = BukkitItemManager.instance().getItemDefinitionOrNull(id);
+                if (definition == null || definition.isVanillaItem()) {
+                    plate = false;
+                    profile = profile && eating.hasVanillaProfiles();
+                }
+            }
+            if (profile) changed |= eating.hydrate(stack, false);
+            if (plate) changed |= plugin.skewerVisuals().refresh(stack);
+            return changed;
+        }
+        // Legacy, external-profile snapshots and timed food may have any material or namespace.
+        if (inventory != null && eating.live(stack, inventory, index)) return false;
+        boolean changed = HotFoodData.clearExpired(stack, world, data);
+        changed |= OilBucketItems.repair(stack);
+        changed |= plugin.grillActions().repair(stack);
+        changed |= eating.repair(stack);
+        changed |= eating.hydrate(stack, false);
+        changed |= plugin.skewerVisuals().refresh(stack);
+        return changed;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -298,39 +303,13 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
 
     private ItemStack maintainItemStack(Item item) {
         ItemStack stack = item.getItemStack();
-        if (stack.isEmpty() || (!stack.hasItemMeta() && !this.plugin.skewerEating().hasVanillaProfiles())) {
-            return stack;
-        }
-        var data = stack.getPersistentDataContainer();
-        boolean hasGrillingKey = hasGrillingPdc(data);
-        boolean changed = hasGrillingKey && HotFoodData.clearExpired(stack, item.getWorld(), data);
-        changed |= OilBucketItems.repair(stack);
-        if (hasGrillingKey) {
-            changed |= this.plugin.grillActions().repair(stack);
-            changed |= this.plugin.skewerEating().repair(stack);
-        }
-        changed |= this.plugin.skewerEating().hydrate(stack, false);
-        if (hasGrillingKey || GrillingItemComponents.hasContainer(stack)) {
-            changed |= this.plugin.skewerVisuals().refresh(stack);
-        }
-        if (changed) {
-            item.setItemStack(stack);
-        }
+        if (!stack.isEmpty() && maintain(stack, item.getWorld(), null, -1)) item.setItemStack(stack);
         return stack;
     }
 
     private void maintainDroppedItem(Item item) {
-        if (this.closed || !this.plugin.isEnabled() || !item.isValid()) {
-            return;
-        }
-        ItemStack stack = item.getItemStack();
-        if (stack.isEmpty() || (!stack.hasItemMeta() && !this.plugin.skewerEating().hasVanillaProfiles())) {
-            return;
-        }
-        stack = maintainItemStack(item);
-        if (HotFoodData.expiry(stack) != null) {
-            watchItem(item);
-        }
+        if (this.closed || !this.plugin.isEnabled() || !item.isValid()) return;
+        if (HotFoodData.expiry(maintainItemStack(item)) != null) watchItem(item);
     }
 
     @EventHandler

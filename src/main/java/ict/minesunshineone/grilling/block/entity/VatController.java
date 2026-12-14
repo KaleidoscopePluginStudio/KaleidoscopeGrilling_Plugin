@@ -43,7 +43,7 @@ public final class VatController extends WorkstationController {
     public boolean insertExact(String fluid, int amount) { if (amount <= 0 || fill(fluid, amount, true) != amount) return false; return fill(fluid, amount, false) == amount; }
     @Override public void interact(Player player) { interact(player, EquipmentSlot.HAND); }
     public void interact(Player player, EquipmentSlot hand) {
-        if (!owned() || !Bukkit.isOwnedByCurrentRegion(player)) return;
+        if (!owned() || !Bukkit.isOwnedByCurrentRegion(player) || CraftEngine.instance().isReloading()) return;
         ItemStack held = player.getInventory().getItem(hand);
         VatFluids.Container current = grilling().vatFluids().fluid(tank.fluid());
         if (OilPotData.pot(held) && current != null && current.oil() != OilPotState.Type.FAT) {
@@ -59,17 +59,17 @@ public final class VatController extends WorkstationController {
         // The source oil-bucket branch precedes generic FluidUtil transfer.
         if (filled != null && filled.oil() != OilPotState.Type.FAT) {
             ItemStack empty = Items.create(filled.empty(), 1);
-            if (empty == null || !transferFluid(player,hand,empty,filled.fluid(),filled.amount(),true)) { reject(player); return; }
+            if (empty == null || !transferFluid(player,hand,empty,filled,true)) { reject(player); return; }
             sound(location().add(.5,.5,.5),SoundCategory.BLOCKS,filled.lavaSound(),false,.9f,.8f+.5f*tank.amount()/VatTank.CAPACITY); return;
         }
         var empty = grilling().vatFluids().empty(Items.id(held), tank.fluid(), tank.amount());
         if (empty != null) {
             ItemStack output = Items.create(empty.filled(), 1);
-            if (output != null) { if(transferFluid(player,hand,output,tank.fluid(),empty.amount(),false))fluidSound(player,empty.lavaSound(),true); return; }
+            if (output != null) { if(transferFluid(player,hand,output,empty,false))fluidSound(player,empty.lavaSound(),true); return; }
         }
         if (filled != null) {
             ItemStack output = Items.create(filled.empty(), 1);
-            if (output != null && transferFluid(player,hand,output,filled.fluid(),filled.amount(),true)) { fluidSound(player,filled.lavaSound(),false); return; }
+            if (output != null && transferFluid(player,hand,output,filled,true)) { fluidSound(player,filled.lavaSound(),false); return; }
         }
         player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.big_vat_status", Component.text(tank.amount() / 1000f), Component.text(8)));
     }
@@ -84,11 +84,16 @@ public final class VatController extends WorkstationController {
     }
     private boolean potMatches(PotFill plan){return sourceOwned()&&initialized&&template!=null&&!CraftEngine.instance().isReloading()&&plugin.activation()==plan.activation()&&plugin.contentGeneration()==plan.generation()&&tank.fluid().equals(plan.fluid())&&tank.amount()==plan.available();}
     private boolean commitPot(PotFill plan){if(!potMatches(plan))return false;return tank.drain(plan.fluid(),plan.buckets()*1000,false)==plan.buckets()*1000;}
-    private boolean transferFluid(Player player,EquipmentSlot hand,ItemStack output,String fluid,int amount,boolean fill) {
+    private boolean transferFluid(Player player, EquipmentSlot hand, ItemStack output, VatFluids.Container mapping, boolean fill) {
+        String fluid = mapping.fluid();
+        int amount = mapping.amount();
         if(!owned()||!initialized||template==null||amount<=0)return false;
         String beforeFluid=tank.fluid();int before=tank.amount();
         java.util.function.BooleanSupplier valid=()->initialized&&template!=null&&tank.fluid().equals(beforeFluid)&&tank.amount()==before
-                &&(fill?tank.fill(fluid,amount,true):tank.drain(fluid,amount,true))==amount;
+                && !CraftEngine.instance().isReloading()
+                && mapping.equals(fill ? grilling().vatFluids().filled(mapping.filled())
+                        : grilling().vatFluids().empty(mapping.empty(), fluid, before))
+                && (fill ? tank.fill(fluid, amount, true) : tank.drain(fluid, amount, true)) == amount;
         Runnable commit=()->{if(fill)tank.fill(fluid,amount,false);else tank.drain(fluid,amount,false);};
         if(player.getGameMode()==GameMode.CREATIVE)return claim(player,List.of(),valid,commit);
         var held=player.getInventory().getItem(hand).clone();

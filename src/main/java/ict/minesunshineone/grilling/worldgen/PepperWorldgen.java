@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.worldgen;
 
 import ict.minesunshineone.grilling.crop.PepperNative;
+import ict.minesunshineone.grilling.crop.PepperSoil;
 import ict.minesunshineone.grilling.crop.PepperTreePlan;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
@@ -21,7 +22,6 @@ import java.util.function.Supplier;
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
-import net.momirealms.craftengine.bukkit.util.BlockTags;
 import net.momirealms.craftengine.bukkit.util.LocationUtils;
 import net.momirealms.craftengine.core.pack.Pack;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
@@ -77,11 +77,9 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
 
     private record Profile(Key id, int rarity, int maxWaterDepth, String heightmap, Key biomeTag, Key log, Key leaves) { }
 
-    private record Palette(Object log, Object[][] leaves) { }
+    private record Palette(Object log, Object[][] leaves, Object soil) { }
 
     private record Resolved(Profile profile, Palette palette, Object placed, Object registered, Supplier<String> label) { }
-
-    private static final Object DIRT = BlockTags.getOrCreate(Key.of(PepperTreePlan.SOIL_TAG));
 
     private final KaleidoscopeGrillingPlugin plugin;
     private final Consumer<Object[]> beforeDecoration;
@@ -228,7 +226,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
                             .customBlockState().minecraftState();
                 }
             }
-            Palette palette = new Palette(log.defaultState().customBlockState().minecraftState(), states);
+            Palette palette = new Palette(log.defaultState().customBlockState().minecraftState(), states, PepperSoil.nativeTag());
             Object placed = this.compat.createPlaced(profile.id, profile.rarity, profile.maxWaterDepth, profile.heightmap, profile.biomeTag);
             Resolved resolved = new Resolved(profile, palette, placed, this.compat.registeredPlaced(profile.id), profile.id::asString);
             next.put(profile.id, resolved);
@@ -314,7 +312,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
                             || BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isReplaceable(state));
                 },
                 pos -> readable.test(pos) && BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isAir(read.apply(pos)),
-                BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.is$1(read.apply(below), DIRT)
+                BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.is$1(read.apply(below), palette.soil)
         );
         if (plan.isEmpty()) {
             return false;
