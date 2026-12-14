@@ -66,6 +66,14 @@
 
 - [配置与开发手册（`docs/CONFIGURATION_GUIDE.md`）](docs/CONFIGURATION_GUIDE.md) —— `config.yml`、指令与权限、目录结构、设备行为参数、烤串/调料/油液/效果配置、常见改动指南与自动化 API
 
+## 统计数据
+
+<p align="center">
+  <a href="https://bstats.org/plugin/bukkit/KaleidoscopeGrillingPlugin/36044">
+    <img src="https://bstats.org/signatures/bukkit/KaleidoscopeGrillingPlugin.svg" alt="bStats 统计曲线" />
+  </a>
+</p>
+
 ## 版权、许可与致谢
 
 - **服务端移植维护**：[KaleidoscopePluginStudio](https://github.com/KaleidoscopePluginStudio)（`MineSunshineOne`）
