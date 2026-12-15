@@ -348,7 +348,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         manage(vatFluids.shareOils());
         net.kaleidoscope.lib.plugin.IntegrationStatus.register(this, "共享油桶", vatFluids::sharingStatus);
         manage(net.kaleidoscope.lib.block.ClientShapes.instance().register(this,
-                GrillingCropBehavior.class));
+                GrillingCropBehavior.class, ict.minesunshineone.grilling.block.behavior.OilPotBehavior.class));
         for (String crop : List.of("canola_crop", "houttuynia_crop", "onion_crop", "sweet_potato_crop")) {
             net.kaleidoscope.lib.block.CropRegistry.register(this, namespace() + ":" + crop,
                     GrillingCropBehavior::growthAge, 7, GrillingCropBehavior::resetAfterSickle);
