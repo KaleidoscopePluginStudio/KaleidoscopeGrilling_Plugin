@@ -19,7 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import net.momirealms.craftengine.libraries.bytebuddy.asm.Advice;
 import net.momirealms.craftengine.libraries.bytebuddy.dynamic.DynamicType;
 
-import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.isConstructor;
 import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.named;
 import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.takesArguments;
 
@@ -27,7 +26,7 @@ import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatc
 public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBase {
     private static final String ITEM_BRIDGE = NativeOilItemBridgeLegacy.class.getName();
     private static final String MOTION_BRIDGE = NativeOilMotionBridgeLegacy.class.getName();
-    private static final Set<String> TARGETS = Set.of(ENTITY, ITEM, LIVING, FLOAT, WALK, PATH_CONTEXT);
+    private static final Set<String> TARGETS = Set.of(ENTITY, ITEM, LIVING, FLOAT);
 
     record Bound(
             Map<Object, Object> types,
@@ -63,7 +62,6 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
             ItemBound items,
             NativeOilCommon.LivingBound living,
             MotionBound motion,
-            NativeOilCommon.PathBound paths,
             boolean hasTravelInFluid
     ) { }
 
@@ -84,9 +82,8 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
                 resolved.items,
                 resolved.living,
                 resolved.motion,
-                resolved.paths,
+                null,
                 TARGETS,
-                named(ENTITY).or(named(ITEM)).or(named(LIVING)).or(named(FLOAT)).or(named(WALK)).or(named(PATH_CONTEXT)),
                 (builder, name) -> visitor(builder, name, resolved.hasTravelInFluid)
         );
         this.bound = resolved.bound;
@@ -99,8 +96,7 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
             Bound bound = resolve(oilTags, living);
             ItemBound items = resolveItems(bound);
             MotionBound motion = resolveMotion(bound);
-            NativeOilCommon.PathBound paths = NativeOilCommon.resolvePaths();
-            return new Resolved(bound, items, living, motion, paths, probeTravelInFluid());
+            return new Resolved(bound, items, living, motion, probeTravelInFluid());
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot bind legacy native oil entity physics", error);
         }
@@ -193,12 +189,6 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
         }
         if (name.equals(FLOAT)) {
             return builder.visit(Advice.to(NativeOilMotionHook.FloatGoalLegacy.class).on(named("canUse").and(takesArguments(0))));
-        }
-        if (name.equals(WALK)) {
-            return NativeOilPathHook.visitor(builder);
-        }
-        if (name.equals(PATH_CONTEXT)) {
-            return builder.visit(Advice.to(PathContextAdvice.class).on(isConstructor().and(takesArguments(2))));
         }
         return NativeOilMotionHook.entityVisitor(builder, MOTION_BRIDGE)
                 .visit(Advice.to(FluidPushingAdvice.class).on(named("updateInWaterStateAndDoFluidPushing").and(takesArguments(0))))

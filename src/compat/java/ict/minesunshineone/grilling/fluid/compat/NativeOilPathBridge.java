@@ -103,8 +103,8 @@ public final class NativeOilPathBridge {
 
     private NativeOilPathBridge() { }
 
-    public static boolean allows(boolean original, Object state) {
-        return original || (active.get() && states.containsKey(state));
+    public static boolean isOil(Object state) {
+        return state != null && active.get() && states.containsKey(state);
     }
 
     public static void invalidate() {

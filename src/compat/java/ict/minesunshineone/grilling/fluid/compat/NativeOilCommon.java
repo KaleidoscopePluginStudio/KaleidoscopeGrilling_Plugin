@@ -23,6 +23,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.pathfinder.PathTypeCache;
@@ -37,6 +38,22 @@ final class NativeOilCommon {
     record LivingBound(Map<Object, Object> types, Class<?> boatClass, MethodHandle boatUnderWater) { }
 
     record PathBound(MethodHandle entries) { }
+
+    record TrackerBound(MethodHandle reset, MethodHandle apply, Object[] tags) { }
+
+    /** Probe a disposable instance, never a live entity. Some forks accept put() but silently discard the tag. */
+    static TrackerBound resolveTrackers(Field map, Class<?> entry, String applyName, Object[] tags)
+            throws ReflectiveOperationException {
+        Object sample = map.getDeclaringClass().getConstructor(Set.class).newInstance(Set.of(tags[0]));
+        if (((Map<?, ?>) map.get(sample)).get(tags[0]) != null) return new TrackerBound(null, null, tags);
+        Method reset = entry.getDeclaredMethod("reset");
+        Method apply = entry.getDeclaredMethod(applyName, Entity.class, double.class);
+        reset.setAccessible(true);
+        apply.setAccessible(true);
+        MethodHandles.Lookup lookup = MethodHandles.lookup();
+        return new TrackerBound(lookup.unreflect(reset).asType(MethodType.methodType(void.class, Object.class)),
+                lookup.unreflect(apply).asType(MethodType.methodType(void.class, Object.class, Object.class, double.class)), tags);
+    }
 
     private NativeOilCommon() { }
 

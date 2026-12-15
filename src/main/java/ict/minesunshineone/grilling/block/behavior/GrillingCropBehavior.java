@@ -42,6 +42,7 @@ import net.momirealms.craftengine.proxy.minecraft.core.particles.ParticleTypesPr
 import net.momirealms.craftengine.proxy.minecraft.world.entity.EntityProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.level.*;
 import net.momirealms.craftengine.proxy.minecraft.world.level.block.BlocksProxy;
+import net.momirealms.craftengine.proxy.minecraft.world.level.block.BonemealSourceProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.level.block.BonemealableBlockProxy;
 import org.bukkit.*;
 import org.bukkit.block.data.type.Farmland;
@@ -301,6 +302,11 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         Object visualState = state.visualBlockState().minecraftState();
         Object visualStateBlock = BlockStateUtils.getBlockOwner(visualState);
         if (!BonemealableBlockProxy.CLASS.isInstance(visualStateBlock)) return true;
+        // CE 26.12 no longer forwards the four-argument call on MC 26.3+.
+        if (VersionHelper.isOrAbove26_3) {
+            return !BonemealableBlockProxy.INSTANCE.isValidBonemealTarget(
+                    visualStateBlock, level, pos, visualState, BonemealSourceProxy.INTERACTION);
+        }
         boolean valid = VersionHelper.isOrAbove1_20_2
                 ? BonemealableBlockProxy.INSTANCE.isValidBonemealTarget(visualStateBlock, level, pos, visualState)
                 : BonemealableBlockProxy.INSTANCE.isValidBonemealTarget(visualStateBlock, level, pos, visualState, isClient);

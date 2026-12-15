@@ -21,7 +21,6 @@ import net.momirealms.craftengine.libraries.bytebuddy.asm.Advice;
 import net.momirealms.craftengine.libraries.bytebuddy.dynamic.DynamicType;
 import net.momirealms.craftengine.libraries.bytebuddy.implementation.bytecode.assign.Assigner;
 
-import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.isConstructor;
 import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.named;
 import static net.momirealms.craftengine.libraries.bytebuddy.matcher.ElementMatchers.takesArguments;
 
@@ -30,7 +29,7 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
     private static final String INTERACTION = EntityFluidInteraction.class.getName();
     private static final String ITEM_BRIDGE = NativeOilItemBridge26_1.class.getName();
     private static final String MOTION_BRIDGE = NativeOilMotionBridge26_1.class.getName();
-    private static final Set<String> TARGETS = Set.of(ENTITY, INTERACTION, ITEM, LIVING, FLOAT, WALK, PATH_CONTEXT);
+    private static final Set<String> TARGETS = Set.of(ENTITY, INTERACTION, ITEM, LIVING, FLOAT);
 
     record Bound(
             Map<Object, Object> types,
@@ -59,7 +58,7 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
             MethodHandle nativeJump
     ) { }
 
-    private record Resolved(Bound bound, ItemBound items, NativeOilCommon.LivingBound living, MotionBound motion, NativeOilCommon.PathBound paths) { }
+    private record Resolved(Bound bound, ItemBound items, NativeOilCommon.LivingBound living, MotionBound motion, NativeOilCommon.TrackerBound storage) { }
 
     private final Bound bound;
 
@@ -78,10 +77,9 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
                 resolved.items,
                 resolved.living,
                 resolved.motion,
-                resolved.paths,
+                resolved.storage,
                 TARGETS,
-                named(ENTITY).or(named(INTERACTION)).or(named(ITEM)).or(named(LIVING)).or(named(FLOAT)).or(named(WALK)).or(named(PATH_CONTEXT)),
-                NativeOilEntityPhysics26_1::visitor
+                (builder, name) -> visitor(builder, name, resolved.storage.reset() != null)
         );
         this.bound = resolved.bound;
     }
@@ -92,8 +90,10 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
             ItemBound items = resolveItems(bound);
             NativeOilCommon.LivingBound living = NativeOilCommon.resolveLiving(bound.types);
             MotionBound motion = resolveMotion(bound, items);
-            NativeOilCommon.PathBound paths = NativeOilCommon.resolvePaths();
-            return new Resolved(bound, items, living, motion, paths);
+            Field storage = EntityFluidInteraction.class.getDeclaredField("trackerByFluid");
+            storage.setAccessible(true);
+            return new Resolved(bound, items, living, motion, NativeOilCommon.resolveTrackers(
+                    storage, Class.forName(INTERACTION + "$Tracker"), "applyCurrentTo", bound.tags));
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot bind MC 26.1-26.2 native oil entity physics", error);
         }
@@ -160,7 +160,7 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
         );
     }
 
-    private static DynamicType.Builder<?> visitor(DynamicType.Builder<?> builder, String name) {
+    private static DynamicType.Builder<?> visitor(DynamicType.Builder<?> builder, String name, boolean fixedMap) {
         if (name.equals(ITEM)) {
             return NativeOilItemHook.visitor(builder, ITEM_BRIDGE);
         }
@@ -171,16 +171,20 @@ public final class NativeOilEntityPhysics26_1 extends NativeOilEntityPhysicsBase
         if (name.equals(FLOAT)) {
             return builder.visit(Advice.to(NativeOilMotionHook.FloatGoal26_1.class).on(named("canUse").and(takesArguments(0))));
         }
-        if (name.equals(WALK)) {
-            return NativeOilPathHook.visitor(builder);
-        }
-        if (name.equals(PATH_CONTEXT)) {
-            return builder.visit(Advice.to(PathContextAdvice.class).on(isConstructor().and(takesArguments(2))));
+        if (fixedMap && name.equals(INTERACTION)) {
+            builder = builder.visit(Advice.to(ResetAdvice.class).on(named("update").and(takesArguments(Entity.class, boolean.class))));
         }
         return name.equals(INTERACTION)
                 ? builder.visit(Advice.to(TrackerAdvice.class).on(named("getTrackerFor").and(takesArguments(1))))
                 : NativeOilMotionHook.entityVisitor(builder, MOTION_BRIDGE)
                         .visit(Advice.to(UpdateAdvice.class).on(named("updateFluidInteraction").and(takesArguments(0))));
+    }
+
+    public static final class ResetAdvice {
+        @Advice.OnMethodEnter
+        public static void enter(@Advice.FieldValue("trackerByFluid") Object values) throws Throwable {
+            NativeOilTrackerBridge.begin(values);
+        }
     }
 
     public static final class TrackerAdvice {

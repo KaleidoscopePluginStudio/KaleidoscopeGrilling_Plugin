@@ -11,6 +11,8 @@ public interface NativeOilPhysicsHandle extends AutoCloseable {
 
     boolean ready();
 
+    boolean pathfindingReady();
+
     boolean tracked(UUID id);
 
     void forget(UUID id);

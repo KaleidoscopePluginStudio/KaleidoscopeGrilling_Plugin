@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.item.compat;
 
 import ict.minesunshineone.grilling.recipe.AdvancedRackMenuLayout;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -28,14 +29,16 @@ public final class AdvancedRackMenuSlotsCompat {
 
     private static Binding bind() {
         try {
-            String name = "ict.minesunshineone.grilling.menu.ReadOnlyRackSlot";
+            // The lookup defines classes only in its anchor's package and class loader.
+            String name = Slot.class.getPackageName() + ".KaleidoscopeGrillingReadOnlyRackSlot";
             ClassLoader serverLoader = Slot.class.getClassLoader();
             Class<?> readonly;
             synchronized (serverLoader) {
                 try {
                     readonly = Class.forName(name, false, serverLoader);
                 } catch (ClassNotFoundException absent) {
-                    readonly = create(name).load(serverLoader, ClassLoadingStrategy.Default.INJECTION).getLoaded();
+                    var lookup = MethodHandles.privateLookupIn(Slot.class, MethodHandles.lookup());
+                    readonly = create(name).load(serverLoader, ClassLoadingStrategy.UsingLookup.of(lookup)).getLoaded();
                 }
             }
             return new Binding(

@@ -34,6 +34,7 @@ import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityEl
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Direction;
+import net.momirealms.craftengine.core.world.Container;
 import net.momirealms.craftengine.core.world.WorldPosition;
 import net.momirealms.craftengine.core.world.WorldlyContainer;
 import net.momirealms.craftengine.libraries.nbt.CompoundTag;
@@ -286,7 +287,11 @@ public final class GrillController extends WorkstationController {
             return valid(slot);
         }
 
-        @Override
+        // CE 26.11 passes the native destination; 26.12 passes a CE container.
+        public boolean canTakeItem(Container into, int slot, Item item) {
+            return valid(slot);
+        }
+
         public boolean canTakeItem(Object into, int slot, Item item) {
             return valid(slot);
         }
