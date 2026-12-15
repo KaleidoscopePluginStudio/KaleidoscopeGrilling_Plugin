@@ -72,6 +72,7 @@ public final class NativeOilEntityBridge26_1 {
     }
 
     public static void clearInOil() {
+        NativeOilTrackerBridge.clear();
         synchronized (inOilStateLock) {
             inOil.clear();
             for (int i = 0; i < inOilBuckets.length(); i++) {
@@ -90,6 +91,7 @@ public final class NativeOilEntityBridge26_1 {
             return null;
         }
         try {
+            values = NativeOilTrackerBridge.writable(values);
             Object value = values.get(tag);
             if (value == null) {
                 value = factory.invokeExact();
@@ -109,7 +111,7 @@ public final class NativeOilEntityBridge26_1 {
         }
         try {
             Entity entity = (Entity) actor;
-            Map<?, ?> values = (Map<?, ?>) (Object) trackers.invokeExact(interaction);
+            Map<?, ?> values = NativeOilTrackerBridge.read((Map<?, ?>) (Object) trackers.invokeExact(interaction));
             if (values.isEmpty()) {
                 if (anyInOil.get()) {
                     forgetIfPresent(entity);
@@ -129,7 +131,8 @@ public final class NativeOilEntityBridge26_1 {
                     if ((double) height.invokeExact(entry) > 0.0d) {
                         inside = true;
                         if (pushed) {
-                            fluidInteraction.applyCurrentTo((TagKey<Fluid>) tag, entity, 0.014d);
+                            if (NativeOilTrackerBridge.apply != null) NativeOilTrackerBridge.apply.invokeExact(entry, actor, 0.014d);
+                            else fluidInteraction.applyCurrentTo((TagKey<Fluid>) tag, entity, 0.014d);
                         }
                     }
                 }
@@ -145,7 +148,7 @@ public final class NativeOilEntityBridge26_1 {
             } else if (anyInOil.get()) {
                 forgetIfPresent(entity);
             }
-            if (tracked) {
+            if (tracked && NativeOilTrackerBridge.reset == null) {
                 synchronized (touched) {
                     if (active.get()) {
                         WeakReference<Object> previous = touched.get(interaction);

@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.DoubleChestInventory;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -34,16 +35,28 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
     private volatile boolean closed;
     public HotFoodBadge(KaleidoscopeGrillingPlugin plugin){
         this.plugin=plugin;items=CraftEngine.instance().itemManager();var assets=new HashMap<String,byte[]>();
-        var required=Set.of("resourcepack/assets/kaleidoscope_grilling/models/item/ported/hot_food_badge.json","resourcepack/assets/kaleidoscope_grilling/textures/gui/hot_food_badge.png");
+        var badgePaths = Set.of("assets/kaleidoscope_grilling/models/item/ported/hot_food_badge.json",
+                "assets/kaleidoscope_grilling/textures/gui/hot_food_badge.png");
         try(var source=new ZipInputStream(Objects.requireNonNull(plugin.getResource("pack.zip")))){
-            java.util.zip.ZipEntry entry;while((entry=source.getNextEntry())!=null)if(required.contains(entry.getName())){byte[] value=source.readNBytes(1_048_577);if(value.length>1_048_576)throw new IOException("Oversized badge asset");assets.put(entry.getName().substring("resourcepack/".length()),value);}
+            for (var entry = source.getNextEntry(); entry != null; entry = source.getNextEntry()) {
+                if (!entry.getName().startsWith("resourcepack/")) continue;
+                String name = entry.getName().substring("resourcepack/".length());
+                if (!badgePaths.contains(name)) continue;
+                byte[] value = source.readNBytes(1_048_577);
+                if (value.length > 1_048_576) throw new IOException("Oversized badge asset");
+                assets.put(name, value);
+                if (assets.size() == badgePaths.size()) break;
+            }
         }catch(IOException error){throw new UncheckedIOException(error);}
-        boolean hasBadgeAssets=assets.size()==2;
-        var presets=new HashMap<String,com.google.gson.JsonObject>();
-        if(hasBadgeAssets){
-            try(var source=new InputStreamReader(Objects.requireNonNull(AbstractPackManager.class.getResourceAsStream("/internal/items/_all.json")),StandardCharsets.UTF_8)){
-                var raw=com.google.gson.JsonParser.parseReader(source).getAsJsonObject();for(var entry:raw.entrySet())presets.put(Key.minecraft(entry.getKey()).asString(),entry.getValue().getAsJsonObject());
-            }catch(IOException error){throw new UncheckedIOException(error);}
+        // A slim JAR supplies no fallback. Check the merged output on every workflow run:
+        // an external pack may be installed or replaced without restarting the server.
+        var presets = new HashMap<String, com.google.gson.JsonObject>();
+        try (var source = new InputStreamReader(Objects.requireNonNull(
+                AbstractPackManager.class.getResourceAsStream("/internal/items/_all.json")), StandardCharsets.UTF_8)) {
+            var raw = com.google.gson.JsonParser.parseReader(source).getAsJsonObject();
+            for (var entry : raw.entrySet()) presets.put(Key.minecraft(entry.getKey()).asString(), entry.getValue().getAsJsonObject());
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
         }
         items.registerGlobalNetworkItemProcessor(ID,200,this);
         try {
@@ -53,7 +66,7 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
                 }
                 try {
                     var path = ((PackWorkflowContext) context).generatedPackPath();
-                    if (hasBadgeAssets) {
+                    if (badgePaths.stream().allMatch(name -> assets.containsKey(name) || Files.isRegularFile(path.resolve(name)))) {
                         HotFoodBadgeModels.apply(path, presets, assets);
                     }
                     plugin.seasoningUse().prepareModels(path);

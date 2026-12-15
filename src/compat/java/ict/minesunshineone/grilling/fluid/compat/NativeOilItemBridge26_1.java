@@ -37,7 +37,7 @@ public final class NativeOilItemBridge26_1 {
         }
         try {
             Object scan = interaction.invokeExact(actor);
-            Map<?, ?> values = (Map<?, ?>) (Object) trackers.invokeExact(scan);
+            Map<?, ?> values = NativeOilTrackerBridge.read((Map<?, ?>) (Object) trackers.invokeExact(scan));
             double maxOil = 0.0d;
             double maxOther = 0.0d;
             for (Map.Entry<?, ?> entry : values.entrySet()) {

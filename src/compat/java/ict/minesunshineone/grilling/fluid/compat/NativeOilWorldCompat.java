@@ -99,6 +99,12 @@ public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
         return this.physics != null && this.physics.ready();
     }
 
+    @Override
+    public boolean pathfindingReady() {
+        NativeOilPhysicsHandle handle = this.physics;
+        return handle != null && handle.pathfindingReady();
+    }
+
     /** A tracker hit alone can be just an edge overlap. Confirm the actual foot cell and surface. */
     @Override
     public OilMotionSync.Contact contact(Player player) {

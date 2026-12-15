@@ -75,6 +75,7 @@ public final class NativeOilEntityBridge26_3 {
     }
 
     public static void clearInOil() {
+        NativeOilTrackerBridge.clear();
         synchronized (inOilStateLock) {
             inOil.clear();
             for (int i = 0; i < inOilBuckets.length(); i++) {
@@ -93,6 +94,7 @@ public final class NativeOilEntityBridge26_3 {
             return null;
         }
         try {
+            values = NativeOilTrackerBridge.writable(values);
             Object value = values.get(tag);
             if (value == null) {
                 value = factory.invokeExact();
@@ -146,7 +148,7 @@ public final class NativeOilEntityBridge26_3 {
                     return;
                 }
             }
-            Map<?, ?> values = (Map<?, ?>) (Object) currents.invokeExact(interaction);
+            Map<?, ?> values = NativeOilTrackerBridge.read((Map<?, ?>) (Object) currents.invokeExact(interaction));
             if (!inside && values.isEmpty()) {
                 return;
             }
@@ -159,14 +161,15 @@ public final class NativeOilEntityBridge26_3 {
                 if (values.containsKey(tag)) {
                     tracked = true;
                     if (pushed) {
-                        fluidInteraction.applyCurrentTo((TagKey<Fluid>) tag, entity, 0.014d);
+                        if (NativeOilTrackerBridge.apply != null) NativeOilTrackerBridge.apply.invokeExact(values.get(tag), actor, 0.014d);
+                        else fluidInteraction.applyCurrentTo((TagKey<Fluid>) tag, entity, 0.014d);
                     }
                 }
             }
             if (inside && !(entity.getVehicle() instanceof AbstractBoat)) {
                 entity.fallDistance *= 0.5d;
             }
-            if (tracked) {
+            if (tracked && NativeOilTrackerBridge.reset == null) {
                 synchronized (touched) {
                     if (active.get()) {
                         WeakReference<Object> previous = touched.get(interaction);

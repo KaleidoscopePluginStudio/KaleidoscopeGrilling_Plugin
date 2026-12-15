@@ -36,7 +36,7 @@ public final class NativeOilMotionBridge26_1 {
 
     private static Map<?, ?> values(Object actor) throws Throwable {
         Object scan = interaction.invokeExact(actor);
-        return (Map<?, ?>) (Object) trackers.invokeExact(scan);
+        return NativeOilTrackerBridge.read((Map<?, ?>) (Object) trackers.invokeExact(scan));
     }
 
     private static double depth(Object actor) throws Throwable {

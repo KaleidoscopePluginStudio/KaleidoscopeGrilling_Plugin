@@ -52,13 +52,16 @@ import net.kaleidoscope.lib.util.DeferredItemReturns;
 import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
 import net.momirealms.craftengine.core.plugin.config.ConfigParser;
+import net.momirealms.craftengine.core.plugin.config.template.argument.TemplateArgument;
 import net.momirealms.craftengine.core.plugin.config.template.argument.TemplateArguments;
 import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.PluginManager;
 
 public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
+    private final TemplateBindings templates = new TemplateBindings();
     private WeddingCandy weddingCandy;
     private GrillingAdvancements advancements;
     private BookSupportPhysics bookSupport;
@@ -285,7 +288,8 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         sender.sendMessage("麻木已接状态/时长/图标；原版客户端的24像素准星环移尚未还原，按部分支持统计");
         if (this.worldOils != null) {
             sender.sendMessage("油液原生状态就绪=" + this.worldOils.ready()
-                    + ", 推动/运动/坠落/物品浮力/呼吸/游泳状态/寻路处理就绪=" + this.worldOils.entityPhysicsReady()
+                    + ", 推动/运动/坠落/物品浮力/呼吸/游泳状态就绪=" + this.worldOils.entityPhysicsReady()
+                    + ", 油液寻路就绪=" + this.worldOils.pathfindingReady()
                     + "；增强端协商后支持脚下油液下潜、上浮与移动预测");
         }
         if (this.pepperWorldgen != null) {
@@ -294,19 +298,46 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         }
     }
 
+    // CE has no unregister and may create or evaluate arguments after the plugin JAR closes.
+    private static final class TemplateBindings {
+        private PluginManager plugins;
+
+        void register() {
+            register("pepper_soil", (node, arguments) -> pepperSoil());
+            register("tavern_enabled", tavernValue(true, false));
+            // AIR makes the kitchen's conditional parser skip this recipe without stopping other recipes.
+            register("tavern_vinegar", tavernValue(
+                    "kaleidoscope_tavern:vinegar|kaleidoscope_grilling:vinegar_ingredient", "minecraft:air"));
+        }
+
+        private TemplateArgument tavernValue(Object enabled, Object disabled) {
+            return (node, arguments) -> tavernEnabled() ? enabled : disabled;
+        }
+
+        private static void register(String name, TemplateArgument argument) {
+            // Pre-create both lambdas during load, not on CE's first parse.
+            TemplateArguments.register(Key.of(GrillingKeys.PREFIX + name), section -> argument);
+        }
+
+        // Unbinding waits for any in-flight lookup before the classloader can close.
+        synchronized void bind(PluginManager plugins) {
+            this.plugins = plugins;
+        }
+
+        private synchronized String pepperSoil() {
+            return this.plugins == null ? "minecraft:dirt" : PepperSoil.tagId();
+        }
+
+        private synchronized boolean tavernEnabled() {
+            return this.plugins != null && this.plugins.isPluginEnabled("KaleidoscopeTavernPlugin");
+        }
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
         ensurePepperTypesRegistered();
-        TemplateArguments.register(Key.of(GrillingKeys.PREFIX + "pepper_soil"),
-                section -> (node, arguments) -> PepperSoil.tagId());
-        TemplateArguments.register(Key.of(GrillingKeys.PREFIX + "tavern_enabled"),
-                section -> (node, arguments) -> getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin"));
-        // AIR makes the kitchen's conditional parser skip this recipe without stopping other recipes.
-        TemplateArguments.register(Key.of(GrillingKeys.PREFIX + "tavern_vinegar"),
-                section -> (node, arguments) -> getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin")
-                        ? "kaleidoscope_tavern:vinegar|kaleidoscope_grilling:vinegar_ingredient"
-                        : "minecraft:air");
+        this.templates.register();
         ConsumptionGuards.register(namespace(), getName());
         ClearSeasoningCrafting.register(this);
         GrillingMigrations.runOnLoad(this);
@@ -358,10 +389,12 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
             }, false);
         }
         manage(new OilMotionSync(this, this.worldOils));
+        this.templates.bind(getServer().getPluginManager());
     }
 
     @Override
     public void onDisable() {
+        this.templates.bind(null);
         try {
             super.onDisable();
         } finally {
