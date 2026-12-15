@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.plugin;
 
 import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior;
 import ict.minesunshineone.grilling.api.GrillAutomationApi;
 import ict.minesunshineone.grilling.block.entity.BookSupportPhysics;
 import ict.minesunshineone.grilling.block.entity.GrillController;
@@ -13,6 +14,7 @@ import ict.minesunshineone.grilling.compat.CookeryIntegration;
 import ict.minesunshineone.grilling.crop.GrassSeedDrops;
 import ict.minesunshineone.grilling.crop.NativeTreeCapture;
 import ict.minesunshineone.grilling.crop.PlantNeighborhoods;
+import ict.minesunshineone.grilling.crop.PepperSoil;
 import ict.minesunshineone.grilling.effect.GrillingEffects;
 import ict.minesunshineone.grilling.fluid.NativeOilWorld;
 import ict.minesunshineone.grilling.fluid.OilMotionSync;
@@ -217,7 +219,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 7; }
+    protected int requiredLibApiLevel() { return 8; }
 
     @Override
     protected int bstatsPluginId() { return 36044; }
@@ -296,6 +298,8 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     public void onLoad() {
         super.onLoad();
         ensurePepperTypesRegistered();
+        TemplateArguments.register(Key.of(GrillingKeys.PREFIX + "pepper_soil"),
+                section -> (node, arguments) -> PepperSoil.tagId());
         TemplateArguments.register(Key.of(GrillingKeys.PREFIX + "tavern_enabled"),
                 section -> (node, arguments) -> getServer().getPluginManager().isPluginEnabled("KaleidoscopeTavernPlugin"));
         // AIR makes the kitchen's conditional parser skip this recipe without stopping other recipes.
@@ -341,12 +345,16 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         super.onEnable();
         if (!isEnabled()) return;
         GrillingBehaviorRegistrar.registerAll(this);
+        manage(vatFluids.shareOils());
+        net.kaleidoscope.lib.plugin.IntegrationStatus.register(this, "共享油桶", vatFluids::sharingStatus);
         manage(net.kaleidoscope.lib.block.ClientShapes.instance().register(this,
-                ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior.class));
+                GrillingCropBehavior.class, ict.minesunshineone.grilling.block.behavior.OilPotBehavior.class));
         for (String crop : List.of("canola_crop", "houttuynia_crop", "onion_crop", "sweet_potato_crop")) {
+            net.kaleidoscope.lib.block.CropRegistry.register(this, namespace() + ":" + crop,
+                    GrillingCropBehavior::growthAge, 7, GrillingCropBehavior::resetAfterSickle);
             registerBlockShape(namespace() + ":" + crop, state -> {
-                var behavior = state.behavior().getFirst(ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior.class);
-                return new double[][]{{0, 0, 0, 16, (behavior.getAge(state) + 1) * 2, 16}};
+                int age = GrillingCropBehavior.growthAge(state);
+                return age < 0 ? new double[0][] : new double[][]{{0, 0, 0, 16, (age + 1) * 2, 16}};
             }, false);
         }
         manage(new OilMotionSync(this, this.worldOils));

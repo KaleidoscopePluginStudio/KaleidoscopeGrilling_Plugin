@@ -24,7 +24,7 @@ import java.util.concurrent.CancellationException;
 
 public final class PepperSaplingBehavior extends BukkitBlockBehavior implements RandomTickBlock,BonemealableBlock {
     private static final Key LOG=Key.of("kaleidoscope_grilling:pepper_log"),LEAVES=Key.of("kaleidoscope_grilling:pepper_leaves");
-    private static final Object DIRT=net.momirealms.craftengine.bukkit.util.BlockTags.getOrCreate(Key.of(PepperTreePlan.SOIL_TAG));
+    private final Object soil = PepperSoil.nativeTag();
     private final Property<Integer> stage;
     private final KaleidoscopeGrillingPlugin plugin;
     public PepperSaplingBehavior(BlockDefinition block,ConfigSection section,KaleidoscopeGrillingPlugin plugin) {
@@ -80,7 +80,7 @@ public final class PepperSaplingBehavior extends BukkitBlockBehavior implements 
         var plan=PepperTreePlan.create(bound->PepperNative.nextInt(random,bound),()->PepperNative.nextFloat(random),
                 y->{if(y==0)return true;if(origin.y()+y>=world.getMaxHeight())return false;Object nativeState=BlockStateUtils.blockDataToBlockState(read.apply(new PepperTreePlan.Pos(0,y,0)));return BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isAir(nativeState)||BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isReplaceable(nativeState);},
                 pos->BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isAir(BlockStateUtils.blockDataToBlockState(read.apply(pos))),
-                BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.is$1(BlockStateUtils.blockDataToBlockState(reads.get(ground)),DIRT));
+                BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.is$1(BlockStateUtils.blockDataToBlockState(reads.get(ground)),soil));
         if(plan.isEmpty()) return;
         var leafStates = new PepperLeafPalette(leaves.defaultState());
         for(var cell:plan)reads.computeIfAbsent(target.apply(cell.pos()),block->block.getBlockData().clone());

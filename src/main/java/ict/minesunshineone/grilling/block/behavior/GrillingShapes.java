@@ -80,11 +80,14 @@ public final class GrillingShapes implements Listener,AutoCloseable {
         Object[] bottles=ApplianceShapes.BOTTLES.stream().map(box->box(box.x(),box.y(),box.z(),box.maxX(),box.maxY(),box.maxZ())).toArray();var plate=ApplianceShapes.PLATE;
         var grillShape=new Shape(null,null,false,Map.copyOf(grill),null);var rackShape=new Shape(null,null,false,Map.copyOf(racks),null);
         var bottlesShape=new Shape(null,null,false,null,bottles);var plateShape=new Shape(box(plate.x(),plate.y(),plate.z(),plate.maxX(),plate.maxY(),plate.maxZ()),null,false,null,null);
+        // Keep the stock client's step height even though the selectable vessel is taller.
+        var oilPot = new Shape(box(5,0,5,11,10,11), box(0,0,0,16,7,16), false, null, null);
         var leafShape=new Shape(box(0,0,0,16,16,16),box(0,15,0,16,16,16),true,null,null);var saplingShape=new Shape(box(2,0,2,14,12,14),EMPTY,false,null,null);
         for(var definition:CraftEngineBlocks.loadedBlocks().values()) for(var state:definition.variantProvider().states()) {
             boolean leaves=state.behavior().getFirst(PepperLeavesBehavior.class)!=null,sapling=state.behavior().getFirst(PepperSaplingBehavior.class)!=null,bottleBlock=state.behavior().getFirst(SeasoningBottleBehavior.class)!=null;
             Shape shape=leaves?leafShape:sapling?saplingShape:state.behavior().getFirst(GrillBehavior.class)!=null?grillShape:state.behavior().getFirst(AdvancedRackBehavior.class)!=null?rackShape:
-                    bottleBlock?bottlesShape:state.behavior().getFirst(SkewerPlateBehavior.class)!=null?plateShape:null;
+                    bottleBlock?bottlesShape:state.behavior().getFirst(SkewerPlateBehavior.class)!=null?plateShape:
+                    state.behavior().getFirst(OilPotBehavior.class)!=null && state.visualBlockState().ownerId().asString().equals("minecraft:soul_campfire")?oilPot:null;
             if(shape==null)continue;
             Object nativeState=state.customBlockState().minecraftState();var owner=(DelegatingBlock)BlockStateUtils.getBlockOwner(nativeState);
             var bound=bindings.get(owner);

@@ -134,6 +134,9 @@ final class GrillingBehaviorRegistrar {
         plugin.registerParser(pepperWorldgen);
         pm.registerEvents(pepperWorldgen, plugin);
         pepperWorldgen.install();
+        net.kaleidoscope.lib.plugin.IntegrationStatus.register(plugin, "花椒树", () ->
+                (pepperWorldgen.generationReady() ? "植被阶段已启用" : "植被阶段未就绪")
+                        + "，土壤 #" + ict.minesunshineone.grilling.crop.PepperSoil.tagId());
 
         plugin.setPlantNeighborhoods(plugin.manageResource(new PlantNeighborhoods(plugin)));
         BookSupportPhysics bookSupport = plugin.manageResource(new BookSupportPhysics(plugin));

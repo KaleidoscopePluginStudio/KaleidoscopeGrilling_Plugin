@@ -12,6 +12,8 @@ public final class SkewerIndex {
         for (SkewerRecipe recipe : recipes) {
             raw.putIfAbsent(recipe.raw(), recipe); any.putIfAbsent(recipe.raw(), recipe);
             if (!recipe.cooked().isEmpty()) { uncooked.add(recipe.raw()); any.putIfAbsent(recipe.cooked(), recipe); }
+            // A missing slot must not admit partial inputs; previously threaded skewers remain usable.
+            if (recipe.ingredients().stream().anyMatch(Set::isEmpty)) continue;
             for (Set<String> group : recipe.ingredients()) ingredients.addAll(group);
             for (String id : recipe.ingredients().getFirst()) first.computeIfAbsent(id, unused -> new ArrayList<>()).add(recipe);
         }

@@ -1,0 +1,16 @@
+# Separate from the raw_meats defaults so upgrades also install these tags on edited packs.
+item_tags:
+  c:foods/raw_beef:
+    - craftengine:kaleidoscope_grilling:beef_chunks
+  c:foods/raw_chicken:
+    - craftengine:kaleidoscope_grilling:chicken_skin
+    - craftengine:kaleidoscope_grilling:chicken_wing
+  c:vegetables:
+    - craftengine:kaleidoscope_grilling:houttuynia
+    - craftengine:kaleidoscope_grilling:onion
+    - craftengine:kaleidoscope_grilling:sweet_potato
+  c:crops:
+    - craftengine:kaleidoscope_grilling:houttuynia
+    - craftengine:kaleidoscope_grilling:onion
+    - craftengine:kaleidoscope_grilling:sweet_potato
+    - craftengine:kaleidoscope_grilling:canola_seeds

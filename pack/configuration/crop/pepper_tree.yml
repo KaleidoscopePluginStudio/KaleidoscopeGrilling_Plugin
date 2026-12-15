@@ -1,3 +1,11 @@
+templates:
+  kaleidoscope_grilling:pepper_soil_check:
+    type: bush_block
+    bottom_blocks:
+      - minecraft:farmland
+    bottom_block_tags:
+      - ${soil}
+    max_height: 1
 items:
   kaleidoscope_grilling:pepper_log:
     material: minecraft:paper
@@ -258,12 +266,10 @@ blocks:
         step: minecraft:block.grass.step
         fall: minecraft:block.grass.fall
     behaviors:
-      - type: bush_block
-        bottom_blocks:
-          - minecraft:farmland
-        bottom_block_tags:
-        - kaleidoscope_grilling:pepper_tree_soil
-        max_height: 1
+      - template: kaleidoscope_grilling:pepper_soil_check
+        arguments:
+          soil:
+            type: kaleidoscope_grilling:pepper_soil
       - type: liquid_flowable_block
       - type: kaleidoscope_grilling:pepper_sapling
     states:

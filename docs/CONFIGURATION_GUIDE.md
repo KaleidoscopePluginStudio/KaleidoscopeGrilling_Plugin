@@ -213,7 +213,7 @@ plugins/CraftEngine/resources/kaleidoscope_grilling/
   - `appliance/advanced_rack.yml` 中的 `config_factory#advanced_rack_visuals` 批量生成 5 级调料槽展示模型（`advanced_rack_0`–`4`）。
 - **MC 版本组件门控（`$$>=26.3` / `$$<26.3` / `$$>=1.21.9`）**：
   - 燃料与堆肥组件（如 `pepper_log`、`pepper_sapling`、`canola_seeds` 等）在 MC 26.3+ 使用 `minecraft:cooking_fuel` / `minecraft:compostable`，旧版通过 `$$<26.3` 回退 `fuel_time` 与 `compost_probability`。
-  - `oil_pot` 方块在 `$$>=1.21.9` 使用 `minecraft:oxidized_copper_lantern`（`transparent: true`）作为载体，在 `$$<1.21.9` 自动回退至 `minecraft:barrier`。
+  - `oil_pot` 各方向、各档油量共用厨房已有的透明熄灭灵魂营火载体。壶本身不发光；服务端与增强端的选取轮廓为 6×10×6，行走碰撞仍与原版载体一致。
 
 ---
 
