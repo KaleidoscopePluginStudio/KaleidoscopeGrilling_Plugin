@@ -1,3 +1,22 @@
+# 本目录的 items.yml、effects.yml、recipes.yml 分别控制单件物品、食用效果和配方。
+# 首次加载 CE 后自动生成，升级只追加新 ID。修改这三份文件后执行 /ce reload all。
+# 玩法开关：旧配置缺项默认开启。除标明需重启的项目外，修改后执行 /ce reload all。
+features:
+  # 打草额外掉落油菜籽、红薯和洋葱，不影响原版掉落。
+  grass-seed-drops: true
+  # 烧烤食品的效果表和特殊烤串被动。秘制串内部食材分别由原提供方控制。
+  food-effects: true
+  # 向村庄箱子和下界要塞箱子追加烧烤战利品。
+  chest-loot: true
+  # 烤架的烟雾与火焰，不影响烤制和音效。
+  grill-particles: true
+  # 油液的熔岩和火焰粒子，不影响流动和碰撞。
+  oil-particles: true
+  # 新区域自然生成花椒树，不影响已种下的树苗和骨粉催生。
+  pepper-tree-worldgen: true
+  # 下界要塞自然生成时替换疣田植株。
+  fortress-wart-replacement: true
+
 skewer-ingredients:
   - kaleidoscope_grilling:beef_chunks
   - kaleidoscope_grilling:carrot_dice
@@ -46,11 +65,21 @@ seasoning-ingredients:
 press-stones:
   - '#kaleidoscope_grilling:press_stones'
 hot-food:
+  # 仅控制资源包角标；不影响加热、倒计时、食用增益或独立客户端功能。修改后重新生成并下发包。
+  resource-pack-badge: true
+  # 使用独立模型的自定义热食可在这里补充模型 ID，例如 ["example:my_dish"]。不能指定原版非食品。
+  extra-models: []
   cookery-integration: true
   saturation-percent: 125
   smelted-food: false
   smelted-seconds: 30
 skewers:
+  ordinary:
+    # 保留原版致命伤害。0 关闭；可改成常规伤害值，如 6.0。
+    damage: 3.4028234663852886E+38
+    invincible-block-chance: 0.5
+  golden:
+    spark-count: 18
   eating-animations: true
   allow-full-hunger: true
   intercept-kitchen-table: true
@@ -63,3 +92,14 @@ metrics:
 update-checker:
   enabled: true
   notify-op: true
+
+# 玩法参数（时间均按对应键名标注的单位）
+seasoning:
+  effect-ticks: 3600
+  numb-ticks: 900
+  numb-threshold: 4
+passives:
+  dragon-health: 6
+  dragon-health-strong: 10
+  revive-health: 1
+  poisoning-ticks: 12000

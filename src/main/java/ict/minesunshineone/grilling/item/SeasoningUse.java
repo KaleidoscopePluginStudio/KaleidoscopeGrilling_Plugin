@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.render.GrillSoundPackets;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -69,6 +71,7 @@ public final class SeasoningUse implements AutoCloseable {
         if (this.closed || !this.plugin.isEnabled() || !Bukkit.isOwnedByCurrentRegion(actor) || original.getAmount() != 1) {
             throw new IllegalStateException("Pending seasoning finish requires one item in its entity region");
         }
+        if (!CraftingPolicy.allowedResult(GrillingKeys.SPECIAL_SEASONING)) return original;
         ItemStack result = SeasoningData.finish(original, this.plugin);
         if (result == null) {
             throw new IllegalStateException("Finished seasoning definition unavailable; pending item retained");

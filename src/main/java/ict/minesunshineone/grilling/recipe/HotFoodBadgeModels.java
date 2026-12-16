@@ -10,7 +10,10 @@ import java.util.*;
 public final class HotFoodBadgeModels {
     public static final String MODEL="kaleidoscope_grilling:item/ported/hot_food_badge",MARKER="kaleidoscope_grilling:hot_badge";
     public static final String PREDICATE="{PublicBukkitValues:{\""+MARKER+"\":1b}}";
-    private static final Gson JSON=new Gson();
+    private static final Gson JSON = new Gson();
+    private static final java.util.regex.Pattern SPRITE = java.util.regex.Pattern.compile("[a-z0-9_]+");
+    private static final java.util.regex.Pattern CUSTOM_MODEL = java.util.regex.Pattern.compile(
+            "[a-z0-9_-][a-z0-9_.-]*:[a-z0-9_-][a-z0-9_./-]*");
     private HotFoodBadgeModels(){ }
     public static JsonObject wrap(JsonObject source){
         // shortcut: vanilla cuboid submodels inherit item foil; isolating badge glint needs a client rendering path.
@@ -33,18 +36,56 @@ public final class HotFoodBadgeModels {
         }else if(node.isJsonArray())for(var child:node.getAsJsonArray())if(decorated(child))return true;
         return false;
     }
-    public static void apply(Path root,Map<String,JsonObject> vanilla,Map<String,byte[]> assets)throws IOException{
-        root=root.toRealPath();
-        for(var entry:assets.entrySet()){Path file=root.resolve(entry.getKey()).normalize();if(!file.startsWith(root))throw new IOException("Invalid badge asset path");Files.createDirectories(file.getParent());if(!Files.exists(file))Files.write(file,entry.getValue());}
-        for(var entry:vanilla.entrySet()){
-            String[] id=entry.getKey().split(":",2);if(id.length!=2||!id[0].matches("[a-z0-9_.-]+")||!id[1].matches("[a-z0-9_./-]+")||id[1].contains(".."))throw new IOException("Invalid preset item model key");
-            Path file=root.resolve("assets/"+id[0]+"/items/"+id[1]+".json").normalize();if(!file.startsWith(root))throw new IOException("Preset path escaped pack");if(!Files.exists(file)){Files.createDirectories(file.getParent());Files.writeString(file,JSON.toJson(entry.getValue()),StandardCharsets.UTF_8);}
+    public static void apply(Path root, Set<String> vanillaFoods, Set<String> cookedModels,
+                             Map<String, byte[]> assets) throws IOException {
+        root = root.toRealPath();
+        for (var entry : assets.entrySet()) {
+            Path file = root.resolve(entry.getKey()).normalize();
+            if (!file.startsWith(root)) throw new IOException("Invalid badge asset path");
+            Files.createDirectories(file.getParent());
+            if (!Files.exists(file)) Files.write(file, entry.getValue());
         }
-        try(var paths=Files.walk(root)){
-            for(Path file:paths.filter(Files::isRegularFile).filter(path->path.toString().endsWith(".json")).toList()){
-                Path relative=root.relativize(file);boolean item=false;for(int index=0;index+3<relative.getNameCount();index++)if(relative.getName(index).toString().equals("assets")&&relative.getName(index+2).toString().equals("items")){item=true;break;}if(!item)continue;
-                try{String before=Files.readString(file,StandardCharsets.UTF_8);var original=JsonParser.parseString(before).getAsJsonObject();var updated=wrap(original);if(updated!=original)Files.writeString(file,JSON.toJson(updated),StandardCharsets.UTF_8);}
-                catch(RuntimeException error){throw new IOException("Cannot decorate item model "+relative,error);}
+        // Only plain edible item sprites need a fallback. Never synthesize custom models or
+        // let an arbitrary recipe result opt a non-food minecraft model into decoration.
+        Map<String, String> targets = new HashMap<>();
+        for (String name : vanillaFoods) {
+            if (SPRITE.matcher(name).matches()) targets.put("minecraft/items/" + name + ".json", name);
+        }
+        for (String id : cookedModels) {
+            if (id == null || id.startsWith("minecraft:") || id.contains("..")
+                    || !CUSTOM_MODEL.matcher(id).matches()) continue;
+            targets.put(id.replace(":", "/items/") + ".json", null);
+        }
+        decorate(root.resolve("assets"), targets, true);
+        // Existing overlay definitions take precedence over the base; do not create shadows.
+        try (var children = Files.list(root)) {
+            for (Path child : children.filter(Files::isDirectory).toList()) {
+                Path overlay = child.resolve("assets");
+                if (Files.isDirectory(overlay)) decorate(overlay, targets, false);
+            }
+        }
+    }
+
+    private static void decorate(Path assets, Map<String, String> targets, boolean base) throws IOException {
+        for (var target : targets.entrySet()) {
+            Path file = assets.resolve(target.getKey());
+            String sprite = target.getValue();
+            try {
+                JsonObject original;
+                if (Files.isRegularFile(file)) {
+                    original = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+                } else if (base && sprite != null && !Files.exists(file)) {
+                    var model = new JsonObject();
+                    model.addProperty("type", "minecraft:model");
+                    model.addProperty("model", "minecraft:item/" + sprite);
+                    original = new JsonObject();
+                    original.add("model", model);
+                    Files.createDirectories(file.getParent());
+                } else continue;
+                var updated = wrap(original);
+                if (updated != original) Files.writeString(file, JSON.toJson(updated), StandardCharsets.UTF_8);
+            } catch (RuntimeException error) {
+                throw new IOException("Cannot decorate item model " + file, error);
             }
         }
     }

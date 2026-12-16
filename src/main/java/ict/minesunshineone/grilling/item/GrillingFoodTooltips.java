@@ -88,7 +88,8 @@ public final class GrillingFoodTooltips implements NetworkItemProcessor, Listene
 
     @Override
     public boolean applyNetworkItem(NetworkItemBuildContext context, NetworkItemData data) {
-        if (this.closed || !this.plugin.isEnabled() || CraftEngine.instance().isReloading() || shouldSkip(context.source())) {
+        if (this.closed || !this.plugin.isEnabled() || !this.plugin.features().enabled("food-effects")
+                || CraftEngine.instance().isReloading() || shouldSkip(context.source())) {
             return false;
         }
         try {

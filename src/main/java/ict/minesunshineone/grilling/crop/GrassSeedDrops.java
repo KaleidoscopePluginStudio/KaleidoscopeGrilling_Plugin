@@ -10,6 +10,7 @@ import org.bukkit.event.*;
 import org.bukkit.event.block.BlockBreakEvent;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 /** CE evaluates at HIGH; defer just the grass seeds until protection listeners have finished. */
 public final class GrassSeedDrops implements Listener, AutoCloseable {
@@ -19,11 +20,16 @@ public final class GrassSeedDrops implements Listener, AutoCloseable {
     private final Map<Thread, Deque<Break>> pending = new ConcurrentHashMap<>();
     private volatile boolean closed;
 
-    public GrassSeedDrops() { installed = this; }
+    private final BooleanSupplier enabled;
+
+    public GrassSeedDrops(BooleanSupplier enabled) {
+        this.enabled = enabled;
+        installed = this;
+    }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void begin(BlockBreakEvent event) {
-        if (!closed && event.getBlock().getType() == Material.SHORT_GRASS) {
+        if (!closed && event.getBlock().getType() == Material.SHORT_GRASS && enabled.getAsBoolean()) {
             var thread = Thread.currentThread();
             var stack = pending.computeIfAbsent(thread, ignored -> new ArrayDeque<>());
             stack.addLast(new Break(event, new ArrayList<>()));
@@ -57,7 +63,7 @@ public final class GrassSeedDrops implements Listener, AutoCloseable {
             if (candidate.event == event) { current = candidate; iterator.remove(); break; }
         }
         if (stack.isEmpty()) pending.remove(thread, stack);
-        if (current == null || closed || event.isCancelled() || !event.isDropItems()
+        if (current == null || closed || !enabled.getAsBoolean() || event.isCancelled() || !event.isDropItems()
                 || !GameRuleCompat.blockDrops(event.getBlock().getWorld())) return;
         for (var drop : current.drops) {
             if (closed || event.isCancelled() || !event.isDropItems()

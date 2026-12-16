@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.api.OilPressContainerApi;
 import ict.minesunshineone.grilling.api.OilPressApi;
 import ict.minesunshineone.grilling.block.entity.render.OilPressAnimation;
@@ -73,13 +75,27 @@ public final class OilPressController extends WorkstationController {
         ItemStack next=prepareCake(item);if(next==null)return false;
         inputs.clear(); inputs.add(next); changed(); return true;
     }
-    private ItemStack prepareCake(ItemStack item){return !owned()||!Items.id(item).equals(CAKE)||cakes()>=OilPressProcess.CAPACITY?null:Items.create(CAKE,cakes()+1);}
+    private boolean pressAllowed() {
+        if (!CraftingPolicy.restricted()) return true;
+        var batch = Collections.nCopies(4, CAKE);
+        var recipe = plugin.recipes().match(station, batch);
+        return recipe != null && CraftingPolicy.allowed(recipe.id(), recipe.result())
+                && (recipe.remainder().isEmpty() || CraftingPolicy.allowedResult(recipe.remainder()));
+    }
+    private ItemStack prepareCake(ItemStack item){return !owned()||!pressAllowed()||!Items.id(item).equals(CAKE)||cakes()>=OilPressProcess.CAPACITY?null:Items.create(CAKE,cakes()+1);}
     private int power(ItemStack held) {
         return ict.minesunshineone.grilling.item.OilPressTools.progress(held,plugin.getConfig().getStringList("press-stones"));
     }
     @Override public void interact(Player player) { interact(player, EquipmentSlot.HAND); }
     public void interact(Player player, EquipmentSlot hand) {
         if (!owned() || !Bukkit.isOwnedByCurrentRegion(player)) return;
+        if (!pressAllowed() && outputs.isEmpty()) {
+            if (player.getInventory().getItem(hand).isEmpty() && !inputs.isEmpty()) {
+                var before = copyItems(inputs);
+                claim(player, before, () -> before.equals(inputs), () -> { inputs.clear(); process.completed(); });
+            }
+            return;
+        }
         if (process.waiting) { inspectForContainer(); return; }
         ItemStack held = player.getInventory().getItem(hand);
         if (held.isEmpty() && !outputs.isEmpty()) { returnItems(player,outputs,outputs.size()); return; }
@@ -87,7 +103,7 @@ public final class OilPressController extends WorkstationController {
             ItemStack next=prepareCake(held);
             if(next==null){player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.press_full"));return;}
             var before=copyItems(inputs);ItemStack original=held.clone(),remaining=player.getGameMode()==org.bukkit.GameMode.CREATIVE?original:original.asQuantity(original.getAmount()-1);
-            if(replaceHand(player,hand,original,remaining,()->before.equals(inputs)&&!process.waiting,()->{inputs.clear();inputs.add(next);return true;}))playBlockSound(Sound.BLOCK_GRASS_PLACE,.8f,1);
+            if(replaceHand(player,hand,original,remaining,()->before.equals(inputs)&&!process.waiting&&pressAllowed(),()->{inputs.clear();inputs.add(next);return true;}))playBlockSound(Sound.BLOCK_GRASS_PLACE,.8f,1);
             return;
         }
         int power = power(held);
@@ -100,7 +116,7 @@ public final class OilPressController extends WorkstationController {
         player.sendActionBar(status());
     }
     private Component status() { return Component.translatable("message.kaleidoscope_grilling.press_status", Component.text(cakes()), Component.text(process.progress), Component.text(16)); }
-    public boolean addProgress(int power) { if (!owned() || !process.addProgress(power, cakes())) return false; changed(); return true; }
+    public boolean addProgress(int power) { if (!owned() || !pressAllowed() || !process.addProgress(power, cakes())) return false; changed(); return true; }
     public InspectionResult inspectForContainer(){
         if(!owned()||!process.waiting)return InspectionResult.NOT_WAITING;
         return tryFinish()?InspectionResult.COMPLETED:InspectionResult.WAITING;
@@ -119,7 +135,7 @@ public final class OilPressController extends WorkstationController {
         sync();
     }
     private boolean tryFinish() {
-        if (!owned() || CraftEngine.instance().isReloading() || cakes()!=4 || process.progress<OilPressProcess.REQUIRED&&!process.waiting) return false;
+        if (!owned() || CraftEngine.instance().isReloading() || !pressAllowed() || cakes()!=4 || process.progress<OilPressProcess.REQUIRED&&!process.waiting) return false;
         long activation=plugin.activation(),generation=plugin.contentGeneration();
         var recipe = plugin.recipes().match(station, Collections.nCopies(4, CAKE));
         var fluid = recipe == null ? null : grilling().vatFluids().filled(recipe.result());
@@ -134,7 +150,7 @@ public final class OilPressController extends WorkstationController {
         java.util.function.BooleanSupplier same=()->sourceOwned()&&blockEntity.world==ownerWorld&&ownerWorld.getBlockEntityAtIfLoaded(blockEntity.pos,false)==blockEntity
                 &&before.equals(inputs)&&process.progress==progress&&process.delay==delay&&process.waiting==waiting;
         java.util.function.BooleanSupplier valid=()->same.getAsBoolean()&&lifecycle==version&&blockEntity.blockState==state&&CraftEngineBlocks.getCustomBlockState(location().getBlock())==state
-                &&plugin.activation()==activation&&plugin.contentGeneration()==generation;
+                &&plugin.activation()==activation&&plugin.contentGeneration()==generation&&pressAllowed();
         var status=new OilPressContainerApi.Status[]{OilPressContainerApi.Status.REGION_UNAVAILABLE};boolean done=false;finishing=true;
         try{
             status[0]=OilPressContainerApi.probeNearby(location(),recipe.count());
@@ -229,7 +245,7 @@ public final class OilPressController extends WorkstationController {
         @Override public void setMaxStackSize(int size) { }
         @Override public WorldPosition position() { return blockEntity.world == null ? null : new WorldPosition(blockEntity.world.world(), blockEntity.pos); }
         @Override public int[] getSlotsForFace(Direction direction) { return owned() ? ALL_SLOTS : NO_SLOTS; }
-        @Override public boolean canPlaceItem(int slot, Item item) { return slot == 0 && owned() && cakes() < 4 && item.id().asString().equals(CAKE); }
+        @Override public boolean canPlaceItem(int slot, Item item) { return slot == 0 && owned() && cakes() < 4 && item.id().asString().equals(CAKE) && pressAllowed(); }
         @Override public boolean canPlaceItemThroughFace(int slot, Item item, Direction direction) { return canPlaceItem(slot, item); }
         @Override public boolean canTakeItemThroughFace(int slot, Item item, Direction direction) { return false; }
         @Override public void onOpen(HumanEntity player) { }

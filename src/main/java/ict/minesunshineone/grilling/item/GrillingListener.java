@@ -1,5 +1,10 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.ItemPolicy;
+
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+import net.kaleidoscope.lib.recipe.GameplaySettings;
+
 import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.util.PreparedPlayerOutput;
@@ -80,7 +85,12 @@ public final class GrillingListener implements Listener {
         if (ingredients.size() >= 3) return;
         ingredients.add(ingredient.asOne());
         var recipe = plugin.skewers().match(ingredients);
-        ItemStack result = Items.create(recipe == null ? "kaleidoscope_grilling:" + (ingredients.size() == 3 ? "raw_secret_skewer" : "unfinished_skewer") : recipe.result(), 1);
+        // Match before filtering: a disabled exact recipe must not become a secret skewer.
+        String recipeId = recipe == null ? null : recipe.raw();
+        String resultId = recipe != null ? recipe.result() : ingredients.size() == 3
+                ? GrillingKeys.RAW_SECRET_SKEWER : GrillingKeys.UNFINISHED_SKEWER;
+        if (!CraftingPolicy.allowed(recipeId, resultId)) { event.setCancelled(true); return; }
+        ItemStack result = Items.create(resultId, 1);
         if (result == null) return;
         try { if (recipe == null || recipe.threadingResult().isEmpty()) {SkewerData.threadingVariants(offhand,result,ingredients.size());SkewerData.write(result, ingredients, ingredients.size() == 3 && recipe == null ? player : null,plugin);} }
         catch(IllegalArgumentException invalid){event.setCancelled(true);invalid(player);return;}
@@ -89,7 +99,8 @@ public final class GrillingListener implements Listener {
         var nextMain=player.getGameMode()==org.bukkit.GameMode.CREATIVE?ingredient:ingredient.asQuantity(ingredient.getAmount()-1);
         event.setCancelled(true);
         if(!PreparedPlayerOutput.replaceHands(player,ingredient,offhand,nextMain,result,rewards,plugin,
-                ()->sameContent(activation,generation)&&!player.isSneaking(),()->sameContent(activation,generation)&&!player.isSneaking()))return;
+                () -> sameContent(activation, generation) && !player.isSneaking() && CraftingPolicy.allowed(recipeId, resultId),
+                () -> sameContent(activation, generation) && !player.isSneaking() && CraftingPolicy.allowed(recipeId, resultId))) return;
         if(recipe!=null||ingredients.size()>=3)plugin.advancements().award(player,"looking_the_part");
         player.getWorld().playSound(player.getLocation(),"kaleidoscope_grilling:action_success",.7f,1);
         player.sendMessage("穿串 " + ingredients.size() + "/3");
@@ -109,15 +120,20 @@ public final class GrillingListener implements Listener {
 
     public void foodEffects(LivingEntity actor, ItemStack food) {
         String id = Items.id(food);
-        plugin.effectProfiles().applyEffects(actor,effects(net.momirealms.craftengine.bukkit.util.ItemStackUtils.wrap(food),plugin),plugin.effects());
+        boolean enabled = plugin.features().enabled("food-effects") && GameplaySettings.foodEnabled(id);
+        if (enabled) plugin.effectProfiles().applyEffects(actor, effects(
+                net.momirealms.craftengine.bukkit.util.ItemStackUtils.wrap(food), plugin), plugin.effects());
+        // Nested consumption also returns containers. Its effects belong to each ingredient's provider.
         if (SkewerData.secret(food)) for (ItemStack ingredient : SkewerData.effective(food))
             if (SkewerDataFood.edible(ingredient)) ingredientConsumption.consume(actor, ingredient);
+        if (!enabled || !ItemPolicy.special(id)) return;
         if (id.equals("kaleidoscope_grilling:ordinary_skewer")) plugin.effects().cursedSkewer(actor);
         if (id.equals("kaleidoscope_grilling:grilled_golden_skewer")) plugin.effects().goldenSkewer(actor);
     }
 
     static List<net.kaleidoscope.lib.effect.EffectProfiles.Effect> effects(net.momirealms.craftengine.core.item.Item item,KaleidoscopeGrillingPlugin plugin){
         String id=item.id().asString();
+        if (!plugin.features().enabled("food-effects") || !GameplaySettings.foodEnabled(id)) return List.of();
         var effects=plugin.effectProfiles().effects(id,1);
         if(QUALITY_EFFECT_FOODS.contains(id)&&plugin.getServer().getPluginManager().isPluginEnabled("KaleidoscopeCookeryPlugin")){
             var tag=item.getSparrowTag("kaleidoscopecookery:dish_quality");

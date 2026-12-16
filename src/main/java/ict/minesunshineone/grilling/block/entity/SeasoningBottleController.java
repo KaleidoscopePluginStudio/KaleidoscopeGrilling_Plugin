@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.block.WorkstationController;
 import net.kaleidoscope.lib.block.ItemDisplaySlots;
@@ -93,14 +95,19 @@ public final class SeasoningBottleController extends WorkstationController {
             if (inputs.isEmpty()) return true;
             ItemStack result = inputs.getLast().asOne();
             var values = SeasoningData.ingredients(result);
-            if (Items.id(result).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE) && grilling().seasonings().hasBase(values)) {
+            // A disabled conversion must still allow pickup of the original bottle and its contents.
+            boolean convert = Items.id(result).equals(GrillingKeys.EMPTY_SEASONING_BOTTLE)
+                    && grilling().seasonings().hasBase(values) && CraftingPolicy.allowedResult(GrillingKeys.PENDING_SEASONING);
+            if (convert) {
                 result = SeasoningData.pending(result,grilling());
                 if (result == null) return false;
                 SeasoningData.ingredients(result, values);
             }
             SeasoningData.refresh(result, grilling());
             boolean last=inputs.size()==1;
-            if(!replaceHand(player,hand,held,result,same,()->{if(last)return removeForPickup();inputs.removeLast();return true;}))return true;
+            if (!replaceHand(player, hand, held, result,
+                    () -> same.getAsBoolean() && (!convert || CraftingPolicy.allowedResult(GrillingKeys.PENDING_SEASONING)),
+                    () -> { if (last) return removeForPickup(); inputs.removeLast(); return true; })) return true;
             syncCount();
             if(Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld()){
                 origin.getWorld().playSound(origin,"kaleidoscope_grilling:seasoning_bottle_place",1,1);
@@ -125,7 +132,8 @@ public final class SeasoningBottleController extends WorkstationController {
             return true;
         }
         ItemStack remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
-        if(!replaceHand(player,hand,held,remaining,same,()->{inputs.set(inputs.size()-1,result);return true;}))return true;
+        if (!replaceHand(player, hand, held, remaining, () -> same.getAsBoolean() && SeasoningData.canMix(),
+                () -> { inputs.set(inputs.size()-1, result); return true; })) return true;
         if(!Bukkit.isOwnedByCurrentRegion(player)||player.getWorld()!=origin.getWorld())return true;
         grilling().advancements().seasoningAdded(player,SeasoningData.ingredients(result));
         if(!Bukkit.isOwnedByCurrentRegion(player)||player.getWorld()!=origin.getWorld())return true;Location center=origin.add(.5,.7,.5);

@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.item.PlacementTooltips;
@@ -60,6 +62,7 @@ public final class SeasoningData {
         Key id = Items.key(bottle);
         if (!BOTTLES.contains(id) || bottle.getAmount() != 1 || id.equals(SPECIAL)
                 || !plugin.seasonings().accepts(ingredient)) return null;
+        if (!canMix()) return null;
         List<String> values = new ArrayList<>(ingredients(bottle));
         if (values.size() >= SeasoningRules.CAPACITY) return null;
         values.add(ingredient);
@@ -69,11 +72,17 @@ public final class SeasoningData {
         }
         refresh(result, plugin); return result;
     }
+    public static boolean canMix() {
+        return CraftingPolicy.allowedResult(GrillingKeys.PENDING_SEASONING)
+                && CraftingPolicy.allowedResult(GrillingKeys.SPECIAL_SEASONING);
+    }
+
     public static ItemStack pending(ItemStack bottle, KaleidoscopeGrillingPlugin plugin) {
         if (!Items.key(bottle).equals(EMPTY) || bottle.getAmount() != 1 || !plugin.seasonings().hasBase(ingredients(bottle))) return null;
         return makePending(bottle, plugin);
     }
     private static ItemStack makePending(ItemStack bottle, KaleidoscopeGrillingPlugin plugin) {
+        if (!CraftingPolicy.allowedResult(GrillingKeys.PENDING_SEASONING)) return null;
         ItemStack result = changeType(bottle, GrillingKeys.PENDING_SEASONING); if (result != null) refresh(result, plugin); return result;
     }
     private static ItemStack changeType(ItemStack original,String id){
@@ -193,7 +202,8 @@ public final class SeasoningData {
     public static void apply(LivingEntity player, ItemStack food, KaleidoscopeGrillingPlugin plugin) {
         var effects = plugin.seasonings().effects(ingredients(food));
         int multiplier = SeasoningRules.multiplier(effects.duration());
-        int duration = 3600 * multiplier;
+        var settings = plugin.parameters();
+        int duration = settings.effectTicks() * multiplier;
         apply(player, effects.speed(), PotionEffectType.SPEED, duration);
         apply(player, effects.strength(), PotionEffectType.STRENGTH, duration);
         long totem = effects.totem();
@@ -203,8 +213,8 @@ public final class SeasoningData {
         }
         long dragon = effects.vitality();
         if (dragon > 0) plugin.effects().apply(player, "kaleidoscope_grilling:dragon_blood", duration, SeasoningRules.amplifier(dragon));
-        if (effects.numbness() >= 4)
-            plugin.effects().apply(player, "kaleidoscope_grilling:numb", 900 * multiplier, 0);
+        if (effects.numbness() >= settings.numbThreshold())
+            plugin.effects().apply(player, "kaleidoscope_grilling:numb", settings.numbTicks() * multiplier, 0);
     }
 
     private static void apply(LivingEntity player, long count, PotionEffectType type, int duration) {

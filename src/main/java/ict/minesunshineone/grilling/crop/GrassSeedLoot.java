@@ -8,12 +8,14 @@ import net.momirealms.craftengine.core.plugin.context.parameter.DirectContextPar
 import net.momirealms.craftengine.core.util.Key;
 import net.kaleidoscope.lib.compat.GameRuleCompat;
 import org.bukkit.World;
+import java.util.function.BooleanSupplier;
 
-public record GrassSeedLoot(float chance) implements LootFunction {
+public record GrassSeedLoot(float chance, BooleanSupplier enabled) implements LootFunction {
     public GrassSeedLoot {
         if (!Float.isFinite(chance) || chance < 0 || chance > 1) throw new IllegalArgumentException("Invalid seed chance");
     }
     @Override public Item apply(Item item, LootContext context) {
+        if (!enabled.getAsBoolean()) return item.count(0);
         int fortune = context.getOptionalParameter(DirectContextParameters.ITEM_IN_HAND)
                 .flatMap(hand -> hand.getEnchantment(Key.of("minecraft:fortune"))).map(Enchantment::level).orElse(0);
         int count = 1 + context.random().nextInt(Math.max(0, Math.min(Integer.MAX_VALUE - 1, fortune)) + 1);
