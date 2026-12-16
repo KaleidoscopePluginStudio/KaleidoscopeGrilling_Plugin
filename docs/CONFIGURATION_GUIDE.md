@@ -1,5 +1,7 @@
 # 📘 森罗物语 · 烟火 配置与开发手册
 
+> **服主入口**：[配置字段表、默认值、范围与重载方式](SETTINGS.md) · [本模块作物 ID 与产量设置](SETTINGS.md#planting)。下文保留 CE 行为与配方的详细写法。
+
 > 返回主说明文档：[README.md](../README.md)
 
 ## 基本标识与前置
@@ -11,7 +13,7 @@
 | **引导类（Bootstrapper）** | `ict.minesunshineone.grilling.plugin.GrillingBootstrap` |
 | **主命名空间** | `kaleidoscope_grilling:`（物品、方块、家具、行为、配方与效果） |
 | **纯展示模型命名空间** | `show:kaleidoscope_grilling/...` |
-| **必需前置** | **CraftEngine `26.11`** + **同版本 `KaleidoscopeCookeryPlugin`**（提供共享核心库 `net.kaleidoscope:kaleidoscope-lib` API Level `10` 与厨具联动） |
+| **必需前置** | **CraftEngine `26.11`** + **同版本 `KaleidoscopeCookeryPlugin`**（提供共享核心库 `net.kaleidoscope:kaleidoscope-lib` API Level `12` 与厨具联动） |
 | **可选联动** | **同版本 `KaleidoscopeTavernPlugin`**（启用酸辣粉使用酒馆米醋的可选配方模板与联动） |
 | **运行平台** | Paper / Folia `1.21.1–26.3`，Java `21+`（需完整冷启动以注册原生油流体与花椒树世界生成） |
 
@@ -88,7 +90,7 @@ skewer-ingredients:
   - minecraft:totem_of_undying
   - minecraft:tropical_fish
 
-# 调料瓶可接受的调味料清单（实际属性与色值在 pack/configuration/recipe/seasoning.yml 中定义）
+# 旧版清单，仅兼容保留。新增或修改调料请改 CE 的 configuration/recipe/seasoning.yml。
 seasoning-ingredients:
   - minecraft:redstone
   - minecraft:gunpowder
@@ -371,7 +373,7 @@ kaleidoscope_grilling:oils:
 
 ### 调整调料原料属性或颜色
 
-编辑 `configuration/recipe/seasoning.yml` 中的 `kaleidoscope_grilling:seasoning_ingredients`（并在 `config.yml` 的 `seasoning-ingredients` 保持同步）：
+编辑 `configuration/recipe/seasoning.yml` 中的 `kaleidoscope_grilling:seasoning_ingredients`（旧 `config.yml` 的 `seasoning-ingredients` 列表不注册调料）：
 - 修改 `kind`（`speed` / `strength` / `duration` / `totem` / `vitality` / `numbness` / `none`）、`base: true|false` 以及粒子 `colors`（十进制 RGB），保存后执行 `/kg reload` 与 `/ce reload all`。
 
 ### 调整油温（热食持续时间）或榨油/油壶参数

@@ -10,7 +10,7 @@ items:
   kaleidoscope_grilling:pepper_log:
     material: minecraft:paper
     data:
-      item_name: <!i><white>花椒原木
+      item_name: <!i><white><lang:block.kaleidoscope_grilling.pepper_log>
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
       $$>=26.3:
@@ -31,7 +31,7 @@ items:
   kaleidoscope_grilling:pepper_leaves:
     material: minecraft:paper
     data:
-      item_name: <!i><white>花椒树叶
+      item_name: <!i><white><lang:block.kaleidoscope_grilling.pepper_leaves>
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
       $$>=26.3:
@@ -47,7 +47,7 @@ items:
   kaleidoscope_grilling:pepper_sapling:
     material: minecraft:paper
     data:
-      item_name: <!i><white>花椒树苗
+      item_name: <!i><white><lang:block.kaleidoscope_grilling.pepper_sapling>
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
       $$>=26.3:
@@ -203,6 +203,8 @@ blocks:
                       id: minecraft:shears
                     - type: enchantment
                       predicate: minecraft:silk_touch>=1
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           conditions:
             - type: inverted
@@ -213,7 +215,7 @@ blocks:
                     id: minecraft:shears
                   - type: enchantment
                     predicate: minecraft:silk_touch>=1
-            - type: table_bonus
+            - type: kaleidoscopecookery:crop_table_bonus
               enchantment: minecraft:fortune
               chances:
                 - 0.1
@@ -223,6 +225,8 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:pepper_sapling
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           conditions:
             - type: inverted
@@ -233,7 +237,7 @@ blocks:
                     id: minecraft:shears
                   - type: enchantment
                     predicate: minecraft:silk_touch>=1
-            - type: table_bonus
+            - type: kaleidoscopecookery:crop_table_bonus
               enchantment: minecraft:fortune
               chances:
                 - 0.02
@@ -243,6 +247,8 @@ blocks:
           entries:
             - type: item
               item: minecraft:stick
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           conditions:
             - type: match_block_property
@@ -251,6 +257,8 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:sichuan_pepper
+          functions:
+            - type: kaleidoscopecookery:crop_drops
   kaleidoscope_grilling:pepper_sapling:
     settings:
       item: kaleidoscope_grilling:pepper_sapling
@@ -290,3 +298,5 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:pepper_sapling
+          functions:
+            - type: kaleidoscopecookery:crop_drops

@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.block.behavior;
 
+import net.kaleidoscope.lib.recipe.CropSettings;
+import net.kaleidoscope.lib.recipe.CropLoot;
 import ict.minesunshineone.grilling.crop.PepperNative;
 import ict.minesunshineone.grilling.crop.PlantNeighborhoods;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -93,7 +95,8 @@ public final class PepperLeavesBehavior extends WaterloggedBlockBehavior impleme
         if(!plugin.isEnabled())return;
         var before=BlockStateUtils.getOptionalCustomBlockState(args[0]).orElse(null);if(before==null)return;
         var target=CraftBlockProxy.INSTANCE.at(args[1],args[2]);var current=before;
-        if(!before.get(pepper) && PepperNative.nextInt(args[3],20)==0) {
+        var rule = CropSettings.of(before);
+        if(!before.get(pepper) && (rule.growth() == 1 ? PepperNative.nextInt(args[3],20)==0 : rule.grows(20))) {
             var grown=before.with(pepper,true);
             BlockGrowCompat.handleBlockGrowEvent(args[1],args[2],grown.customBlockState().minecraftState(),UpdateFlags.UPDATE_ALL);
             current=CraftEngineBlocks.getCustomBlockState(target);if(current==null || current.owner().value()!=blockDefinition)return;
@@ -125,13 +128,14 @@ public final class PepperLeavesBehavior extends WaterloggedBlockBehavior impleme
     }
     @Override public InteractionResult useOnBlock(UseOnContext context,ImmutableBlockState state) {
         if(!plugin.isEnabled())return InteractionResult.FAIL;
-        if(context.getPlayer()==null || !state.get(pepper))return InteractionResult.PASS;
+        if(context.getPlayer()==null || !state.get(pepper) || !CropSettings.of(state).hand())return InteractionResult.PASS;
         Player player=(Player)context.getPlayer().platformPlayer();World world=(World)context.getLevel().platformWorld();var pos=context.getClickedPos();
         Location location=new Location(world,pos.x(),pos.y(),pos.z());
         if(player.getGameMode()==GameMode.SPECTATOR || !Bukkit.isOwnedByCurrentRegion(player) || !PepperSaplingBehavior.owned(world,pos.x(),pos.y(),pos.z())
                 || !BukkitCraftEngine.instance().antiGriefProvider().test(player,Flag.INTERACT,location))return InteractionResult.FAIL;
-        var drops=new ArrayList<org.bukkit.inventory.ItemStack>();var result=Items.create("kaleidoscope_grilling:sichuan_pepper",1+PepperNative.nextInt(LevelProxy.INSTANCE.getRandom(context.getLevel().minecraftWorld()),2));if(result==null)return InteractionResult.FAIL;
-        drops.add(result);var event=new PlayerHarvestBlockEvent(player,location.getBlock(),context.getHand()==net.momirealms.craftengine.core.entity.player.InteractionHand.MAIN_HAND?EquipmentSlot.HAND:EquipmentSlot.OFF_HAND,drops);
+        var result=Items.create("kaleidoscope_grilling:sichuan_pepper",1+PepperNative.nextInt(LevelProxy.INSTANCE.getRandom(context.getLevel().minecraftWorld()),2));if(result==null)return InteractionResult.FAIL;
+        var drops=CropLoot.adjust(state,false,java.util.List.of(result));
+        var event=new PlayerHarvestBlockEvent(player,location.getBlock(),context.getHand()==net.momirealms.craftengine.core.entity.player.InteractionHand.MAIN_HAND?EquipmentSlot.HAND:EquipmentSlot.OFF_HAND,drops);
         if(!event.callEvent() || CraftEngineBlocks.getCustomBlockState(location.getBlock())!=state)return InteractionResult.SUCCESS_AND_CANCEL;
         var spawned=new ArrayList<Item>();
         try {

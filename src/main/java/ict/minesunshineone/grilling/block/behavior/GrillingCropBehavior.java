@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.behavior;
 
+import net.kaleidoscope.lib.recipe.CropSettings;
 import ict.minesunshineone.grilling.crop.CropRules;
 import ict.minesunshineone.grilling.crop.PepperNative;
 import ict.minesunshineone.grilling.crop.PlantNeighborhoods;
@@ -73,6 +74,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
     public GrillingCropBehavior(BlockDefinition block, ConfigSection section, KaleidoscopeGrillingPlugin plugin) {
         super(block);
         this.plugin = plugin;
+        section = CropSettings.of(block).growthSection(section);
         Property<String> folded = BlockBehaviorFactory.getOptionalProperty(block, "stage", String.class);
         if (folded != null) {
             if (!folded.possibleValues().containsAll(FOLDED_STAGES)) {
@@ -112,7 +114,8 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         var crop = state.behavior().getFirst(GrillingCropBehavior.class);
         if (crop == null) return null;
         // Preserve unrelated state fields; folded variants have only one legal seedling state.
-        return crop.stage == null ? state.with(crop.age, 0) : state.with(crop.stage, stageName(0, false));
+        int reset = CropSettings.of(state).reset(true, 0, 7);
+        return crop.stage == null ? state.with(crop.age, reset) : state.with(crop.stage, stageName(reset, crop.isRed(state)));
     }
 
     private boolean isRed(ImmutableBlockState state) {
@@ -149,7 +152,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         if (afterAge < 5) return false;
         if (soulSand(level, pos)) return true;
         if (beforeAge >= 5) return isRed(before);
-        return PepperNative.nextFloat(random) < .3f;
+        return PepperNative.nextFloat(random) < CropSettings.of(blockDefinition).special().fruitChance(.3f);
     }
 
     @Override public boolean canRandomlyTick(ImmutableBlockState state) { return plugin.isEnabled() && getAge(state) < 7; }
@@ -174,7 +177,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
     @Override public ImmutableBlockState updateStateForPlacement(BlockPlaceContext context, ImmutableBlockState state) {
         if (red == null) return state;
         Object level = context.getLevel().minecraftWorld(), pos = LocationUtils.toBlockPos(context.getClickedPos());
-        return state.with(red, soulSand(level, pos) || PepperNative.nextFloat(LevelProxy.INSTANCE.getRandom(level)) < .3f);
+        return state.with(red, soulSand(level, pos) || PepperNative.nextFloat(LevelProxy.INSTANCE.getRandom(level)) < CropSettings.of(blockDefinition).special().fruitChance(.3f));
     }
 
     @Override public void randomTick(Object block, Object[] args) {
@@ -182,7 +185,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
         Object level = args[1], pos = args[2];
         ImmutableBlockState before = BlockStateUtils.getOptionalCustomBlockState(args[0]).orElse(null);
         if (before == null || getAge(before) >= 7) return;
-        if (CropBlockBehavior.getRawBrightness(level, pos) >= 9) {
+        if (CropBlockBehavior.getRawBrightness(level, pos) >= CropSettings.of(before).light(9)) {
             var center = LocationUtils.fromBlockPos(pos);
             World world = LevelProxy.INSTANCE.getWorld(level);
             int[] soil = new int[9]; boolean[] crops = new boolean[9];
@@ -199,7 +202,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
                         var ground=world.getBlockAt(cell.x(),center.y()-1,cell.z()).getBlockData();
                         return new PlantNeighborhoods.Value(ground instanceof Farmland farmland?farmland.getMoisture():-1,neighbor!=null&&neighbor.owner().value()==blockDefinition);
                     },(sample,attempts)->{
-                        if(!live.getAsBoolean()||BlockStateUtils.getOptionalCustomBlockState(BlockGetterProxy.INSTANCE.getBlockState(level,targetPos)).orElse(null)!=before||CropBlockBehavior.getRawBrightness(level,targetPos)<9)return;
+                        if(!live.getAsBoolean()||BlockStateUtils.getOptionalCustomBlockState(BlockGetterProxy.INSTANCE.getBlockState(level,targetPos)).orElse(null)!=before||CropBlockBehavior.getRawBrightness(level,targetPos)<CropSettings.of(before).light(9))return;
                         var current=before;
                         for(int attempt=0;attempt<attempts&&getAge(current)<7;attempt++){
                             grow(level,targetPos,current,LevelProxy.INSTANCE.getRandom(level),sample.values(),sample.matches());
@@ -221,7 +224,9 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
     }
 
     private void grow(Object level,Object pos,ImmutableBlockState before,Object random,int[] soil,boolean[] crops){
-        if(PepperNative.nextInt(random,CropRules.growthBound(soil,crops))==0){
+        int bound = CropRules.growthBound(soil, crops);
+        var rule = CropSettings.of(before);
+        if (rule.growth() == 1 ? PepperNative.nextInt(random, bound) == 0 : rule.grows(bound)) {
             int beforeAge = getAge(before);
             int afterAge = Math.min(7, beforeAge + 1);
             if (stage != null) {
@@ -246,6 +251,7 @@ public final class GrillingCropBehavior extends BukkitBlockBehavior implements R
     @Override public boolean isBonemealSuccess(Object block, Object[] args) { return true; }
 
     @Override public InteractionResult useOnBlock(UseOnContext context, ImmutableBlockState state) {
+        if (!CropSettings.of(state).boneMeal()) return InteractionResult.PASS;
         if (bonemeal != null) return bonemeal.useOnBlock(context, state);
         Item item = context.getItem();
         Player player = context.getPlayer();
