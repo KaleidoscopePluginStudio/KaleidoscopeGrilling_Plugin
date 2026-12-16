@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.behavior;
 
+import net.kaleidoscope.lib.recipe.CropSettings;
 import ict.minesunshineone.grilling.crop.*;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.momirealms.craftengine.bukkit.block.behavior.*;
@@ -36,16 +37,18 @@ public final class PepperSaplingBehavior extends BukkitBlockBehavior implements 
     @Override public boolean canRandomlyTick(ImmutableBlockState state) {return ready();}
     @Override public void randomTick(Object block,Object[] args) {
         if(!ready())return;
-        if(CropBlockBehavior.getRawBrightness(args[1],LocationUtils.above(args[2]))>=9 && PepperNative.nextInt(args[3],7)==0)
+        var rule = CropSettings.of(blockDefinition);
+        if (CropBlockBehavior.getRawBrightness(args[1],LocationUtils.above(args[2])) >= rule.light(9)
+                && (rule.growth() == 1 ? PepperNative.nextInt(args[3],7)==0 : rule.grows(7)))
             advance(args[1],args[2],args[0],args[3],false);
     }
-    @Override public boolean isValidBonemealTarget(Object block,Object[] args) {return ready();}
-    @Override public boolean isBonemealSuccess(Object block,Object[] args) {return ready()&&PepperNative.nextFloat(LevelProxy.INSTANCE.getRandom(args[0]))<.45f;}
+    @Override public boolean isValidBonemealTarget(Object block,Object[] args) {return ready() && CropSettings.of(blockDefinition).boneMeal();}
+    @Override public boolean isBonemealSuccess(Object block,Object[] args) {return ready()&&PepperNative.nextFloat(LevelProxy.INSTANCE.getRandom(args[0])) < CropSettings.of(blockDefinition).special().boneSuccess(.45f);}
     @Override public void performBonemeal(Object block,Object[] args) {advance(args[0],args[2],args[3],args[1],true);}
     @Override public InteractionResult useOnBlock(UseOnContext context,ImmutableBlockState state) {
         if(!ready())return InteractionResult.FAIL;
         var player=context.getPlayer();var item=context.getItem();
-        if(player==null || player.isAdventureMode() || item==null || item.isEmpty() || !item.vanillaId().asString().equals("minecraft:bone_meal"))return InteractionResult.PASS;
+        if(!CropSettings.of(state).boneMeal() || player==null || player.isAdventureMode() || item==null || item.isEmpty() || !item.vanillaId().asString().equals("minecraft:bone_meal"))return InteractionResult.PASS;
         var pos=context.getClickedPos();var location=new Location((World)context.getLevel().platformWorld(),pos.x(),pos.y(),pos.z());
         if(!net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine.instance().antiGriefProvider().test((org.bukkit.entity.Player)player.platformPlayer(),net.momirealms.craftengine.libraries.antigrieflib.Flag.INTERACT,location))return InteractionResult.SUCCESS_AND_CANCEL;
         return InteractionResult.SUCCESS;

@@ -1,0 +1,7 @@
+# block	name	produce	seed	reset-limit-exclusive	[additional block]
+canola_crop	油菜	canola_seeds	-	7
+houttuynia_crop	鱼腥草	houttuynia	-	7
+onion_crop	洋葱	onion	-	7
+sweet_potato_crop	红薯	sweet_potato	-	7
+pepper_sapling	花椒树苗	-	pepper_sapling	0
+pepper_leaves	花椒树叶	sichuan_pepper	pepper_sapling	0

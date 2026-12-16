@@ -4,7 +4,7 @@ items:
     settings:
       compost_probability: 0.3
     data:
-      item_name: <!i><white>油菜籽
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.canola_seeds>
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.canola_seeds>
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
@@ -23,7 +23,7 @@ items:
       tags:
         - kaleidoscope_grilling:ingredients/houttuynia
     data:
-      item_name: <!i><white>折耳根
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.houttuynia>
       components:
         minecraft:food:
           nutrition: 2
@@ -53,7 +53,7 @@ items:
     settings:
       compost_probability: 0.65
     data:
-      item_name: <!i><white>洋葱
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.onion>
       lore:
         - <dark_gray><!i><lang:tooltip.kaleidoscope_grilling.acquisition.onion>
         - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
@@ -70,7 +70,7 @@ items:
     settings:
       compost_probability: 0.65
     data:
-      item_name: <!i><white>红薯
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.sweet_potato>
       components:
         minecraft:food:
           nutrition: 3
@@ -163,12 +163,14 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:canola_seeds
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           entries:
             - type: item
               item: kaleidoscope_grilling:canola_seeds
               functions:
-                - type: apply_bonus
+                - type: kaleidoscopecookery:crop_bonus
                   enchantment: minecraft:fortune
                   formula:
                     type: binomial_with_bonus_count
@@ -178,6 +180,8 @@ blocks:
             - type: match_block_property
               properties:
                 age: 7
+          functions:
+            - type: kaleidoscopecookery:crop_drops
   kaleidoscope_grilling:houttuynia_crop:
     settings:
       hardness: 0
@@ -286,12 +290,14 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:houttuynia
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           entries:
             - type: item
               item: kaleidoscope_grilling:houttuynia
               functions:
-                - type: apply_bonus
+                - type: kaleidoscopecookery:crop_bonus
                   enchantment: minecraft:fortune
                   formula:
                     type: binomial_with_bonus_count
@@ -306,6 +312,8 @@ blocks:
                 - type: match_block_property
                   properties:
                     stage: '7_red'
+          functions:
+            - type: kaleidoscopecookery:crop_drops
   kaleidoscope_grilling:onion_crop:
     settings:
       hardness: 0
@@ -379,12 +387,14 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:onion
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           entries:
             - type: item
               item: kaleidoscope_grilling:onion
               functions:
-                - type: apply_bonus
+                - type: kaleidoscopecookery:crop_bonus
                   enchantment: minecraft:fortune
                   formula:
                     type: binomial_with_bonus_count
@@ -394,6 +404,8 @@ blocks:
             - type: match_block_property
               properties:
                 age: 7
+          functions:
+            - type: kaleidoscopecookery:crop_drops
   kaleidoscope_grilling:sweet_potato_crop:
     settings:
       hardness: 0
@@ -458,6 +470,8 @@ blocks:
           entries:
             - type: item
               item: kaleidoscope_grilling:sweet_potato
+          functions:
+            - type: kaleidoscopecookery:crop_drops
         - rolls: 1
           entries:
             - type: item
@@ -465,7 +479,7 @@ blocks:
               functions:
                 - type: set_count
                   count: 2
-                - type: apply_bonus
+                - type: kaleidoscopecookery:crop_bonus
                   enchantment: minecraft:fortune
                   formula:
                     type: binomial_with_bonus_count
@@ -475,3 +489,5 @@ blocks:
             - type: match_block_property
               properties:
                 age: 7
+          functions:
+            - type: kaleidoscopecookery:crop_drops

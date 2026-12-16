@@ -65,6 +65,7 @@
 
 ## 进阶文档
 
+- [服主配置字段表](docs/SETTINGS.md) —— 默认值、取值范围、生效方式、逐件开关与本模块作物设置。
 - [配置与开发手册（`docs/CONFIGURATION_GUIDE.md`）](docs/CONFIGURATION_GUIDE.md) —— `config.yml`、指令与权限、目录结构、设备行为参数、烤串/调料/油液/效果配置、常见改动指南与自动化 API
 
 ## 统计数据
