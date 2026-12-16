@@ -18,6 +18,10 @@ loot_sources:
       - minecraft:chests/village/village_temple
       - minecraft:chests/village/village_toolsmith
       - minecraft:chests/village/village_weaponsmith
+    conditions:
+      - type: kaleidoscope_grilling:feature_enabled
+        key: chest-loot
+        default: true
     loot:
       pools:
         - rolls: 1

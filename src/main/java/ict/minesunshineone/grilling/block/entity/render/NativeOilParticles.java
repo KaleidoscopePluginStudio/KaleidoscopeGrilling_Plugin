@@ -84,7 +84,8 @@ public final class NativeOilParticles implements AutoCloseable {
         this.plugin = plugin;
         this.tickHandle = ClientTickService.register(
                 plugin,
-                () -> !this.closed && this.activeCount.get() > 0 && this.plugin.worldOilsReady(),
+                () -> !this.closed && this.activeCount.get() > 0 && this.plugin.features().enabled("oil-particles")
+                        && this.plugin.worldOilsReady(),
                 this::tickPlayer,
                 null
         );
@@ -283,7 +284,7 @@ public final class NativeOilParticles implements AutoCloseable {
     }
 
     private void tickPlayer(Player player) {
-        if (this.closed || this.activeCount.get() <= 0 || !this.plugin.isEnabled()
+        if (this.closed || this.activeCount.get() <= 0 || !this.plugin.isEnabled() || !this.plugin.features().enabled("oil-particles")
                 || !this.plugin.worldOilsReady() || !Bukkit.isOwnedByCurrentRegion(player)) {
             return;
         }

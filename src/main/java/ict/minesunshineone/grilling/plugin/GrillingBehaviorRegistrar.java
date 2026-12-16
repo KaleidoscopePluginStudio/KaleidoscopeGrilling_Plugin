@@ -100,7 +100,8 @@ final class GrillingBehaviorRegistrar {
         worldOils.installEntityPhysics(plugin.getClass().getClassLoader());
         pm.registerEvents(worldOils, plugin);
 
-        GrassSeedDrops grassSeedDrops = plugin.manageResource(new GrassSeedDrops());
+        var grassSeeds = plugin.features().bind("grass-seed-drops");
+        GrassSeedDrops grassSeedDrops = plugin.manageResource(new GrassSeedDrops(grassSeeds));
         plugin.setGrassSeedDrops(grassSeedDrops);
         pm.registerEvents(grassSeedDrops, plugin);
         pm.registerEvents(new CookeryVinegar(plugin), plugin);
@@ -152,7 +153,7 @@ final class GrillingBehaviorRegistrar {
         BlockBehaviors.register(Key.of(GrillingKeys.PREFIX + "pepper_log"), (block, section) -> new PepperLogBehavior(block));
         BlockBehaviors.register(Key.of(GrillingKeys.PREFIX + "pepper_leaves"), (block, section) -> new PepperLeavesBehavior(block, plugin));
         LootFunctions.register(Key.of(GrillingKeys.PREFIX + "grass_seed"),
-                section -> new GrassSeedLoot(section.getFloat("chance", 0.125f)));
+                section -> new GrassSeedLoot(section.getFloat("chance", 0.125f), grassSeeds));
     }
 
     private static void registerAppliancesAndBlocks(KaleidoscopeGrillingPlugin plugin) {

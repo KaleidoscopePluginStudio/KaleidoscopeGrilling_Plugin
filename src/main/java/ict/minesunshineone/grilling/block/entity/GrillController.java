@@ -24,6 +24,7 @@ import net.kaleidoscope.lib.block.WorkstationController;
 import net.kaleidoscope.lib.compat.GameRuleCompat;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
 import net.kaleidoscope.lib.recipe.StationRecipe;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.bukkit.world.BukkitContainer;
@@ -284,7 +285,8 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public boolean canPlaceItem(int slot, Item item) {
-            return valid(slot);
+            return valid(slot) && (!CraftingPolicy.restricted() || item != null && !item.isEmpty()
+                    && grilling().skewers().grillAllowed(item.id().asString()));
         }
 
         // CE 26.11 passes the native destination; 26.12 passes a CE container.
@@ -298,7 +300,7 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public boolean canPlaceItemThroughFace(int slot, Item item, Direction face) {
-            return valid(slot);
+            return canPlaceItem(slot, item);
         }
 
         @Override
@@ -522,7 +524,19 @@ public final class GrillController extends WorkstationController {
     }
 
     private static boolean acceptsRaw(KaleidoscopeGrillingPlugin plugin, ItemStack item, String id) {
-        return plugin.recipes().accepts("grill", id) || plugin.skewers().raw(item, id);
+        return (plugin.recipes().accepts("grill", id) || plugin.skewers().raw(item, id))
+                && plugin.skewers().grillAllowed(id);
+    }
+
+    private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) this.plugin; }
+
+    private boolean batchAllowed() {
+        if (!CraftingPolicy.restricted()) return true;
+        if (this.process.phase == 3 && !CraftingPolicy.allowedResult(GrillingKeys.DARK_GRILLING)) return false;
+        for (ItemStack input : this.inputs) {
+            if (!grilling().skewers().grillAllowed(Items.id(input))) return false;
+        }
+        return true;
     }
 
     private static boolean validRaw(ItemStack item, String id) {
@@ -649,6 +663,9 @@ public final class GrillController extends WorkstationController {
         }
         if (actor != null && (!Bukkit.isOwnedByCurrentRegion(actor) || actor.getWorld() != location().getWorld())) {
             return GrillAutomationApi.Result.failure(REGION_UNAVAILABLE);
+        }
+        if (action != Operation.IGNITE && action != Operation.EXTINGUISH && !batchAllowed()) {
+            return GrillAutomationApi.Result.failure(NOT_READY);
         }
         this.automating = true;
         try {
@@ -789,6 +806,7 @@ public final class GrillController extends WorkstationController {
             return GrillAutomationApi.Result.failure(EMPTY);
         }
         ItemStack output = buildResult(this.inputs.getFirst());
+        if (output == null || !batchAllowed()) return GrillAutomationApi.Result.failure(NOT_READY);
         if (!simulate) {
             this.inputs.removeFirst();
             this.slots = GrillSlots.removeFirst(this.slots, 1);
@@ -960,6 +978,10 @@ public final class GrillController extends WorkstationController {
                 player.damageItemStack(hand, 1);
             }
             sound("minecraft:item.flintandsteel.use", 1, 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+        } else if (!this.inputs.isEmpty() && !batchAllowed()) {
+            // A policy reload must not consume oil, spices or the skewers already on the grill.
+            if (held.isEmpty()) returnInputs(player);
+            return true;
         } else if (OilPotData.pot(held)) {
             return useOilPot(player, hand, held);
         } else if (id.equals(GrillingKeys.SPECIAL_SEASONING)) {
@@ -986,7 +1008,13 @@ public final class GrillController extends WorkstationController {
             List<String> originalSpices = this.spices;
             int count = player.isSneaking() ? this.inputs.size() : 1;
             List<ItemStack> prepared = this.inputs.subList(0, count).stream().map(this::buildResult).toList();
+            if (prepared.stream().anyMatch(java.util.Objects::isNull)) {
+                returnInputs(player);
+                return true;
+            }
             BooleanSupplier guard = () -> phase == this.process.phase
+                    && (!CraftingPolicy.restricted() || batchAllowed()
+                        && prepared.stream().allMatch(result -> CraftingPolicy.allowedResult(Items.id(result))))
                     && mask == this.slots
                     && heat == this.heatTicks
                     && wasSeasoned == this.seasoned
@@ -1024,6 +1052,7 @@ public final class GrillController extends WorkstationController {
                     && lit()
                     && this.process.phase == 0
                     && this.slots == previousSlots
+                    && grilling().skewers().grillAllowed(id)
                     && before.equals(this.inputs)
                     && this.pending == null
                     && this.outputs.isEmpty();
@@ -1074,7 +1103,8 @@ public final class GrillController extends WorkstationController {
             message(player, "当前无法完成刷油，油料已保留");
             return true;
         }
-        BooleanSupplier guard = () -> matchesProcessSnapshot(generation, activation, original, mask, 0, age, flips, cooldown);
+        BooleanSupplier guard = () -> batchAllowed()
+                && matchesProcessSnapshot(generation, activation, original, mask, 0, age, flips, cooldown);
         if (!replaceHand(player, hand, before, replacement, guard, () -> {
             if (!this.process.oil()) {
                 return false;
@@ -1115,7 +1145,7 @@ public final class GrillController extends WorkstationController {
             message(player, "当前无法完成调味，调料已保留");
             return true;
         }
-        BooleanSupplier guard = () -> !this.seasoned
+        BooleanSupplier guard = () -> !this.seasoned && batchAllowed()
                 && matchesProcessSnapshot(generation, activation, original, mask, 2, age, flips, cooldown);
         if (!replaceHand(player, hand, before, replacement, guard, () -> {
             this.seasoned = true;
@@ -1132,14 +1162,29 @@ public final class GrillController extends WorkstationController {
         return true;
     }
 
+    private void returnInputs(Player player) {
+        List<ItemStack> before = copyItems(this.inputs);
+        claim(player, before, () -> before.equals(this.inputs), () -> {
+            this.inputs.clear();
+            reset();
+        });
+    }
+
     private List<ItemStack> buildResults() {
-        return this.inputs.stream().map(this::buildResult).toList();
+        if (!batchAllowed()) return List.copyOf(this.inputs);
+        List<ItemStack> drops = new ArrayList<>(this.inputs.size());
+        for (ItemStack input : this.inputs) {
+            ItemStack output = buildResult(input);
+            drops.add(output == null ? input : output);
+        }
+        return drops;
     }
 
     private ItemStack buildResult(ItemStack input) {
         boolean success = this.process.phase == 2 && this.seasoned && !this.failed;
         var skewers = ((KaleidoscopeGrillingPlugin) this.plugin).skewers();
         String id = Items.id(input);
+        if (!skewers.grillAllowed(id)) return null;
         StationRecipe recipe = success ? skewers.grillRecipe(id) : null;
         String resultId = this.process.phase == 3
                 ? GrillingKeys.DARK_GRILLING
@@ -1159,6 +1204,8 @@ public final class GrillController extends WorkstationController {
         if (result == null) {
             throw new IllegalStateException("Unregistered grill result: " + resultId);
         }
+        // A cooking provider may return an ID other than the configured or inferred result.
+        if (!CraftingPolicy.allowed(recipe == null ? null : recipe.id(), Items.id(result))) return null;
         SkewerData.copy(input, result, success, (KaleidoscopeGrillingPlugin) this.plugin);
         if (success) {
             SeasoningData.ingredients(result, this.spices);
@@ -1182,7 +1229,7 @@ public final class GrillController extends WorkstationController {
         if (this.refreshState || this.restoreLegacy) {
             syncState();
         }
-        boolean cooking = lit() && !this.inputs.isEmpty();
+        boolean cooking = lit() && !this.inputs.isEmpty() && batchAllowed();
         if (!cooking) {
             if (this.process.cooldown > 0) {
                 this.process.tick(false);
@@ -1193,6 +1240,11 @@ public final class GrillController extends WorkstationController {
             }
             return;
         }
+        // Do not destroy an in-flight batch by advancing to a disabled byproduct.
+        if (this.process.phase < 3 && this.process.age >= GrillProcess.BURN_TICKS - 1
+                && !CraftingPolicy.allowedResult(GrillingKeys.DARK_GRILLING)) return;
+        if (this.process.phase == 3 && this.process.age >= GrillProcess.ASH_TICKS - 1
+                && !CraftingPolicy.allowedResult("minecraft:charcoal")) return;
         this.process.tick(true);
         if (this.process.ashes()) {
             this.inputs.clear();

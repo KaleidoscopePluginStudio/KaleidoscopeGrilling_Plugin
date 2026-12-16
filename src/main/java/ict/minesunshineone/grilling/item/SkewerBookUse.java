@@ -1,5 +1,10 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.ItemPolicy;
+
+import ict.minesunshineone.grilling.GrillingKeys;
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerBookRules;
 import ict.minesunshineone.grilling.recipe.SkewerBookPlan;
@@ -51,6 +56,7 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
         return craft(player, EquipmentSlot.OFF_HAND, player.getInventory().getItemInMainHand().clone(), plugin, ()->true);
     }
     public static InteractionResult craft(org.bukkit.entity.Player player, EquipmentSlot stickHand, ItemStack book, KaleidoscopeGrillingPlugin plugin, BooleanSupplier recipeValid) {
+        if (!ItemPolicy.usable(book)) return InteractionResult.FAIL;
         long activation=plugin.activation(),generation=plugin.contentGeneration();
         if(!active(player,plugin,activation,generation)||player.getGameMode()==GameMode.SPECTATOR||stickHand!=EquipmentSlot.HAND&&stickHand!=EquipmentSlot.OFF_HAND)return InteractionResult.FAIL;
         if(!Items.id(player.getInventory().getItem(stickHand)).equals("minecraft:stick"))return InteractionResult.PASS;
@@ -65,6 +71,12 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
             if (custom && exact.size() != 3) return InteractionResult.FAIL;
             List<Set<String>> ingredients = custom ? exact.stream().map(item -> Set.of(Items.id(item))).toList() : plugin.skewers().ingredients(Items.id(recorded));
             if (ingredients.isEmpty()) return InteractionResult.PASS;
+            String outputId = custom ? GrillingKeys.RAW_SECRET_SKEWER : Items.id(recorded);
+            var matched = custom ? plugin.skewers().match(exact) : null;
+            String recipeId = !custom ? outputId : matched == null ? null : matched.raw();
+            BooleanSupplier allowed = () -> CraftingPolicy.allowed(recipeId, outputId)
+                    && (matched == null || CraftingPolicy.allowedResult(matched.result()));
+            if (!allowed.getAsBoolean()) return InteractionResult.FAIL;
             var reservation = SkewerBookRules.reserve(ingredients, slots.stream().map(Items::id).toList(),
                     slots.stream().map(ItemStack::getAmount).toList(), selected);
             if (!reservation.complete()) {
@@ -83,7 +95,9 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
             org.bukkit.entity.Item[] offered={null};boolean committed=false;
             try{
                 if(!prepareDrop(player,plan.excess(),offered,()->active(player,plugin,activation,generation)))return InteractionResult.FAIL;
-                if(!active(player,plugin,activation,generation)||!recipeValid.getAsBoolean()||!unchanged(player,plugin,activation,generation,origin,selected,mode,slots))return InteractionResult.FAIL;
+                if (!active(player, plugin, activation, generation) || !recipeValid.getAsBoolean()
+                        || !unchanged(player, plugin, activation, generation, origin, selected, mode, slots)
+                        || !allowed.getAsBoolean()) return InteractionResult.FAIL;
                 commit(player.getInventory(),slots,plan.inventory(),()->Bukkit.isOwnedByCurrentRegion(player));committed=true;
             }finally{if(!committed&&offered[0]!=null)discard(offered[0],plugin);}
             if(active(player,plugin,activation,generation)){

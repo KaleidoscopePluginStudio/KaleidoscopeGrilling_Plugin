@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
@@ -39,7 +41,9 @@ public final class SweetPotatoPowder implements Listener {
             return;
         }
         ItemStack held = player.getInventory().getItem(event.getHand());
-        if (!Items.id(held).equals(SOURCE) || GrillingItemComponents.hasConsumable(held)) {
+        if (!Items.id(held).equals(SOURCE)) return;
+        if (!CraftingPolicy.allowedResult(RESULT)) { event.setCancelled(true); return; }
+        if (GrillingItemComponents.hasConsumable(held)) {
             return;
         }
         GrillingItemComponents.setConsumable(held, 1.5f, "bow", "minecraft:intentionally_empty", false);
@@ -52,6 +56,7 @@ public final class SweetPotatoPowder implements Listener {
         if (!this.plugin.isEnabled() || !Bukkit.isOwnedByCurrentRegion(actor) || CraftEngine.instance().isReloading()) {
             return original;
         }
+        if (!CraftingPolicy.allowedResult(RESULT)) return original;
         ItemStack result = Items.create(RESULT, original.getAmount());
         if (result == null || result.getAmount() != original.getAmount()) {
             return original;

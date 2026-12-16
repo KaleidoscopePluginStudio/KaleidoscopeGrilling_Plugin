@@ -36,6 +36,10 @@ loot_sources:
     type: container
     targets:
       - minecraft:chests/nether_bridge
+    conditions:
+      - type: kaleidoscope_grilling:feature_enabled
+        key: chest-loot
+        default: true
     loot:
       pools:
         - rolls:

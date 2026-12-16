@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.ItemPolicy;
+
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.item.behavior.BlockItemBehavior;
@@ -24,6 +26,7 @@ public final class SkewerPlateItemBehavior extends BlockItemBehavior {
     @Override public InteractionResult use(World world, net.momirealms.craftengine.core.entity.player.Player user, InteractionHand hand) {
         if (!plugin.isEnabled()) return InteractionResult.FAIL;
         Player player = (Player) user.platformPlayer(); ItemStack held = player.getInventory().getItem(hand == InteractionHand.MAIN_HAND ? EquipmentSlot.HAND : EquipmentSlot.OFF_HAND);
+        if (!ItemPolicy.consumable(held)) return InteractionResult.FAIL;
         if (!packed) {
             if(!player.hasActiveItem())plugin.skewerEating().hydrate(held);
             Boolean canAlwaysEat=GrillingItemComponents.canAlwaysEat(held);
@@ -41,24 +44,47 @@ public final class SkewerPlateItemBehavior extends BlockItemBehavior {
             return InteractionResult.PASS;
         }
         if (context.getClickedFace() != Direction.UP) return InteractionResult.PASS;
-        var pos = context.getClickedPos(); var world = (org.bukkit.World) context.getLevel().platformWorld();
+        var pos = context.getClickedPos();
+        var world = (org.bukkit.World) context.getLevel().platformWorld();
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(world, pos.x() >> 4, pos.z() >> 4)) return InteractionResult.FAIL;
+        return place(new BlockPlaceContext(context));
+    }
+
+    @Override public InteractionResult place(BlockPlaceContext context) {
+        if (!plugin.isEnabled() || !context.isSecondaryUseActive() || context.getClickedFace() != Direction.UP)
+            return InteractionResult.FAIL;
+        var pos = context.getAgainstPos(); var world = (org.bukkit.World) context.getLevel().platformWorld();
         org.bukkit.Location location = new org.bukkit.Location(world, pos.x(), pos.y(), pos.z());
-        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(location) || !org.bukkit.Bukkit.isOwnedByCurrentRegion(location.clone().add(0, 1, 0))) return InteractionResult.FAIL;
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(location) || !world.isChunkLoaded(pos.x() >> 4, pos.z() >> 4))
+            return InteractionResult.FAIL;
         org.bukkit.block.Block clicked = location.getBlock();
         net.momirealms.craftengine.core.block.ImmutableBlockState state = CraftEngineBlocks.getCustomBlockState(clicked);
         boolean table = plugin.cookeryTable(state);
         if (table && !plugin.getConfig().getBoolean("skewers.intercept-kitchen-table", true)) return InteractionResult.PASS;
-        if (!table && !supportsSkewerPlate(clicked, state)) return InteractionResult.PASS;
-        return place(new BlockPlaceContext(context));
+        boolean surface = table || state != null && isTableOrCounterBlock(state);
+        // Loose skewers may start a serving on a table, not create a plate on arbitrary terrain.
+        if (!surface && (!packed || !supportsSkewerPlate(clicked, state))) return InteractionResult.PASS;
+        ItemStack source = (ItemStack) context.getItem().platformItem();
+        ItemStack plate;
+        if (!ItemPolicy.placeable(source)) return InteractionResult.FAIL;
+        if (packed) {
+            if (!SkewerPlateData.plate(source)) return InteractionResult.FAIL;
+            var contents = SkewerPlateData.read(source, plugin);
+            if (contents.isEmpty()) return InteractionResult.PASS;
+            plate = SkewerPlateData.write(source, contents, plugin);
+        } else {
+            if (!SkewerPlateData.skewer(source, plugin)) return InteractionResult.FAIL;
+            plate = SkewerPlateData.create(List.of(source.asOne()), plugin);
+        }
+        if (plate == null) return InteractionResult.FAIL;
+        Seed previous = PLACING.get(); PLACING.set(new Seed(context.getLevel().uuid(), context.getClickedPos().asLong(), plate));
+        try { return super.place(context); } finally { if (previous == null) PLACING.remove(); else PLACING.set(previous); }
     }
 
     private static boolean supportsSkewerPlate(org.bukkit.block.Block block, net.momirealms.craftengine.core.block.ImmutableBlockState state) {
         if (state != null) {
             if (SkewerPlateData.ID.equals(state.owner().value().id().asString())) {
                 return false;
-            }
-            if (isTableOrCounterBlock(state)) {
-                return true;
             }
             if (block.getType() == org.bukkit.Material.BARRIER) {
                 return false;
@@ -90,13 +116,5 @@ public final class SkewerPlateItemBehavior extends BlockItemBehavior {
             }
         }
         return false;
-    }
-    @Override public InteractionResult place(BlockPlaceContext context) {
-        ItemStack source = (ItemStack) context.getItem().platformItem();
-        if (packed && SkewerPlateData.read(source, plugin).isEmpty()) return InteractionResult.PASS;
-        ItemStack plate = packed ? SkewerPlateData.write(source, SkewerPlateData.read(source, plugin), plugin) : SkewerPlateData.create(List.of(source.asOne()), plugin);
-        if (plate == null) return InteractionResult.FAIL;
-        Seed previous = PLACING.get(); PLACING.set(new Seed(context.getLevel().uuid(), context.getClickedPos().asLong(), plate));
-        try { return super.place(context); } finally { if (previous == null) PLACING.remove(); else PLACING.set(previous); }
     }
 }

@@ -1,0 +1,34 @@
+package ict.minesunshineone.grilling.plugin;
+
+import java.util.logging.Logger;
+import net.kaleidoscope.lib.plugin.ConfigValues;
+import org.bukkit.configuration.ConfigurationSection;
+
+/** Immutable, per-plugin gameplay values. Missing keys reset; invalid overrides keep the last good value. */
+public record GrillingParameters(
+        double ordinaryDamage,
+        double blockChance,
+        int goldenSparks,
+        int effectTicks,
+        int numbTicks,
+        int numbThreshold,
+        double dragonHealth,
+        double strongDragonHealth,
+        double reviveHealth,
+        int poisoningTicks) {
+    public static final GrillingParameters DEFAULTS = new GrillingParameters(Float.MAX_VALUE, .5, 18, 3600, 900, 4, 6, 10, 1, 12000);
+
+    GrillingParameters reload(ConfigurationSection config, Logger log) {
+        return new GrillingParameters(
+                ConfigValues.number(config, log, "skewers.ordinary.damage", DEFAULTS.ordinaryDamage, ordinaryDamage, 0, Float.MAX_VALUE),
+                ConfigValues.number(config, log, "skewers.ordinary.invincible-block-chance", DEFAULTS.blockChance, blockChance, 0, 1),
+                ConfigValues.integer(config, log, "skewers.golden.spark-count", DEFAULTS.goldenSparks, goldenSparks, 0, 256),
+                ConfigValues.integer(config, log, "seasoning.effect-ticks", DEFAULTS.effectTicks, effectTicks, 1, 1000000),
+                ConfigValues.integer(config, log, "seasoning.numb-ticks", DEFAULTS.numbTicks, numbTicks, 1, 1000000),
+                ConfigValues.integer(config, log, "seasoning.numb-threshold", DEFAULTS.numbThreshold, numbThreshold, 1, 8),
+                ConfigValues.number(config, log, "passives.dragon-health", DEFAULTS.dragonHealth, dragonHealth, 0, 1024),
+                ConfigValues.number(config, log, "passives.dragon-health-strong", DEFAULTS.strongDragonHealth, strongDragonHealth, 0, 1024),
+                ConfigValues.number(config, log, "passives.revive-health", DEFAULTS.reviveHealth, reviveHealth, 0.01, 1024),
+                ConfigValues.integer(config, log, "passives.poisoning-ticks", DEFAULTS.poisoningTicks, poisoningTicks, 1, 4000000));
+    }
+}

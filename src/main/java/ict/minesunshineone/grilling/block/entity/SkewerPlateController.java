@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.recipe.ItemPolicy;
+
 import ict.minesunshineone.grilling.item.*;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerPlateRules;
@@ -8,6 +10,10 @@ import net.kaleidoscope.lib.block.ItemDisplaySlots;
 import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import net.kaleidoscope.lib.compat.GameRuleCompat;
 import net.kaleidoscope.lib.item.Items;
+import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
+import net.momirealms.craftengine.bukkit.util.LocationUtils;
+import net.momirealms.craftengine.libraries.antigrieflib.Flag;
+import net.momirealms.craftengine.proxy.minecraft.world.level.LevelProxy;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
 import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
 import net.momirealms.craftengine.core.item.Item;
@@ -15,6 +21,7 @@ import net.momirealms.craftengine.core.util.Direction;
 import net.momirealms.craftengine.libraries.nbt.CompoundTag;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.*;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -45,11 +52,26 @@ public final class SkewerPlateController extends WorkstationController {
         java.util.function.BooleanSupplier same=()->owned()&&before.equals(inputs)&&Objects.equals(previous,template);
         if (held.isEmpty()) {
             if (hand != EquipmentSlot.HAND) return false;
-            if (inputs.isEmpty()) return false;
-            if(!replaceHand(player,hand,held,before.getLast(),same,()->{inputs.removeLast();return true;}))return true;
+            boolean remove = before.size() <= 1;
+            // Old saves may already contain empty plates. A permitted empty-hand click
+            // clears them without awarding anything. Never remove a replacement block.
+            if (remove) {
+                if (!BukkitCraftEngine.instance().antiGriefProvider().test(player, Flag.BREAK, origin)
+                        || !same.getAsBoolean() || !Bukkit.isOwnedByCurrentRegion(player)) return true;
+                BlockBreakEvent event = new BlockBreakEvent(origin.getBlock(), player);
+                event.setDropItems(false);
+                if (!event.callEvent() || !same.getAsBoolean() || !Bukkit.isOwnedByCurrentRegion(player)
+                        || player.getWorld() != origin.getWorld()) return true;
+            }
+            ItemStack result = before.isEmpty() ? held : before.getLast();
+            if (!replaceHand(player, hand, held, result, same, () -> {
+                if (remove) return removeForPickup();
+                inputs.removeLast();
+                return true;
+            })) return true;
             if(Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld())origin.getWorld().playSound(origin, Sound.ENTITY_ITEM_FRAME_REMOVE_ITEM, .8f, 1); return true;
         }
-        if (!SkewerPlateData.skewer(held, grilling())) return true;
+        if (!ItemPolicy.placeable(held) || !SkewerPlateData.skewer(held, grilling())) return true;
         if (player.isSneaking() && hand != EquipmentSlot.HAND) return false;
         if (inputs.size() >= SkewerPlateRules.CAPACITY) return true;
         List<ItemStack> next = new ArrayList<>(inputs); next.add(held.asOne());
@@ -58,6 +80,18 @@ public final class SkewerPlateController extends WorkstationController {
         ItemStack nextTemplate=SkewerPlateData.template(prepared),added=held.asOne(),remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
         if(!replaceHand(player,hand,held,remaining,same,()->{template=nextTemplate;inputs.add(added);return true;}))return true;
         if(Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld())origin.getWorld().playSound(origin, Sound.ENTITY_ITEM_FRAME_ADD_ITEM, .8f, 1); return true;
+    }
+    private boolean removeForPickup() {
+        var world = blockEntity.world;
+        boolean previous = suppressDrops;
+        suppressDrops = true;
+        try {
+            // The hand transaction rolls back if native removal is rejected. onRemove must
+            // not also drop a packed plate containing the skewer being delivered.
+            return LevelProxy.INSTANCE.removeBlock(world.world().minecraftWorld(), LocationUtils.toBlockPos(blockEntity.pos), false);
+        } finally {
+            suppressDrops = previous;
+        }
     }
     @Override public boolean insert(ItemStack item) { return false; }
     @Override public boolean begin() { return false; }

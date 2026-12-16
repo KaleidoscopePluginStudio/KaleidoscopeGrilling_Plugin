@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.effect;
 
+import ict.minesunshineone.grilling.plugin.GrillingParameters;
+
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import java.lang.reflect.Constructor;
 import java.util.Objects;
@@ -131,11 +133,19 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         }
     }
 
+    private GrillingParameters parameters() {
+        return owner instanceof ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin grilling
+                ? grilling.parameters() : GrillingParameters.DEFAULTS;
+    }
+
     public boolean cursedSkewerSupported() {
+        if (parameters().ordinaryDamage() == 0) return true;
         return Registry.DAMAGE_TYPE.get(new NamespacedKey("kaleidoscope_grilling", "ordinary_skewer")) != null;
     }
 
     public void cursedSkewer(LivingEntity eater) {
+        var settings = parameters();
+        if (settings.ordinaryDamage() == 0) return;
         DamageType type = Registry.DAMAGE_TYPE.get(new NamespacedKey("kaleidoscope_grilling", "ordinary_skewer"));
         if (type == null) {
             throw new IllegalStateException("The Grilling server datapack is not loaded: ordinary_skewer damage type is missing");
@@ -147,7 +157,7 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         World world = eater.getWorld();
         Location sound = eater.getLocation().toBlockLocation().add(0.5, 0.5, 0.5);
         Location position = eater.getLocation().add(0, 1, 0);
-        if (challenged && ThreadLocalRandom.current().nextBoolean()) {
+        if (challenged && ThreadLocalRandom.current().nextDouble() < settings.blockChance()) {
             world.playSound(sound, "minecraft:item.shield.block", SoundCategory.PLAYERS, 1, 0.8f);
             world.playSound(sound, "minecraft:block.amethyst_block.chime", SoundCategory.PLAYERS, 0.8f, 1.35f);
             world.spawnParticle(Particle.ELECTRIC_SPARK, position, 28, 0.55, 0.7, 0.55, 0.12);
@@ -163,14 +173,15 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         if (challenged && this.plugin instanceof ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin grilling) {
             grilling.advancements().award(eater, "strongest_spear");
         }
-        eater.damage(Float.MAX_VALUE, DamageSource.builder(type).build());
+        eater.damage(settings.ordinaryDamage(), DamageSource.builder(type).build());
     }
 
     public void goldenSkewer(LivingEntity eater) {
         eater.getWorld().playSound(eater.getLocation().toBlockLocation().add(0.5, 0.5, 0.5),
                 "minecraft:block.beacon.power_select", SoundCategory.PLAYERS, 0.8f, 1.15f);
-        for (int i = 0; i < 18; i++) {
-            double angle = Math.PI * 2 * i / 18;
+        int sparks = parameters().goldenSparks();
+        for (int i = 0; i < sparks; i++) {
+            double angle = Math.PI * 2 * i / sparks;
             eater.getWorld().spawnParticle(Particle.ELECTRIC_SPARK,
                     eater.getLocation().add(Math.cos(angle) * 0.65, 0.25 + i * 0.06, Math.sin(angle) * 0.65),
                     1, 0, 0.02, 0, 0.02);
@@ -223,7 +234,8 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         if (maximum == null) {
             return;
         }
-        double amount = amplifier < 0 ? 0 : (amplifier > 0 ? 10 : 6);
+        var settings = parameters();
+        double amount = amplifier < 0 ? 0 : (amplifier > 0 ? settings.strongDragonHealth() : settings.dragonHealth());
         PersistentDataContainer data = player.getPersistentDataContainer();
         double healed = data.getOrDefault(HEALED, PersistentDataType.DOUBLE, 0.0);
         if (this.stopping && amount == 0 && healed > 0 && !player.isDead()) {
@@ -306,12 +318,14 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         if (!has(player, HEAVY_METAL) || has(player, HEAVY_METAL_POISONING)) {
             return;
         }
+        var settings = parameters();
+        double health = Math.min(settings.reviveHealth(), player.getMaxHealth());
         event.setCancelled(true);
-        event.setReviveHealth(1);
+        event.setReviveHealth(health);
         remove(player, HEAVY_METAL);
         // Bukkit rejects new effects at zero health; restore life before adding the source cooldown.
-        player.setHealth(1);
-        apply(player, HEAVY_METAL_POISONING, 12000, 0);
+        player.setHealth(health);
+        apply(player, HEAVY_METAL_POISONING, settings.poisoningTicks(), 0);
         player.playEffect(EntityEffect.TOTEM_RESURRECT);
     }
 

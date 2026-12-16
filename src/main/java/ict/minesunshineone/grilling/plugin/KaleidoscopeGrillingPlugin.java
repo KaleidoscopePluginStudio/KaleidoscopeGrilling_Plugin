@@ -61,6 +61,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.PluginManager;
 
 public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
+    private volatile GrillingParameters parameters = GrillingParameters.DEFAULTS;
+
+    public GrillingParameters parameters() { return parameters; }
+
     private final TemplateBindings templates = new TemplateBindings();
     private WeddingCandy weddingCandy;
     private GrillingAdvancements advancements;
@@ -222,7 +226,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 8; }
+    protected int requiredLibApiLevel() { return 10; }
 
     @Override
     protected int bstatsPluginId() { return 36044; }
@@ -369,6 +373,14 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
             case "big_vat" -> new VatController(entity, this);
             default -> new WorkstationController(entity, this, station);
         };
+    }
+
+    @Override
+    public void reloadConfig() {
+        boolean wasEnabled = features().enabled("fortress-wart-replacement");
+        super.reloadConfig();
+        parameters = parameters.reload(getConfig(), getLogger());
+        if (!wasEnabled && this.fortressWart != null) this.fortressWart.resumePending();
     }
 
     @Override

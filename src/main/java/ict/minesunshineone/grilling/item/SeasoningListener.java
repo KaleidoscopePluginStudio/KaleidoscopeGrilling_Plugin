@@ -1,5 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -44,7 +46,8 @@ public final class SeasoningListener implements Listener {
             if (SeasoningData.hasData(item)) SeasoningData.ingredients(item);
             if (!Items.id(item).equals(GrillingKeys.PENDING_SEASONING)) return;
             if (item.getAmount() != 1) { event.setCancelled(true); return; }
-            if (Items.create(GrillingKeys.SPECIAL_SEASONING, 1) == null) event.setCancelled(true);
+            if (!CraftingPolicy.allowedResult(GrillingKeys.SPECIAL_SEASONING)
+                    || Items.create(GrillingKeys.SPECIAL_SEASONING, 1) == null) event.setCancelled(true);
         } catch (IllegalArgumentException invalid) { event.setCancelled(true); event.getPlayer().sendMessage("调料数据无效，已保留原物品"); }
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -59,6 +62,7 @@ public final class SeasoningListener implements Listener {
     public void clearRecipe(PrepareItemCraftEvent event) {
         if(!(event.getRecipe() instanceof Keyed recipe)||source(recipe.getKey().toString())==null)return;
         ItemStack current=event.getInventory().getResult();if(current==null||current.isEmpty())return;
+        if (!CraftingPolicy.allowed(recipe.getKey().toString(), Items.id(current))) { event.getInventory().setResult(null); return; }
         var configured=CraftEngine.instance().recipeManager().recipeById(Key.of(recipe.getKey().toString())).orElse(null);
         if(configured instanceof CustomShapelessTransformRecipe)return;
         event.getInventory().setResult(clearResult(recipe.getKey().toString(),event.getInventory().getMatrix(),event.getView().getPlayer() instanceof Player player?player:null));
@@ -91,7 +95,9 @@ public final class SeasoningListener implements Listener {
         try{
             var input=CraftingInput.of(width,width,Arrays.stream(matrix).map(ItemStackUtils::getUniqueIdItem).toList());var context=ItemBuildContext.of(player==null?null:BukkitAdaptor.adapt(player));
             if(!recipe.canUse(context)||!recipe.matches(input)||!SeasoningData.clearable(inputs.getFirst()))return null;
-            var result=recipe.assemble(input,context);return result==null||result.isEmpty()?null:(ItemStack)result.platformItem();
+            var result = recipe.assemble(input, context);
+            return result == null || result.isEmpty() || !CraftingPolicy.allowed(key, result.id().asString())
+                    ? null : (ItemStack) result.platformItem();
         }catch(IllegalArgumentException invalid){return null;}
     }
 }

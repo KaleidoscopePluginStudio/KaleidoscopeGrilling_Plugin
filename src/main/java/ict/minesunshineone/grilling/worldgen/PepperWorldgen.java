@@ -122,6 +122,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
 
     private boolean contentReady() {
         return this.ready && !this.closed && !this.snapshot.isEmpty()
+                && this.plugin.features().enabled("pepper-tree-worldgen")
                 && this.plugin.isEnabled() && !CraftEngine.instance().isReloading();
     }
 

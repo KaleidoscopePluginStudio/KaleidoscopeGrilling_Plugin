@@ -297,6 +297,7 @@ public final class GrillAmbience implements AutoCloseable {
         int endX = Math.min(cMaxX, snap.maxCx);
         int startZ = Math.max(cMinZ, snap.minCz);
         int endZ = Math.min(cMaxZ, snap.maxCz);
+        boolean particles = plugin.features().enabled("grill-particles");
         ThreadLocalRandom random = ThreadLocalRandom.current();
         double px = point.getX();
         double py = point.getY();
@@ -313,7 +314,7 @@ public final class GrillAmbience implements AutoCloseable {
                 for (SourceEntry entry : entries) {
                     BlockPos pos = entry.pos;
                     Source source = entry.source;
-                    emitParticles(player, pos, x, y, z, random);
+                    if (particles) emitParticles(player, pos, x, y, z, random);
                     if (source.occupied) {
                         double dx = pos.x() + 0.5 - px;
                         double dy = pos.y() + 0.35 - py;

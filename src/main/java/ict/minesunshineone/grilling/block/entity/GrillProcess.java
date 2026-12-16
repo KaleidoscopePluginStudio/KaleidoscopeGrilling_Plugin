@@ -1,6 +1,8 @@
 package ict.minesunshineone.grilling.block.entity;
 
 public final class GrillProcess {
+    static final int BURN_TICKS = 800, ASH_TICKS = 400;
+
     public int phase;
     public int flips;
     public int age;
@@ -30,13 +32,13 @@ public final class GrillProcess {
         if (cooldown > 0) cooldown--;
         if (!cooking) return;
         age++;
-        if (phase < 3 && age >= 800) {
+        if (phase < 3 && age >= BURN_TICKS) {
             phase = 3;
             age = 0;
         }
     }
 
-    public boolean ashes() { return phase == 3 && age >= 400; }
+    public boolean ashes() { return phase == 3 && age >= ASH_TICKS; }
 
     public void reset() { phase = flips = age = cooldown = 0; }
 }

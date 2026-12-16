@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.kaleidoscope.lib.recipe.RecipeBook;
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
 import net.kaleidoscope.lib.recipe.RecipeEntry;
 import net.kaleidoscope.lib.recipe.RecipeHub;
 import net.kaleidoscope.lib.recipe.StationRecipe;
@@ -79,6 +80,7 @@ public final class GrillingRecipeHub {
         }
         List<RecipeEntry> entries = new ArrayList<>();
         for (SkewerRecipe recipe : registry.recipes()) {
+            if (!CraftingPolicy.allowed(recipe.raw(), recipe.result())) continue;
             RecipeEntry.Builder builder = RecipeEntry.builder("skewer/" + recipe.raw(), recipe.result(), 1)
                     .ordered(true)
                     .carrier("minecraft:stick")
@@ -116,7 +118,7 @@ public final class GrillingRecipeHub {
                 .searchTerm("自定义烤串")
                 .searchTerm("穿串")
                 .build();
-        entries.add(secret);
+        if (CraftingPolicy.allowedResult(GrillingKeys.RAW_SECRET_SKEWER)) entries.add(secret);
         return entries;
     }
 
@@ -176,6 +178,7 @@ public final class GrillingRecipeHub {
                 .searchTerm("烧烤架")
                 .searchTerm("烤串")
                 .build());
+        if (CraftingPolicy.restricted()) entries.removeIf(entry -> !CraftingPolicy.allowedResult(entry.result().itemId()));
         return entries;
     }
 
@@ -187,6 +190,7 @@ public final class GrillingRecipeHub {
         List<String> pressTools = resolvePressTools(plugin);
         List<RecipeEntry> entries = new ArrayList<>();
         for (StationRecipe recipe : book.forStation("oil_press")) {
+            if (!recipe.remainder().isEmpty() && !CraftingPolicy.allowedResult(recipe.remainder())) continue;
             int cakeCount = Math.max(1, recipe.ingredients().size());
             String cakeId = recipe.ingredients().isEmpty()
                     ? "kaleidoscope_grilling:oil_cake"
@@ -218,6 +222,7 @@ public final class GrillingRecipeHub {
     }
 
     private static List<RecipeEntry> seasoningRecipes(KaleidoscopeGrillingPlugin plugin) {
+        if (!ict.minesunshineone.grilling.item.SeasoningData.canMix()) return List.of();
         SeasoningIngredients registry = plugin.seasonings();
         if (registry == null) {
             return List.of();

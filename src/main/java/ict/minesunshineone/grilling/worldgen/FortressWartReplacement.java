@@ -74,8 +74,14 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         if(failed){plugin.getLogger().warning("Fortress replacement reload failed; retaining previous rules.");return;}
         rules=pending;
         if(rules==null){for(Job job:jobs.values())job.stop();return;}
+        resumePending();
+    }
+
+    // Keep persisted plans and cursors while paused. A config-only reload does not reparse CE profiles.
+    public void resumePending() {
+        if (rules == null || !enabled()) return;
         SafeScheduler.runGlobal(plugin, () -> {
-            if (!active()) {
+            if (!enabled()) {
                 return;
             }
             for (World world : Bukkit.getWorlds()) {
@@ -89,15 +95,16 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         });
     }
     private boolean active(){return !closed&&plugin.isEnabled()&&plugin.activation()==activation;}
+    private boolean enabled(){return active() && plugin.features().enabled("fortress-wart-replacement");}
     @EventHandler(priority=EventPriority.HIGHEST)
     public void generated(AsyncStructureGenerateEvent event) {
         Rules current=rules;
-        if(!active()||current==null||event.getCause()!=AsyncStructureGenerateEvent.Cause.WORLD_GENERATION||event.getWorld().getEnvironment()!=World.Environment.NETHER
+        if(!enabled()||current==null||event.getCause()!=AsyncStructureGenerateEvent.Cause.WORLD_GENERATION||event.getWorld().getEnvironment()!=World.Environment.NETHER
                 ||!event.getStructure().getKey().asString().equals(current.structure.asString()))return;
         var key=new ChunkKey(event.getWorld().getUID(),event.getChunkX(),event.getChunkZ());
         // Keep candidate capture as a fallback for generation contexts unsupported by the bounded native observer.
         event.setBlockTransformer(OBSERVER,(region,x,y,z,state,phase)->{
-            if(!active()||state.getType()!=Material.NETHER_WART||x>>4!=key.x||z>>4!=key.z)return state;
+            if(!enabled()||state.getType()!=Material.NETHER_WART||x>>4!=key.x||z>>4!=key.z)return state;
             var batch=observed.computeIfAbsent(key,ignored->new Observed(current));var pos=new FortressWartRules.Position(x,y,z);
             if(FortressWartRules.selected(pos,batch.rules.percentage))batch.positions.add(pos);
             if(!active())observed.remove(key,batch);
@@ -105,11 +112,11 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         });
     }
     public void decoration(Object[] context) {
-        Rules current=rules;if(!active()||current==null||current.percentage==0||!NativeFortressBounds.isAvailable())return;
+        Rules current=rules;if(!enabled()||current==null||current.percentage==0||!NativeFortressBounds.isAvailable())return;
         try {
             var origin=LocationUtils.fromBlockPos(context[1]);int x=origin.x()>>4,z=origin.z()>>4;
             var capture=NativeFortressBounds.capture(context[0],x,z,current.structure);
-            if(capture==null||capture.bounds()==null||!active())return;
+            if(capture==null||capture.bounds()==null||!enabled())return;
             var key=new ChunkKey(capture.world().getUID(),x,z);
             observed.compute(key,(ignored,previous)->{
                 var batch=previous==null?new Observed(current):previous;
@@ -133,14 +140,15 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         if (world.getEnvironment() != World.Environment.NETHER) {
             return;
         }
-        if (active()) {
+        if (enabled() || observed.containsKey(new ChunkKey(world.getUID(), x, z))) {
             SafeScheduler.runRegion(plugin, world, x, z, () -> bind(world, x, z, true));
         }
     }
     private static boolean owned(World world,int x,int z){return Bukkit.isOwnedByCurrentRegion(world,x,z)&&world.isChunkLoaded(x,z);}
     private void bind(World world,int x,int z,boolean start) {
         var key=new ChunkKey(world.getUID(),x,z);
-        if(!active()||!owned(world,x,z)||jobs.containsKey(key))return;
+        // A generation pass that started before the switch changed may still need to persist its batch.
+        if(!active()||(!enabled()&&!observed.containsKey(key))||!owned(world,x,z)||jobs.containsKey(key))return;
         Chunk chunk=world.getChunkAt(x,z);var data=chunk.getPersistentDataContainer();
         try {
             byte[] record=data.get(RECORD,PersistentDataType.BYTE_ARRAY);Observed batch=observed.remove(key);
@@ -154,17 +162,17 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
                 record=FortressWartRules.encode(plan);
                 data.set(RECORD,PersistentDataType.BYTE_ARRAY,record);data.set(CURSOR,PersistentDataType.INTEGER,0);
             }
-            if(record==null||!start||rules==null)return;
+            if(record==null||!start||rules==null||!enabled())return;
             var plan=FortressWartRules.decode(record,x,z,world.getMinHeight(),world.getMaxHeight());Key.of(plan.crop());
             int cursor=data.getOrDefault(CURSOR,PersistentDataType.INTEGER,0);
             if(cursor<0||cursor>plan.size())throw new IOException("Invalid fortress progress cursor");
             var job=new Job(key,world,plan,cursor);
             if(jobs.putIfAbsent(key,job)!=null)return;
-            if(!active()){jobs.remove(key,job);return;}
+            if(!enabled()){jobs.remove(key,job);return;}
             ScheduledTask scheduled=SafeScheduler.runRegionAtFixedRate(plugin,world,x,z,tick->job.tick(),1L,1L);
             if(scheduled==null){jobs.remove(key,job);return;}
             job.task=scheduled;
-            if(!active()){job.stop();}
+            if(!enabled()){job.stop();}
         }catch(IOException|IllegalArgumentException invalid){if(reported.add(key))plugin.getLogger().log(java.util.logging.Level.WARNING,"Invalid fortress replacement data; retained chunk data at "+x+","+z,invalid);}
     }
     private static ImmutableBlockState[] states(Key id,List<Integer> ages) {
@@ -190,7 +198,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         Job(ChunkKey key,World world,FortressWartRules.Plan plan,int cursor){this.key=key;this.world=world;this.plan=plan;this.cursor=cursor;}
         void tick() {
             Rules currentRules=rules;
-            if(!active()||currentRules==null||jobs.get(key)!=this||!owned(world,key.x,key.z)){stop();return;}
+            if(!enabled()||currentRules==null||jobs.get(key)!=this||!owned(world,key.x,key.z)){stop();return;}
             if(CraftEngine.instance().isReloading()||CraftEngine.instance().isEnabling())return;
             int count=budget.get().take(currentRules.budget,plan.size()-cursor,()->(int)world.getGameTime());
             if(count==0&&cursor<plan.size())return;
@@ -198,7 +206,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
             int before=cursor;
             try {
                 var replacements=states(Key.of(plan.crop()),plan.ages());
-                for(int checked=0;checked<count&&active()&&owned(world,key.x,key.z)&&!CraftEngine.instance().isReloading();checked++) {
+                for(int checked=0;checked<count&&enabled()&&owned(world,key.x,key.z)&&!CraftEngine.instance().isReloading();checked++) {
                     var pos=plan.position(cursor);
                     if(!plan.selected(pos)){cursor++;continue;}
                     var block=world.getBlockAt(pos.x(),pos.y(),pos.z());

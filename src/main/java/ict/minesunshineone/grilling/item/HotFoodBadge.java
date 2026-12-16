@@ -1,5 +1,9 @@
 package ict.minesunshineone.grilling.item;
 
+import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.api.SkewerCompatApi;
+import net.kaleidoscope.cookery.api.KaleidoscopeCookeryAPI;
+import net.kaleidoscope.cookery.recipe.ApplianceType;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.HotFoodBadgeModels;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
@@ -7,7 +11,9 @@ import net.momirealms.craftengine.core.item.*;
 import net.momirealms.craftengine.core.item.component.DataComponentKeys;
 import net.momirealms.craftengine.core.item.network.*;
 import net.momirealms.craftengine.core.item.processor.NetworkItemProcessor;
-import net.momirealms.craftengine.core.pack.AbstractPackManager;
+import net.momirealms.craftengine.core.item.recipe.CookingRecipeCategory;
+import net.momirealms.craftengine.core.item.recipe.CustomCookingRecipe;
+import net.momirealms.craftengine.core.item.recipe.RecipeType;
 import net.momirealms.craftengine.core.pack.workflow.PackWorkflowContext;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.*;
@@ -16,7 +22,6 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.DoubleChestInventory;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
@@ -50,13 +55,12 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
         }catch(IOException error){throw new UncheckedIOException(error);}
         // A slim JAR supplies no fallback. Check the merged output on every workflow run:
         // an external pack may be installed or replaced without restarting the server.
-        var presets = new HashMap<String, com.google.gson.JsonObject>();
-        try (var source = new InputStreamReader(Objects.requireNonNull(
-                AbstractPackManager.class.getResourceAsStream("/internal/items/_all.json")), StandardCharsets.UTF_8)) {
-            var raw = com.google.gson.JsonParser.parseReader(source).getAsJsonObject();
-            for (var entry : raw.entrySet()) presets.put(Key.minecraft(entry.getKey()).asString(), entry.getValue().getAsJsonObject());
-        } catch (IOException error) {
-            throw new UncheckedIOException(error);
+        // Never import a different client's complete item registry from CE's pack presets.
+        Set<String> vanillaFoods = new HashSet<>();
+        for (Material material : Material.values()) {
+            if (!material.isLegacy() && material.isItem() && material.isEdible()) {
+                vanillaFoods.add(material.getKey().getKey());
+            }
         }
         items.registerGlobalNetworkItemProcessor(ID,200,this);
         try {
@@ -66,8 +70,9 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
                 }
                 try {
                     var path = ((PackWorkflowContext) context).generatedPackPath();
-                    if (badgePaths.stream().allMatch(name -> assets.containsKey(name) || Files.isRegularFile(path.resolve(name)))) {
-                        HotFoodBadgeModels.apply(path, presets, assets);
+                    if (plugin.getConfig().getBoolean("hot-food.resource-pack-badge", true)
+                            && badgePaths.stream().allMatch(name -> assets.containsKey(name) || Files.isRegularFile(path.resolve(name)))) {
+                        HotFoodBadgeModels.apply(path, vanillaFoods, cookedModels(), assets);
                     }
                     plugin.seasoningUse().prepareModels(path);
                     plugin.grillActions().prepareModels(path);
@@ -86,6 +91,34 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
             throw failure;
         }
     }
+
+    /** Read the published recipe indexes once per pack, never construct player-dependent items. */
+    private Set<String> cookedModels() {
+        Set<String> ids = new HashSet<>(plugin.getConfig().getStringList("hot-food.extra-models"));
+        ids.add(GrillingKeys.SECRET_SKEWER);
+        ids.add(GrillingKeys.MYSTERIOUS_SKEWER);
+        ids.add(GrillingKeys.DARK_GRILLING);
+        plugin.recipes().forStation("grill").forEach(recipe -> ids.add(recipe.result()));
+        plugin.skewers().recipes().forEach(recipe -> ids.add(recipe.cooked()));
+        items.customItemIdsByTag(SkewerCompatApi.GRILLED_SKEWERS).forEach(key -> ids.add(key.key().asString()));
+        var kitchen = KaleidoscopeCookeryAPI.foodRecipes();
+        for (var appliance : List.of(ApplianceType.POT, ApplianceType.STOCKPOT)) {
+            kitchen.exactRecipes(appliance).forEach(recipe -> ids.add(recipe.result().asString()));
+            kitchen.flexRecipes(appliance).forEach(recipe -> ids.add(recipe.result().asString()));
+            kitchen.accurateRecipes(appliance).forEach(recipe ->
+                    recipe.results().forEach(output -> ids.add(output.key().asString())));
+        }
+        var recipes = CraftEngine.instance().recipeManager();
+        for (var type : List.of(RecipeType.SMELTING, RecipeType.SMOKING, RecipeType.BLASTING)) {
+            for (var recipe : recipes.recipesByType(type)) {
+                if (recipe instanceof CustomCookingRecipe cooking && cooking.category() == CookingRecipeCategory.FOOD) {
+                    ids.add(cooking.result().item().id().asString());
+                }
+            }
+        }
+        return ids;
+    }
+
     @Override public void apply(ItemBuildContext context){if(context instanceof NetworkItemBuildContext network)applyNetworkItem(network,null);}
     public HotFoodBadgeClock clock(net.momirealms.craftengine.core.entity.player.Player player){if(closed||player==null)return null;var clock=viewers.get(player.uuid());return clock!=null&&clock.active&&clock.actor==player.platformPlayer()?clock:null;}
     @Override

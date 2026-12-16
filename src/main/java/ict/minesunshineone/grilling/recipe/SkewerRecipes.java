@@ -1,5 +1,8 @@
 package ict.minesunshineone.grilling.recipe;
 
+import ict.minesunshineone.grilling.GrillingKeys;
+import net.kaleidoscope.lib.recipe.CraftingPolicy;
+
 import net.kaleidoscope.lib.recipe.IngredientSelectors;
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 
@@ -29,7 +32,7 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class SkewerRecipes extends RetainingSectionParser implements Listener {
+public final class SkewerRecipes extends RetainingSectionParser implements Listener, net.kaleidoscope.lib.recipe.GameplayCatalog.Recipes {
     private final KaleidoscopeGrillingPlugin plugin;
     private final LoadingStage stage = new LoadingStage("grilling ordered skewers");
     private final List<SkewerRecipe> pending = new ArrayList<>();
@@ -102,6 +105,18 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
     public StationRecipe grillRecipe(String input) {
         return plugin.recipes().matchSingle("grill", input);
     }
+    /** Only an absent station recipe may fall back to the skewer/tag result. */
+    public boolean grillAllowed(String input) {
+        if (!CraftingPolicy.restricted()) return true;
+        if (!CraftingPolicy.allowedResult(null)) return false;
+        StationRecipe recipe = grillRecipe(input);
+        if (recipe != null) return CraftingPolicy.allowed(recipe.id(), recipe.result());
+        if (plugin.recipes().blocked("grill", List.of(input))) return false;
+        String inferred = cookedResult(input);
+        return CraftingPolicy.allowedResult(inferred.isEmpty()
+                ? GrillingKeys.MYSTERIOUS_SKEWER : inferred);
+    }
+
     public SkewerRecipe match(List<ItemStack> ingredients) {
         List<String> ids = new ArrayList<>(ingredients.size());
         for (ItemStack item : ingredients) ids.add(Items.id(item));
@@ -180,10 +195,12 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
         var recipe = CraftEngine.instance().recipeManager().recipeByInput(RecipeType.SMOKING, input);
         if (recipe != null) {
             ItemStack result = (ItemStack) recipe.assemble(input, ItemBuildContext.empty()).platformItem();
+            if (!CraftingPolicy.allowed(recipe.id().asString(), Items.id(result))) return ingredient.asOne();
             if (SkewerDataFood.edible(result)) return result.asOne();
         }
         for (SmokingRecipe nativeRecipe : view.smoking.getOrDefault(ingredient.getType(), List.of())) if (nativeRecipe.getInputChoice().test(ingredient)) {
             ItemStack result = nativeRecipe.getResult();
+            if (!CraftingPolicy.allowed(nativeRecipe.getKey().toString(), Items.id(result))) return ingredient.asOne();
             if (SkewerDataFood.edible(result)) return result.asOne();
         }
         return ingredient.asOne();
