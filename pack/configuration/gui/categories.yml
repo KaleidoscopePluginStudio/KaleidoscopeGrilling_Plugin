@@ -1,7 +1,7 @@
 categories:
   kaleidoscope_grilling:catalog:
     priority: 90
-    name: <!i><gold>森罗物语：烟火
+    name: <!i><gold><lang:itemGroup.kaleidoscope_grilling.main>
     icon: kaleidoscope_grilling:grill
     list:
       - '#kaleidoscope_grilling:appliances'
@@ -14,7 +14,7 @@ categories:
 
   kaleidoscope_grilling:appliances:
     hidden: true
-    name: <!i><white>器具与设备
+    name: <!i><white><lang:category.kaleidoscope_grilling.appliances>
     icon: kaleidoscope_grilling:grill
     list:
       - kaleidoscope_grilling:grill
@@ -29,7 +29,7 @@ categories:
 
   kaleidoscope_grilling:crops:
     hidden: true
-    name: <!i><white>作物与花椒树
+    name: <!i><white><lang:category.kaleidoscope_grilling.crops>
     icon: kaleidoscope_grilling:sichuan_pepper
     list:
       - kaleidoscope_grilling:canola_seeds
@@ -43,7 +43,7 @@ categories:
 
   kaleidoscope_grilling:oils_seasonings:
     hidden: true
-    name: <!i><white>油脂与调味
+    name: <!i><white><lang:category.kaleidoscope_grilling.oils_seasonings>
     icon: kaleidoscope_grilling:canola_oil_bucket
     list:
       - kaleidoscope_grilling:canola_oil_bucket
@@ -63,7 +63,7 @@ categories:
 
   kaleidoscope_grilling:ingredients:
     hidden: true
-    name: <!i><white>切配与食材
+    name: <!i><white><lang:category.kaleidoscope_grilling.ingredients>
     icon: kaleidoscope_grilling:beef_chunks
     list:
       - kaleidoscope_grilling:beef_chunks
@@ -80,7 +80,7 @@ categories:
 
   kaleidoscope_grilling:raw_skewers:
     hidden: true
-    name: <!i><white>生烤串
+    name: <!i><white><lang:category.kaleidoscope_grilling.raw_skewers>
     icon: kaleidoscope_grilling:raw_beef_skewer
     list:
       - kaleidoscope_grilling:raw_beef_skewer
@@ -105,7 +105,7 @@ categories:
 
   kaleidoscope_grilling:grilled_skewers:
     hidden: true
-    name: <!i><white>熟烤串与特制串
+    name: <!i><white><lang:category.kaleidoscope_grilling.grilled_skewers>
     icon: kaleidoscope_grilling:grilled_beef_skewer
     list:
       - kaleidoscope_grilling:grilled_beef_skewer
@@ -134,7 +134,7 @@ categories:
 
   kaleidoscope_grilling:dishes:
     hidden: true
-    name: <!i><white>炒菜与熟食
+    name: <!i><white><lang:category.kaleidoscope_grilling.dishes>
     icon: kaleidoscope_grilling:braised_chicken_wings
     list:
       - kaleidoscope_grilling:braised_chicken_wings

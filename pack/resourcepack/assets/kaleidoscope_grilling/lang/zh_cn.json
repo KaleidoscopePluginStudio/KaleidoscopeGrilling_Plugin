@@ -520,5 +520,18 @@
   "advancement.kaleidoscope_grilling.wedding_candy.description": "2026年9月12日，森罗物语：烟火的作者微风 Breezeth 将与此生挚爱步入婚姻。收下这颗喜糖，一同分享他们的幸福吧！",
   "tooltip.kaleidoscope_grilling.refrigerator.shift_sort": "按住潜行：整理全部同类烤串",
   "tooltip.kaleidoscope_grilling.recipe_book.place_wall": "可右键贴墙放置",
-  "tooltip.kaleidoscope_grilling.recipe_book.place_wall_empty": "记录配方后可右键贴墙放置"
+  "tooltip.kaleidoscope_grilling.recipe_book.place_wall_empty": "记录配方后可右键贴墙放置",
+  "category.kaleidoscope_grilling.appliances": "器具与设备",
+  "category.kaleidoscope_grilling.crops": "作物与花椒树",
+  "category.kaleidoscope_grilling.oils_seasonings": "油脂与调味",
+  "category.kaleidoscope_grilling.ingredients": "切配与食材",
+  "category.kaleidoscope_grilling.raw_skewers": "生烤串",
+  "category.kaleidoscope_grilling.grilled_skewers": "熟烤串与特制串",
+  "category.kaleidoscope_grilling.dishes": "炒菜与熟食",
+  "item.kaleidoscope_grilling.minced_red_chili": "红辣椒沫",
+  "item.kaleidoscope_grilling.raw_secret_skewer": "生秘制烤串",
+  "item.kaleidoscope_grilling.oil_pot": "油壶",
+  "item.kaleidoscope_grilling.oil_pot_empty": "空油壶",
+  "item.kaleidoscope_grilling.vinegar_ingredient": "醋（未装瓶）",
+  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "与空酒瓶分持双手，右键装回瓶中"
 }
