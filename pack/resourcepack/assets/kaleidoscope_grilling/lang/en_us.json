@@ -520,5 +520,18 @@
   "advancement.kaleidoscope_grilling.wedding_candy.description": "On September 12, 2026, Breezeth, the creator of Kaleidoscope Grilling, will marry the love of his life. Take this candy and share in their happiness!",
   "tooltip.kaleidoscope_grilling.refrigerator.shift_sort": "Hold Shift: sort all matching skewers",
   "tooltip.kaleidoscope_grilling.recipe_book.place_wall": "Placeable on walls",
-  "tooltip.kaleidoscope_grilling.recipe_book.place_wall_empty": "Placeable on walls once recorded"
+  "tooltip.kaleidoscope_grilling.recipe_book.place_wall_empty": "Placeable on walls once recorded",
+  "category.kaleidoscope_grilling.appliances": "Tools and Equipment",
+  "category.kaleidoscope_grilling.crops": "Crops and Pepper Trees",
+  "category.kaleidoscope_grilling.oils_seasonings": "Oils and Seasonings",
+  "category.kaleidoscope_grilling.ingredients": "Preparation and Ingredients",
+  "category.kaleidoscope_grilling.raw_skewers": "Raw Skewers",
+  "category.kaleidoscope_grilling.grilled_skewers": "Grilled and Special Skewers",
+  "category.kaleidoscope_grilling.dishes": "Stir-Fries and Cooked Dishes",
+  "item.kaleidoscope_grilling.minced_red_chili": "Minced Red Chili",
+  "item.kaleidoscope_grilling.raw_secret_skewer": "Raw Secret Skewer",
+  "item.kaleidoscope_grilling.oil_pot": "Oil Pot",
+  "item.kaleidoscope_grilling.oil_pot_empty": "Empty Oil Pot",
+  "item.kaleidoscope_grilling.vinegar_ingredient": "Vinegar (Unbottled)",
+  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "Hold this and an empty wine bottle in separate hands, then right-click to bottle it."
 }
