@@ -143,3 +143,11 @@ crops:
 CE 内容目录：`plugins/CraftEngine/resources/kaleidoscope_grilling/configuration/`。常用入口：`recipe/skewers.yml`、`recipe/seasoning.yml`、`recipe/workstations.yml`、`crop/`。
 
 原料、产物和耗时改对应 CE 原表；只禁路线改 `recipes.yml`。先备份，保留 `$$` 版本条件。升级留下 `.new` 时应手动合并，尤其是作物行为和掉落池；修改模型、字体或语言资源还需重新生成并下发资源包。注册和数据包变更按开发手册冷启动。重载后查看控制台并使用新物品、新批次或新植株验收。
+
+## 热食结算与免死冷却
+
+`features.food-effects`、全局及单件 `food-effects` 关闭时，不额外延长状态、不加热食饱和度奖励，也不发放调料增益。单件 `special-effects: false` 只关闭这部分加成和特殊被动，不会关掉原有的食物效果表。普通营养、容器返还及秘制串内食材各自的结算不变。`disabled-effects` 同样适用于调料发放的速度、力量、龙血、重金属、麻木。
+
+`hot-food.extend-invincibility: true` 默认保留无敌的热食延长，默认黄金烤串冷食 10 秒、热食 20 秒。设为 `false` 则只用基础时长。
+
+重金属中毒沿用原 ID 和存档，不受热食延长。`passives.protect-revive-cooldown: true` 默认按中性免死冷却处理（`passives.poisoning-ticks` 默认 12000 tick）。普通净化和负面免疫不能绕过，管理员仍可全清。设为 `false` 恢复旧版有害状态分类，奶茶或负面免疫可以解除或阻止冷却，牛奶仍无效。

@@ -533,5 +533,7 @@
   "item.kaleidoscope_grilling.oil_pot": "油壶",
   "item.kaleidoscope_grilling.oil_pot_empty": "空油壶",
   "item.kaleidoscope_grilling.vinegar_ingredient": "醋（未装瓶）",
-  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "与空酒瓶分持双手，右键装回瓶中"
+  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "与空酒瓶分持双手，右键装回瓶中",
+  "effect.kaleidoscope_grilling.heavy_metal_poisoning.description": "重金属免死冷却",
+  "effect.kaleidoscope_grilling.invincible.description": "暂时免疫伤害"
 }

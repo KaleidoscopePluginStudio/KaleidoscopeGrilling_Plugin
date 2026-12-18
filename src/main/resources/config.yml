@@ -71,6 +71,7 @@ hot-food:
   extra-models: []
   cookery-integration: true
   saturation-percent: 125
+  extend-invincibility: true  # 保留热食对无敌的时长加成；false 时只用基础时长
   smelted-food: false
   smelted-seconds: 30
 skewers:
@@ -103,3 +104,4 @@ passives:
   dragon-health-strong: 10
   revive-health: 1
   poisoning-ticks: 12000
+  protect-revive-cooldown: true  # 防止净化和负面免疫绕过免死冷却；false 恢复旧联动

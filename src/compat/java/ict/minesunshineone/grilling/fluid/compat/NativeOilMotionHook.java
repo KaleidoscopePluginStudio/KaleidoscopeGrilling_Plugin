@@ -139,12 +139,14 @@ final class NativeOilMotionHook {
                             private int jumps;
 
                             @Override
-                            public void visitLdcInsn(Object value) {
-                                if ("jump".equals(value)) {
+                            public void visitFieldInsn(int opcode, String owner, String name, String desc) {
+                                // Canvas strips profiler labels. Anchor to the actual jump guard instead.
+                                if (opcode == Opcodes.GETFIELD && LIVING.equals(owner)
+                                        && "jumping".equals(name) && "Z".equals(desc)) {
                                     this.jumping = true;
                                     this.starts++;
                                 }
-                                super.visitLdcInsn(value);
+                                super.visitFieldInsn(opcode, owner, name, desc);
                             }
 
                             @Override

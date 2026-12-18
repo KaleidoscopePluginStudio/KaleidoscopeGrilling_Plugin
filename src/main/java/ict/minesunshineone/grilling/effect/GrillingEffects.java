@@ -13,12 +13,10 @@ import java.util.logging.Level;
 import java.util.stream.Collectors;
 import net.kaleidoscope.lib.compat.RegistryCompat;
 import net.kaleidoscope.lib.effect.EffectCategory;
-import net.kaleidoscope.lib.effect.EffectService;
 import net.kaleidoscope.lib.effect.LivingEffects;
 import net.kaleidoscope.lib.effect.TrackedLivingEffect;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
-import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.EntityEffect;
 import org.bukkit.Location;
@@ -52,7 +50,8 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     private static final String NUMB = PREFIX + "numb";
     private static final String INVINCIBLE = PREFIX + "invincible";
     private static final Set<String> IDS = Set.of(HEAVY_METAL, HEAVY_METAL_POISONING, DRAGON_BLOOD, NUMB, INVINCIBLE);
-    private static final Key HEAVY_METAL_POISONING_KEY = Key.of(HEAVY_METAL_POISONING);
+    private static final Set<String> COOLDOWN_ONLY = Set.of(HEAVY_METAL_POISONING);
+    private static final Set<String> HEAT_EXCLUSIONS = Set.of(INVINCIBLE, HEAVY_METAL_POISONING);
     private static final NamespacedKey DRAGON_BONUS = new NamespacedKey("kaleidoscope_grilling", "dragon_blood_health");
     private static final NamespacedKey HEALED = new NamespacedKey("kaleidoscope_grilling", "dragon_healed");
     private static final NamespacedKey HEALTH_ON_QUIT = new NamespacedKey("kaleidoscope_grilling", "dragon_quit_health");
@@ -104,7 +103,9 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     public EffectCategory effectCategory(String id) {
         return switch (id) {
             case HEAVY_METAL, DRAGON_BLOOD, INVINCIBLE -> EffectCategory.BENEFICIAL;
-            case HEAVY_METAL_POISONING, NUMB -> EffectCategory.HARMFUL;
+            // Persistent revive lock, not a debuff. Keep the old ID so existing clocks still count down.
+            case HEAVY_METAL_POISONING -> parameters().protectReviveCooldown() ? EffectCategory.NEUTRAL : EffectCategory.HARMFUL;
+            case NUMB -> EffectCategory.HARMFUL;
             default -> EffectCategory.NEUTRAL;
         };
     }
@@ -126,11 +127,13 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
         return !HEAVY_METAL_POISONING.equals(id);
     }
 
-    /** Source MobEffect removal bypasses the list of item cures, unlike milk. */
-    public void clearHeavyMetalPoisoning(LivingEntity actor) {
-        if (Bukkit.isOwnedByCurrentRegion(actor)) {
-            remove(actor, HEAVY_METAL_POISONING);
-        }
+    @Override
+    protected Set<String> boostExcludedIds() {
+        return parameters().extendInvincibility() ? COOLDOWN_ONLY : HEAT_EXCLUSIONS;
+    }
+
+    public void reloadCooldownPolicy() {
+        registerDefinition(HEAVY_METAL_POISONING);
     }
 
     private GrillingParameters parameters() {
@@ -375,10 +378,6 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
 
     @Override
     protected void restored(LivingEntity entity) {
-        if (has(entity, HEAVY_METAL_POISONING)
-                && !EffectService.instance().allowApply(entity, HEAVY_METAL_POISONING_KEY, 1, 0)) {
-            clearHeavyMetalPoisoning(entity);
-        }
         Double saved = entity.getPersistentDataContainer().get(HEALTH_ON_QUIT, PersistentDataType.DOUBLE);
         entity.getPersistentDataContainer().remove(HEALTH_ON_QUIT);
         if (saved == null || !Double.isFinite(saved) || saved <= 0) {

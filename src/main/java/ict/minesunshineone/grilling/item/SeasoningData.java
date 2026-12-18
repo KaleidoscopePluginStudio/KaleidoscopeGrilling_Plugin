@@ -20,6 +20,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
+import net.kaleidoscope.lib.recipe.GameplaySettings;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -207,17 +208,17 @@ public final class SeasoningData {
         apply(player, effects.speed(), PotionEffectType.SPEED, duration);
         apply(player, effects.strength(), PotionEffectType.STRENGTH, duration);
         long totem = effects.totem();
-        if (totem > 0) {
+        if (totem > 0 && GameplaySettings.effectAllowed("kaleidoscope_grilling:heavy_metal")) {
             if(plugin.effects().has(player.getUniqueId(), "kaleidoscope_grilling:heavy_metal_poisoning"))plugin.advancements().award(player,"metal_tolerance_failed");
             else plugin.effects().apply(player, "kaleidoscope_grilling:heavy_metal", duration, SeasoningRules.amplifier(totem));
         }
         long dragon = effects.vitality();
-        if (dragon > 0) plugin.effects().apply(player, "kaleidoscope_grilling:dragon_blood", duration, SeasoningRules.amplifier(dragon));
-        if (effects.numbness() >= settings.numbThreshold())
+        if (dragon > 0 && GameplaySettings.effectAllowed("kaleidoscope_grilling:dragon_blood")) plugin.effects().apply(player, "kaleidoscope_grilling:dragon_blood", duration, SeasoningRules.amplifier(dragon));
+        if (effects.numbness() >= settings.numbThreshold() && GameplaySettings.effectAllowed("kaleidoscope_grilling:numb"))
             plugin.effects().apply(player, "kaleidoscope_grilling:numb", settings.numbTicks() * multiplier, 0);
     }
 
     private static void apply(LivingEntity player, long count, PotionEffectType type, int duration) {
-        if (count > 0) player.addPotionEffect(new PotionEffect(type, duration, SeasoningRules.amplifier(count)));
+        if (count > 0 && GameplaySettings.effectAllowed(type.getKey().asString())) player.addPotionEffect(new PotionEffect(type, duration, SeasoningRules.amplifier(count)));
     }
 }

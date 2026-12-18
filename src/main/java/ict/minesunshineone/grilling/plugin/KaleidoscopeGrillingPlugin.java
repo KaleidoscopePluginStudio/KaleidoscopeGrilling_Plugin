@@ -226,7 +226,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 12; }
+    protected int requiredLibApiLevel() { return 14; }
 
     @Override
     protected int bstatsPluginId() { return 36044; }
@@ -379,7 +379,11 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
     public void reloadConfig() {
         boolean wasEnabled = features().enabled("fortress-wart-replacement");
         super.reloadConfig();
-        parameters = parameters.reload(getConfig(), getLogger());
+        var previous = parameters;
+        parameters = previous.reload(getConfig(), getLogger());
+        if (effects != null && previous.protectReviveCooldown() != parameters.protectReviveCooldown()) {
+            effects.reloadCooldownPolicy();
+        }
         if (!wasEnabled && this.fortressWart != null) this.fortressWart.resumePending();
     }
 
