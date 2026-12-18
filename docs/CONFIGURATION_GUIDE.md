@@ -13,7 +13,7 @@
 | **引导类（Bootstrapper）** | `ict.minesunshineone.grilling.plugin.GrillingBootstrap` |
 | **主命名空间** | `kaleidoscope_grilling:`（物品、方块、家具、行为、配方与效果） |
 | **纯展示模型命名空间** | `show:kaleidoscope_grilling/...` |
-| **必需前置** | **CraftEngine `26.11`** + **同版本 `KaleidoscopeCookeryPlugin`**（提供共享核心库 `net.kaleidoscope:kaleidoscope-lib` API Level `12` 与厨具联动） |
+| **必需前置** | **CraftEngine `26.11`** + **同版本 `KaleidoscopeCookeryPlugin`**（提供共享核心库 `net.kaleidoscope:kaleidoscope-lib` API Level `>= 14` 与厨具联动） |
 | **可选联动** | **同版本 `KaleidoscopeTavernPlugin`**（启用酸辣粉使用酒馆米醋的可选配方模板与联动） |
 | **运行平台** | Paper / Folia `1.21.1–26.3`，Java `21+`（需完整冷启动以注册原生油流体与花椒树世界生成） |
 
@@ -109,6 +109,7 @@ press-stones:
 hot-food:
   cookery-integration: true    # 是否与森罗厨房的锅具出菜联动赋予热食标记
   saturation-percent: 125      # 趁热吃时的饱和度倍率（默认 125%）
+  extend-invincibility: true   # 热食是否延长无敌效果时长（如黄金烤串冷食 10s / 热食 20s）
   smelted-food: false          # 是否为熔炉/烟熏炉烤出的原版熟食赋予热食倒计时
   smelted-seconds: 30          # 熔炉熟食的热食持续秒数
 
@@ -455,9 +456,11 @@ passives:
   dragon-health-strong: 10
   revive-health: 1
   poisoning-ticks: 12000
+  protect-revive-cooldown: true
 hot-food:
   resource-pack-badge: true
   extra-models: []
+  extend-invincibility: true
 ```
 
 角标只处理原版食品、烤串、炒锅与汤锅出菜、CE 的 `category: food` 烧制结果，以及 `extra-models` 中已有的非原版模型。若自定义食物的模型 ID 不同于物品 ID，填实际模型 ID，例如 `["example:hot_dish"]`。`resource-pack-badge: false` 关闭资源包角标，不关闭热食加成、网络标记、增强客户端独立显示或调料与油壶动作。修改后重新生成并下发资源包，不能只改服务端配置后继续沿用旧 ZIP。

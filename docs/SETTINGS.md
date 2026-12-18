@@ -4,7 +4,7 @@
 
 编辑 **`plugins/KaleidoscopeGrillingPlugin/config.yml`**。表中点号表示 YAML 层级，例如 `features.food-effects` 是 `features:` 下的 `food-effects:`，不是带点号的键。布尔值写 `true` 或 `false`，不要加引号。20 tick 约为 1 秒。
 
-这份说明对应共享库 **API 12** 的 `26.12.19` 同版本更新。首次升级请停服备份，配套更换核心和所用附属，完整重启。旧版同名文件不保证包含种植配置。日常修改执行 `/ce reload all` 并等待工作流完成；表中注明重启的设置除外。只改本模块一般玩法参数也可用 `/kg reload`，它不能重新编译 CE 内容或厨房的全局规则。旧配置不会自动补齐所有新键；缺项可对照上方默认文件手动合并。
+这份说明对应共享库 **API 14** 的 `26.12.20` 同版本更新（本模块要求共享库 `API >= 14`）。首次升级请停服备份，配套更换核心和所用附属，完整重启。旧版同名文件不保证包含种植配置。日常修改执行 `/ce reload all` 并等待工作流完成；表中注明重启的设置除外。只改本模块一般玩法参数也可用 `/kg reload`，它不能重新编译 CE 内容或厨房的全局规则。旧配置不会自动补齐所有新键；缺项可对照上方默认文件手动合并。
 
 **只想调产量？** 请改厨房目录的 [crops.yml](#planting)，不是本模块的 CE 模型或配方文件。
 
@@ -38,6 +38,7 @@
 | `hot-food.extra-models` | `[]` | 模型 ID 列表 | 补充使用独立模型的自定义热食，如 `["example:noodles"]`。不能把原版非食品作为额外模型。改后重发包。 |
 | `hot-food.cookery-integration` | `true` | 布尔 | 联动厨房锅具，让符合条件的新出锅食品获得热食标记。 |
 | `hot-food.saturation-percent` | `125` | 整数百分数 | 对本次新增饱和度加成。125 表示原增量的 125%；≤100 不加成，最高按 200 算，不超过食物值。 |
+| `hot-food.extend-invincibility` | `true` | 布尔 | 热食是否延长无敌效果时长（如黄金烤串默认冷食 10 秒、热食 20 秒）；`false` 仅按基础时长结算。 |
 | `hot-food.smelted-food` | `false` | 布尔 | 是否将从熔炉等取出的合格熟食标为热食。 |
 | `hot-food.smelted-seconds` | `30` | 整数 1～86400 秒 | 上一项开启时，熔炉熟食的保温时间。这里不是 tick。 |
 
@@ -58,7 +59,7 @@
 |---|---|---|---|
 | `metrics.enabled` | `true` | 布尔 | 是否在启用插件时启动 bStats 匿名统计。改后重启。 |
 | `update-checker.enabled` | `true` | 布尔 | 是否参加异步版本检查；厨房关闭时所有模块停止统一检查，不会自动下载或安装。改后重启。 |
-| `update-checker.notify-op` | `true` | 布尔 | 是否向有权限的管理员提示更新；同时受厨房通知开关约束。改后重启。 |
+| `update-checker.notify-op` | `true` | 布尔 | 是否向 OP 或拥有 `kaleidoscope.update.notify` 权限的玩家提示更新；同时受厨房通知开关约束。改后重启。 |
 
 ### `seasoning`
 
@@ -75,7 +76,20 @@
 | `passives.dragon-health` | `6` | 数值 0～1024 | 龙血 I 额外最大生命值，单位为点。 |
 | `passives.dragon-health-strong` | `10` | 数值 0～1024 | 龙血 II 及以上的额外最大生命值。 |
 | `passives.revive-health` | `1` | 数值 0.01～1024 | 复活后的生命值，受实际最大生命值限制。 |
-| `passives.poisoning-ticks` | `12000` | 整数 1～4000000 tick | 食物中毒被动的持续时间。 |
+| `passives.poisoning-ticks` | `12000` | 整数 1～4000000 tick | 重金属中毒免死冷却持续时间。 |
+| `passives.protect-revive-cooldown` | `true` | 布尔 | 将重金属中毒归为中性免死冷却，阻止奶茶等普通净化或负面免疫绕过；`false` 恢复有害状态分类。 |
+
+## 命令与权限速查
+
+| 命令 / 权限节点 | 默认归属 | 说明 |
+|---|---|---|
+| `/kg status`（别名 `/kgrilling status`） | 所有玩家 / 控制台 | 查看本模块物品、设备配方、世界油流体、花椒树生成与作物注册状态。 |
+| `/kg recipes [设备] [页码]` · `/kgrecipe [设备]` | OP | 打开烟火配方中心（需 `kaleidoscope_grilling.recipe.browse` 或未显式拒绝时的 `kaleidoscopecookery.recipe.browse.all`）。 |
+| `/kgrack` · `/kg hud <on\|off>` · `/kg grill unlock` | 所有玩家 | 快捷打开附近高级厨具架（校验领地）、开关原版 BossBar 机器 HUD、解除准星烤架自动化租约。 |
+| `/kg reload` · `/kg give <玩家> <物品ID> [数量]` · `/kg grill unlockall` | OP | 重载 `config.yml`、发放本模块物品或解除全服已加载烤架租约。 |
+| `kaleidoscope_grilling.admin` | OP | 允许执行 `/kg reload`、`/kg give`、`/kg grill unlockall` 及查看缺失原料详情。 |
+| `kaleidoscope_grilling.recipe.browse` | OP | 允许浏览本模块配方界面。 |
+| `kaleidoscope.update.notify` | OP | 登录时接收本模块更新提醒。 |
 
 ## 热食与调料的边界
 
