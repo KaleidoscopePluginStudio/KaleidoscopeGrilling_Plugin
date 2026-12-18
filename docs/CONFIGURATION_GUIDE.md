@@ -324,7 +324,7 @@ kaleidoscope_grilling:oils:
     held_model: kaleidoscope_grilling:oil_pot_canola
 ```
 
-- **趁热吃增益**：在热食倒计时结束前食用食物，会按 `config.yml` 的 `hot-food.saturation-percent`（默认 `125%`）提升本次获得的饱和度，按 `HotFoodRules` 延长新获得的状态效果时长，并触发附着在该烤串上的调料瓶效果。
+- **趁热吃增益**：在热食倒计时结束前食用食物，会按 `config.yml` 的 `hot-food.saturation-percent`（默认 `125%`）提升本次获得的饱和度，按 `HotFoodRules` 延长新获得的状态效果时长（默认延长无敌，不延长免死冷却，不清除较弱的隐藏层），并触发附着在该烤串上的调料瓶效果。
 - **大缸流体 `kaleidoscope_grilling:vat_fluids`**（`fluid/vat.yml`）：以桶物品 ID 为键，声明 `fluid`、`empty`、`amount`（默认 `1000` mB）、`oil_type`、`surface`（液面展示模型）、`glowing`、`lava_sound`。
 - **通用工作台配方 `kaleidoscope_grilling:recipes`**（`recipe/workstations.yml`）：包含 `station: grill`（20 条烤串，`ticks: 800`）与 `station: oil_press`（4 个 `oil_cake` → 4 桶 `canola_oil_bucket`，`ticks: 160`，`remainder: kaleidoscope_grilling:oil_residue`）。
 
@@ -333,7 +333,7 @@ kaleidoscope_grilling:oils:
 | 效果 ID | 类型 | 牛奶可解 | 机制说明 |
 | --- | --- | --- | --- |
 | `kaleidoscope_grilling:heavy_metal` | 有益 | 是 | 受到致死伤害时免死并保留 1 点生命（播放图腾特效），同时施加 12000 ticks 的 `heavy_metal_poisoning` |
-| `kaleidoscope_grilling:heavy_metal_poisoning` | 有害 | **否** | 重金属免死冷却标记，冷却期间无法再次触发 `heavy_metal` 保命 |
+| `kaleidoscope_grilling:heavy_metal_poisoning` | 中性冷却 | **否** | 重金属免死冷却；默认普通净化、负面免疫与热食加成都不改变冷却，管理员全清可移除 |
 | `kaleidoscope_grilling:dragon_blood` | 有益 | 是 | 增加最大生命值（I 级 `+6`，II 级及以上 `+10`）并自动补满差额血量，跨重启/下线保留实际生命快照 |
 | `kaleidoscope_grilling:numb` | 有害 | 是 | 「麻了」效果，同步至客户端增强模组驱动抖动表现 |
 | `kaleidoscope_grilling:invincible` | 有益 | 是 | 免疫除 `GENERIC_KILL` 外的常规伤害并环绕电火花粒子；与 `ordinary_skewer` 相遇时触发 50% 矛与盾对决判定 |

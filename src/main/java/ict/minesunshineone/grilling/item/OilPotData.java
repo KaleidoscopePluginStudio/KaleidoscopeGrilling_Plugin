@@ -22,13 +22,14 @@ public final class OilPotData {
     private static final NamespacedKey TYPE = new NamespacedKey("kaleidoscope_grilling", "oil_type");
     private OilPotData() { }
     public static boolean pot(ItemStack item) { String id = Items.id(item); return id.equals(FILLED) || id.equals(EMPTY) || id.equals(FALLBACK) || id.equals(FALLBACK_EMPTY); }
-    public static boolean typed(ItemStack item) { return pot(item) && !item.getPersistentDataContainer().getOrDefault(TYPE, PersistentDataType.STRING, "").isEmpty(); }
+    public static boolean typed(ItemStack item) { return item != null && !item.isEmpty() && !item.getPersistentDataContainer().getOrDefault(TYPE, PersistentDataType.STRING, "").isEmpty() && pot(item); }
     public static OilPotState read(ItemStack item) {
         if (!pot(item) || item.getAmount() != 1) throw new IllegalArgumentException("Expected exactly one oil pot");
         var type = OilPotState.Type.of(item.getPersistentDataContainer().getOrDefault(TYPE, PersistentDataType.STRING, ""));
         String id = Items.id(item);
-        int points = id.equals(EMPTY) || id.equals(FALLBACK_EMPTY) ? 0 : Math.clamp(256 - ItemStackUtils.wrap(item).damage().orElse(0), 0, type.capacity());
-        return new OilPotState(type, points);
+        if (id.equals(EMPTY) || id.equals(FALLBACK_EMPTY)) return new OilPotState(type, 0);
+        var stack = ItemStackUtils.wrap(item);
+        return OilPotState.fromDurability(type, stack.maxDamage(), stack.damage().orElse(0));
     }
     public static ItemStack write(ItemStack original, OilPotState state, KaleidoscopeGrillingPlugin plugin) {
         boolean kitchen = Items.create(FILLED, 1) != null && Items.create(EMPTY, 1) != null;
@@ -48,7 +49,10 @@ public final class OilPotData {
         }
         GrillingItemComponents.copyModel(modelSource, item);
         if (state.points() == 0) { item.removeComponent("minecraft:max_damage"); item.removeComponent("minecraft:damage"); }
-        else { item.setJavaComponent("minecraft:max_damage", 256); item.setJavaComponent("minecraft:damage", 256 - state.points()); }
+        else {
+            item.maxDamage(state.type().capacity());
+            item.damage(state.damage());
+        }
         ItemStack result = (ItemStack) item.platformItem();
         result.editMeta(meta -> {
             if (state.type() == OilPotState.Type.FAT) meta.getPersistentDataContainer().remove(TYPE);

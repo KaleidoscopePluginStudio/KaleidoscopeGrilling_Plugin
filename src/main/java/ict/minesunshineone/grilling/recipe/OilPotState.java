@@ -15,6 +15,12 @@ public final class OilPotState {
         if (points < 0 || points > type.capacity()) throw new IllegalArgumentException("Invalid oil pot contents");
         this.type = points == 0 ? Type.FAT : type; this.points = points;
     }
+    public static OilPotState fromDurability(Type type, int maxDamage, int damage) {
+        // Older liquid pots used the fat scale (e.g. damage 192/256 meant 64 points).
+        int scale = maxDamage == Type.FAT.capacity() ? maxDamage : type.capacity();
+        return new OilPotState(type, Math.clamp((long) scale - damage, 0, type.capacity()));
+    }
+    public int damage() { return type.capacity() - points; }
     public Type type() { return type; }
     public int points() { return points; }
     public boolean fill(Type type, int amount) {
@@ -24,7 +30,7 @@ public final class OilPotState {
     }
     public int addFat(int amount) {
         if (amount <= 0 || type != Type.FAT) return 0;
-        int accepted = Math.min(amount, 256 - points); points += accepted; return accepted;
+        int accepted = Math.min(amount, type.capacity() - points); points += accepted; return accepted;
     }
     public int takeFat(int amount) { if (type != Type.FAT || amount <= 0) return 0; int taken = Math.min(points, amount); points -= taken; return taken; }
     public boolean consume(int amount) {

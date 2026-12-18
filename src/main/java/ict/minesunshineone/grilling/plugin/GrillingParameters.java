@@ -15,8 +15,10 @@ public record GrillingParameters(
         double dragonHealth,
         double strongDragonHealth,
         double reviveHealth,
-        int poisoningTicks) {
-    public static final GrillingParameters DEFAULTS = new GrillingParameters(Float.MAX_VALUE, .5, 18, 3600, 900, 4, 6, 10, 1, 12000);
+        int poisoningTicks,
+        boolean extendInvincibility,
+        boolean protectReviveCooldown) {
+    public static final GrillingParameters DEFAULTS = new GrillingParameters(Float.MAX_VALUE, .5, 18, 3600, 900, 4, 6, 10, 1, 12000, true, true);
 
     GrillingParameters reload(ConfigurationSection config, Logger log) {
         return new GrillingParameters(
@@ -29,6 +31,8 @@ public record GrillingParameters(
                 ConfigValues.number(config, log, "passives.dragon-health", DEFAULTS.dragonHealth, dragonHealth, 0, 1024),
                 ConfigValues.number(config, log, "passives.dragon-health-strong", DEFAULTS.strongDragonHealth, strongDragonHealth, 0, 1024),
                 ConfigValues.number(config, log, "passives.revive-health", DEFAULTS.reviveHealth, reviveHealth, 0.01, 1024),
-                ConfigValues.integer(config, log, "passives.poisoning-ticks", DEFAULTS.poisoningTicks, poisoningTicks, 1, 4000000));
+                ConfigValues.integer(config, log, "passives.poisoning-ticks", DEFAULTS.poisoningTicks, poisoningTicks, 1, 4000000),
+                ConfigValues.flag(config, log, "hot-food.extend-invincibility", DEFAULTS.extendInvincibility, extendInvincibility),
+                ConfigValues.flag(config, log, "passives.protect-revive-cooldown", DEFAULTS.protectReviveCooldown, protectReviveCooldown));
     }
 }

@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.item;
 
 import ict.minesunshineone.grilling.block.entity.OilPotController;
+import io.papermc.paper.event.player.PlayerInventorySlotChangeEvent;
 import ict.minesunshineone.grilling.compat.KitchenOilPotBridge;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.OilPotState;
@@ -144,13 +145,21 @@ public final class OilPotListener implements Listener {
         // The kitchen consumes native durability itself; refresh the type/count tooltip after its use commits.
         SafeScheduler.runEntity(plugin, player, () -> hydrate(player));
     }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void restoreLegacyPot(PlayerInventorySlotChangeEvent event) {
+        // Old pots can also arrive from chests or placed containers after login.
+        ItemStack item = event.getNewItemStack();
+        if (item == null || item.isEmpty() || !OilPotData.typed(item)
+                || ItemStackUtils.wrap(item).maxDamage() != OilPotState.Type.FAT.capacity()) return;
+        SafeScheduler.runEntity(plugin, event.getPlayer(), () -> hydrate(event.getPlayer()));
+    }
     public void hydrate(Player player) {
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             var item = player.getInventory().getItem(slot);
             if (!OilPotData.pot(item) || !OilPotData.typed(item) && !Items.id(item).equals(OilPotData.FALLBACK) && !Items.id(item).equals(OilPotData.FALLBACK_EMPTY)) continue;
             try {
                 var result = OilPotData.write(item, OilPotData.read(item), plugin);
-                if (result != null) player.getInventory().setItem(slot, result);
+                if (result != null && !result.equals(item)) player.getInventory().setItem(slot, result);
             } catch (IllegalArgumentException invalid) { plugin.getLogger().warning("Invalid oil pot data retained in slot " + slot + " for " + player.getUniqueId()); }
         }
     }

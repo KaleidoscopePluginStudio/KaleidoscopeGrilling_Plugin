@@ -533,5 +533,7 @@
   "item.kaleidoscope_grilling.oil_pot": "Oil Pot",
   "item.kaleidoscope_grilling.oil_pot_empty": "Empty Oil Pot",
   "item.kaleidoscope_grilling.vinegar_ingredient": "Vinegar (Unbottled)",
-  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "Hold this and an empty wine bottle in separate hands, then right-click to bottle it."
+  "tooltip.kaleidoscope_grilling.vinegar_ingredient.bottle": "Hold this and an empty wine bottle in separate hands, then right-click to bottle it.",
+  "effect.kaleidoscope_grilling.heavy_metal_poisoning.description": "Heavy Metal revival cooldown",
+  "effect.kaleidoscope_grilling.invincible.description": "Temporarily prevents damage"
 }

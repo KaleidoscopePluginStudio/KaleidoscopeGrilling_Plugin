@@ -18,6 +18,8 @@ import java.util.logging.Level;
 import net.kaleidoscope.lib.effect.EffectService;
 import net.kaleidoscope.lib.effect.HotFoodRules;
 import net.kaleidoscope.lib.item.Items;
+import net.kaleidoscope.lib.recipe.GameplaySettings;
+import net.kaleidoscope.lib.recipe.ItemPolicy;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import org.bukkit.Bukkit;
@@ -273,16 +275,15 @@ public final class HotFoodConsumption implements Listener, AutoCloseable {
     }
 
     private void finishHeat(LivingEntity actor, ItemStack food, Before before) {
-        if (!hot(actor, food)) {
-            return;
-        }
+        if (!hot(actor, food) || !this.plugin.features().enabled("food-effects")) return;
+        String id = Items.id(food);
+        if (!GameplaySettings.foodEnabled(id) || !ItemPolicy.special(id)) return;
         if (before != null) {
             for (PotionEffect effect : List.copyOf(actor.getActivePotionEffects())) {
                 int duration = HotFoodRules.duration(before.vanilla.getOrDefault(effect.getType().getKey().asString(), 0), effect.getDuration());
                 if (duration == effect.getDuration()) {
                     continue;
                 }
-                actor.removePotionEffect(effect.getType());
                 actor.addPotionEffect(new PotionEffect(effect.getType(), duration, effect.getAmplifier(),
                         effect.isAmbient(), effect.hasParticles(), effect.hasIcon()));
             }
