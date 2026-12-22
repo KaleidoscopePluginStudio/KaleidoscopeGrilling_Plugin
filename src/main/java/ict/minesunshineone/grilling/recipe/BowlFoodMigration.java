@@ -28,12 +28,14 @@ public final class BowlFoodMigration {
             boolean update = false;
             ConfigurationSection recipes = yaml.getConfigurationSection("recipes");
             if (recipes != null) for (String id : recipes.getKeys(false)) {
-                ConfigurationSection recipe = recipes.getConfigurationSection(id); if (recipe == null || !BowlFoods.IDS.contains(result(recipe))) continue;
+                ConfigurationSection recipe = recipes.getConfigurationSection(id); if (recipe == null) continue;
+                String outputId = result(recipe);
+                if (!PEPPER_HONEY.equals(outputId) && !BowlFoods.IDS.contains(outputId)) continue;
                 String type = recipe.getString("type", ""); type = type.substring(type.lastIndexOf(':') + 1);
                 if (!type.equals("shapeless") && !type.equals("shapeless_transform")) continue;
                 List<?> ingredients = recipe.getList("ingredients");
-                if (PEPPER_HONEY.equals(result(recipe))) {
-                    // It still returns a bowl on eating; that never made a bowl a source crafting input.
+                if (PEPPER_HONEY.equals(outputId)) {
+                    // Upstream pepper_honey neither consumes nor returns a bowl.
                     var former=new ArrayList<>(PEPPER_HONEY_COST);former.add("minecraft:bowl");
                     var output=recipe.getConfigurationSection("result");
                     if (id.equals(PEPPER_HONEY) && type.equals("shapeless") && former.equals(ingredients)
@@ -55,9 +57,13 @@ public final class BowlFoodMigration {
                     }
                 }
             }
-            if (relative.endsWith("grilling_bowls.yml")) for (String food : BowlFoods.IDS) {
-                String path = "dish_carrier." + food;
-                if (!"minecraft:air".equals(yaml.getString(path))) { yaml.set(path, "minecraft:air"); update = true; }
+            if (relative.endsWith("grilling_bowls.yml")) {
+                for (String food : BowlFoods.IDS) {
+                    String path = "dish_carrier." + food;
+                    if (!"minecraft:air".equals(yaml.getString(path))) { yaml.set(path, "minecraft:air"); update = true; }
+                }
+                String pepperPath = "dish_carrier." + PEPPER_HONEY;
+                if (!"minecraft:air".equals(yaml.getString(pepperPath))) { yaml.set(pepperPath, "minecraft:air"); update = true; }
             }
             if (!update) continue;
             Path backup = file.resolveSibling(file.getFileName() + ".pre-bowl-fix-" + digest(original) + ".bak");

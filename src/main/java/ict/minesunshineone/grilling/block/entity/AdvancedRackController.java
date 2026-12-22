@@ -2,6 +2,7 @@ package ict.minesunshineone.grilling.block.entity;
 
 import ict.minesunshineone.grilling.item.AdvancedRackData;
 import ict.minesunshineone.grilling.item.AdvancedRackFeedback;
+import ict.minesunshineone.grilling.item.AdvancedRackItemBehavior;
 import ict.minesunshineone.grilling.item.AdvancedRackMenuSlots;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.*;
@@ -44,7 +45,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
     private ItemStack template;
     private ItemStack[] checkedItems,checkedFilters;
     private long checkedGeneration=-1;
-    private boolean dirty = true, suppressDrops, soundFailed, hasRemoved;
+    private boolean dirty = true, suppressDrops, soundFailed, hasRemoved, initialized;
     private volatile boolean destroyed,loaded;
     private long generation=-1;
     public AdvancedRackController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
@@ -57,7 +58,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
         this.inventory = CraftInventoryProxy.INSTANCE.newInstance(this.container);
     }
     public Location location(){return new Location((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()+.5,blockEntity.pos.y()+.5,blockEntity.pos.z()+.5);}
-    public boolean valid(){return !destroyed&&loaded&&plugin.isEnabled()&&blockEntity.world!=null&&Bukkit.isOwnedByCurrentRegion((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()>>4,blockEntity.pos.z()>>4)&&blockEntity.isValid()&&!CraftEngine.instance().isReloading();}
+    public boolean valid(){return !destroyed&&loaded&&initialized&&plugin.isEnabled()&&blockEntity.world!=null&&Bukkit.isOwnedByCurrentRegion((org.bukkit.World)blockEntity.world.world().platformWorld(),blockEntity.pos.x()>>4,blockEntity.pos.z()>>4)&&blockEntity.isValid()&&!CraftEngine.instance().isReloading();}
     public boolean accessible(Player player){return valid()&&Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==location().getWorld()&&player.getGameMode()!=GameMode.SPECTATOR&&player.getLocation().distanceSquared(location())<=64;}
     public Object container(){return valid()?container:null;}
     @Override public Inventory getInventory(){return inventory;}
@@ -124,12 +125,12 @@ public final class AdvancedRackController extends BlockEntityController implemen
         if(!value.isEmpty()&&!value.equals(removed[slot])){var next=items.clone();var nextFilters=filters.clone();next[slot]=value;nextFilters[slot]=filter;validatePacked(next,nextFilters);}
         items[slot]=value;filters[slot]=craft(filter);removed[slot]=null;changed();
     }
-    @Override public void loadCustomDataFromItem(Item item){var stack=(ItemStack)item.platformItem();var contents=AdvancedRackData.read(stack.asOne());template=stack.asOne();ict.minesunshineone.grilling.item.GrillingItemComponents.unsetContainer(template);checkedItems=null;restore(contents);}
+    @Override public void loadCustomDataFromItem(Item item){var stack=(ItemStack)item.platformItem();var contents=AdvancedRackData.read(stack.asOne());template=stack.asOne();ict.minesunshineone.grilling.item.GrillingItemComponents.unsetContainer(template);checkedItems=null;initialized=true;restore(contents);if(loaded)tick();}
     @Override public void saveCustomData(CompoundTag tag){var data=new CompoundTag();data.putInt("version",1);data.putString("items",Base64.getEncoder().encodeToString(ItemStack.serializeItemsAsBytes(Arrays.asList(items))));data.putString("filters",Base64.getEncoder().encodeToString(ItemStack.serializeItemsAsBytes(Arrays.asList(filters))));if(template!=null)data.putString("template",Items.encodeBytes(template));tag.put(DATA,data);}
     private static byte[] bytes(CompoundTag data,String key){String value=data.getString(key,"");if(value.length()>Items.DEFAULT_MAX_ENCODED_CHARS)throw new IllegalArgumentException("Oversized rack data");return Base64.getDecoder().decode(value);}
-    @Override public void loadCustomData(CompoundTag tag){var data=tag.getCompound(DATA);if(data==null)return;if(data.getInt("version",0)!=1)throw new IllegalArgumentException("Unknown rack data version");
+    @Override public void loadCustomData(CompoundTag tag){var data=tag.getCompound(DATA);if(data==null){initialized=true;return;}if(data.getInt("version",0)!=1)throw new IllegalArgumentException("Unknown rack data version");
         var contents=new AdvancedRackData.Contents(Arrays.asList(ItemStack.deserializeItemsFromBytes(bytes(data,"items"))),Arrays.asList(ItemStack.deserializeItemsFromBytes(bytes(data,"filters"))));
-        ItemStack base=data.containsKey("template")?Items.decodeBytes(data.getString("template")):null;if(base!=null&&!Items.id(base).equals(AdvancedRackData.ID))throw new IllegalArgumentException("Invalid rack template");template=base;checkedItems=null;restore(contents);}
+        ItemStack base=data.containsKey("template")?Items.decodeBytes(data.getString("template")):null;if(base!=null&&!Items.id(base).equals(AdvancedRackData.ID))throw new IllegalArgumentException("Invalid rack template");template=base;checkedItems=null;initialized=true;restore(contents);}
     @Override public boolean hasElement(){return true;}
     @Override public void gatherElements(java.util.function.Consumer<BlockEntityElement> consumer){consumer.accept(display);}
     @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world,ImmutableBlockState state){return createTickerHelper((BlockEntityTicker<AdvancedRackController>)(level,pos,block,value)->value.tick());}
@@ -181,10 +182,10 @@ public final class AdvancedRackController extends BlockEntityController implemen
         this.display.publish(frame);
         this.plugin.rackShortcuts().refresh(this);
     }
-    @Override public void onLoad(){loaded=true;display.activate();plugin.rackShortcuts().register(this,true);dirty=true;tick();}
+    @Override public void onLoad(){initialized=initialized||!AdvancedRackItemBehavior.placing(blockEntity);loaded=true;display.activate();plugin.rackShortcuts().register(this,true);dirty=true;tick();}
     public void closeViews(){var owner=net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine.instance().javaPlugin();for(var viewer:List.copyOf(viewers))if(viewer instanceof Player player)SafeScheduler.runEntity(owner,player,()->{if(isInventory(player.getOpenInventory().getTopInventory()))player.closeInventory();});}
     @Override public void onUnload(){loaded=false;for(var watched:soundMenus.values())AdvancedRackFeedback.forget(watched.menu);soundMenus.clear();display.deactivate();plugin.rackShortcuts().register(this,false);closeViews();viewers.clear();}
-    @Override public void onRemove(){if(destroyed)return;destroyed=true;onUnload();if(!suppressDrops&&blockEntity.world!=null&&net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld())){var base=template==null?Items.create(AdvancedRackData.ID,1):template;if(base!=null)location().getWorld().dropItem(location(),AdvancedRackData.write(base,contents()));else for(var item:items)if(!item.isEmpty())location().getWorld().dropItem(location(),item.clone());}Arrays.fill(items,ItemStack.empty());}
+    @Override public void onRemove(){if(destroyed)return;destroyed=true;onUnload();if(initialized&&!suppressDrops&&blockEntity.world!=null&&net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld())){var base=template==null?Items.create(AdvancedRackData.ID,1):template;if(base!=null)location().getWorld().dropItem(location(),AdvancedRackData.write(base,contents()));else for(var item:items)if(!item.isEmpty())location().getWorld().dropItem(location(),item.clone());}initialized=false;Arrays.fill(items,ItemStack.empty());}
     private final class RackContainer implements BukkitContainer,WorldlyContainer {
         @Override public int containerSize(){return 9;}
         @Override public boolean isEmpty(){return !valid()||Arrays.stream(items).allMatch(ItemStack::isEmpty);}

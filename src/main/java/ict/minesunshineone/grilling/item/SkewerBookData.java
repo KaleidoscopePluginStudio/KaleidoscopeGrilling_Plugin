@@ -22,7 +22,10 @@ public final class SkewerBookData {
         return Items.id(stack).equals(BLANK) && !stack.getPersistentDataContainer().has(KITCHEN_RECORDED, PersistentDataType.BYTE);
     }
     public static boolean recordable(ItemStack stack, KaleidoscopeGrillingPlugin plugin) {
-        if (SkewerData.secret(stack)) return SkewerData.raw(stack).size() == 3;
+        if (SkewerData.secret(stack)) {
+            List<ItemStack> raw = SkewerData.raw(stack);
+            return raw.size() == 3 && raw.stream().noneMatch(ict.minesunshineone.grilling.api.SkewerCompatApi::forbiddenIngredient);
+        }
         String id = Items.id(stack);
         return id.equals("kaleidoscope_grilling:ordinary_skewer")
                 || net.momirealms.craftengine.bukkit.util.ItemStackUtils.wrap(stack).hasPluginTag(ict.minesunshineone.grilling.api.SkewerCompatApi.RAW_SKEWERS)

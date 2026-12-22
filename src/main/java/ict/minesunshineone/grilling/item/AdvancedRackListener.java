@@ -11,9 +11,12 @@ import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
 import net.momirealms.craftengine.libraries.antigrieflib.Flag;
 import org.bukkit.*;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.inventory.*;
 import org.bukkit.inventory.*;
 import java.util.*;
@@ -52,6 +55,20 @@ public final class AdvancedRackListener implements Listener {
         if(!(event.getWhoClicked() instanceof Player player)||!allowed(rack,player)){event.setCancelled(true);return;}
         var changes=new HashMap<Integer,ItemStack>();for(var entry:event.getNewItems().entrySet())if(entry.getKey()<event.getInventory().getSize()){int slot=rack.logicalSlot(event.getInventory(),entry.getKey());if(slot<0){event.setCancelled(true);return;}changes.put(slot,entry.getValue());}
         if(!changes.isEmpty()&&!rack.preflight(changes))event.setCancelled(true);
+    }
+    private static boolean isRack(Block block) {
+        var state = CraftEngineBlocks.getCustomBlockState(block);
+        return state != null && state.owner().value().id().asString().equals(AdvancedRackData.ID);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void pistonExtend(BlockPistonExtendEvent event) {
+        for (Block block : event.getBlocks()) {
+            if (isRack(block)) { event.setCancelled(true); return; }
+        }
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true) public void pistonRetract(BlockPistonRetractEvent event) {
+        for (Block block : event.getBlocks()) {
+            if (isRack(block)) { event.setCancelled(true); return; }
+        }
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void breaking(BlockBreakEvent event) {
         var block=event.getBlock();var state=CraftEngineBlocks.getCustomBlockState(block);if(state==null||!state.owner().value().id().asString().equals(AdvancedRackData.ID))return;

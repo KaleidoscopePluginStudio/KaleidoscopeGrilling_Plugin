@@ -1,7 +1,10 @@
 package ict.minesunshineone.grilling.api;
 
+import ict.minesunshineone.grilling.item.SkewerData;
+import ict.minesunshineone.grilling.item.SkewerPlateData;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
+import net.momirealms.craftengine.core.item.component.DataComponentKeys;
 import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.LivingEntity;
@@ -54,12 +57,28 @@ public final class SkewerCompatApi {
         return ingredientDecision(stack, eater) == Decision.ALLOW;
     }
 
+    /** Reject skewers, skewer plates, and items carrying nested container data to prevent recursion. */
+    public static boolean forbiddenIngredient(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return true;
+        var item = ItemStackUtils.wrap(stack);
+        Key id = item.id();
+        if (SkewerData.isForbiddenIngredient(id, stack) || SkewerPlateData.plate(stack)) return true;
+        if (item.hasPluginTag(UNSKEWERABLE_INGREDIENTS)
+                || item.hasPluginTag(RAW_SKEWERS)
+                || item.hasPluginTag(GRILLED_SKEWERS)) return true;
+        return item.hasComponent(DataComponentKeys.CONTAINER)
+                || item.hasComponent(DataComponentKeys.BUNDLE_CONTENTS)
+                || item.hasComponent(DataComponentKeys.CHARGED_PROJECTILES)
+                || item.hasComponent(DataComponentKeys.CONTAINER_LOOT)
+                || item.hasComponent(DataComponentKeys.BLOCK_ENTITY_DATA);
+    }
+
     /** PASS leaves room for the server's existing extra-ingredient configuration. Rules receive a copy. */
     public static Decision ingredientDecision(ItemStack stack, @Nullable LivingEntity eater) {
         if (stack == null || stack.isEmpty()) return Decision.DENY;
         if (eater != null && !Bukkit.isOwnedByCurrentRegion(eater)) throw new IllegalStateException("Skewer rules require the eater's Folia region");
+        if (forbiddenIngredient(stack)) return Decision.DENY;
         var item = ItemStackUtils.wrap(stack);
-        if (item.hasPluginTag(UNSKEWERABLE_INGREDIENTS)) return Decision.DENY;
         List<IngredientRule> rules = ingredientRules;
         if (!rules.isEmpty()) {
             ItemStack snapshot = stack.clone();

@@ -131,6 +131,7 @@ public final class SkewerRecipes extends RetainingSectionParser implements Liste
     }
     public boolean canSkewer(ItemStack stack, org.bukkit.entity.LivingEntity eater) {
         if (stack == null || stack.isEmpty()) return false;
+        if (SkewerCompatApi.forbiddenIngredient(stack)) return false;
         String id = Items.id(stack);
         if (view.index.accepts(id)) return true;
         var decision = SkewerCompatApi.ingredientDecision(stack, eater);

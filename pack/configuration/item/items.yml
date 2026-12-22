@@ -9242,9 +9242,6 @@ items:
         minecraft:consumable:
           consume_seconds: 1.6
           animation: eat
-      use_remainder:
-        id: minecraft:bowl
-        count: 1
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.pepper_honey.maxim>
     model: kaleidoscope_grilling:item/pepper_honey

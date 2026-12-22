@@ -3,17 +3,20 @@ package ict.minesunshineone.grilling.item;
 import net.kaleidoscope.lib.recipe.ItemPolicy;
 
 import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.api.SkewerCompatApi;
 import net.kaleidoscope.lib.recipe.CraftingPolicy;
 
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerBookRules;
 import ict.minesunshineone.grilling.recipe.SkewerBookPlan;
 import ict.minesunshineone.grilling.recipe.AdvancedRackTransfers;
+import net.kaleidoscope.lib.compat.DataComponentCompat;
 import net.kaleidoscope.lib.item.Items;
 import net.kyori.adventure.text.Component;
 import net.momirealms.craftengine.core.entity.player.*;
 import net.momirealms.craftengine.core.item.behavior.ItemBehavior;
 import net.momirealms.craftengine.core.item.behavior.FurnitureItem;
+import net.momirealms.craftengine.core.item.component.DataComponentKeys;
 import net.momirealms.craftengine.bukkit.item.behavior.FurnitureItemBehavior;
 import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.world.World;
@@ -68,7 +71,9 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
             if (recorded == null) return InteractionResult.PASS;
             boolean custom = SkewerData.secret(recorded);
             List<ItemStack> exact = custom ? SkewerData.raw(recorded) : List.of();
-            if (custom && exact.size() != 3) return InteractionResult.FAIL;
+            if (custom && (exact.size() != 3 || exact.stream().anyMatch(item -> !plugin.skewers().canSkewer(item, player)))) {
+                return InteractionResult.FAIL;
+            }
             List<Set<String>> ingredients = custom ? exact.stream().map(item -> Set.of(Items.id(item))).toList() : plugin.skewers().ingredients(Items.id(recorded));
             if (ingredients.isEmpty()) return InteractionResult.PASS;
             String outputId = custom ? GrillingKeys.RAW_SECRET_SKEWER : Items.id(recorded);
@@ -77,18 +82,35 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
             BooleanSupplier allowed = () -> CraftingPolicy.allowed(recipeId, outputId)
                     && (matched == null || CraftingPolicy.allowedResult(matched.result()));
             if (!allowed.getAsBoolean()) return InteractionResult.FAIL;
-            var reservation = SkewerBookRules.reserve(ingredients, slots.stream().map(Items::id).toList(),
-                    slots.stream().map(ItemStack::getAmount).toList(), selected);
+            List<Integer> counts = slots.stream().map(ItemStack::getAmount).toList();
+            SkewerBookRules.Reservation reservation;
+            if (custom) {
+                reservation = SkewerBookRules.reserve(exact.size(), slots.size(), counts, selected, (ingredient, slot) ->
+                        matchesSecretIngredient(slots.get(slot), exact.get(ingredient)));
+            } else {
+                List<String> slotIds = slots.stream().map(Items::id).toList();
+                reservation = SkewerBookRules.reserve(ingredients.size(), slots.size(), counts, selected, (ingredient, slot) -> {
+                    ItemStack candidate = slots.get(slot);
+                    return !candidate.isEmpty()
+                            && !SkewerCompatApi.forbiddenIngredient(candidate)
+                            && ingredients.get(ingredient).contains(slotIds.get(slot));
+                });
+            }
             if (!reservation.complete()) {
                 Component missing = Component.empty();
-                for (String ingredient : ingredients.get(reservation.missing()).stream().sorted().toList()) {
-                    var item = Items.create(ingredient, 1); missing = missing.append(missing.equals(Component.empty()) ? Component.empty() : Component.text("/"))
-                            .append(item == null ? Component.text(ingredient) : GrillingItemComponents.effectiveName(item));
+                if (custom) {
+                    missing = GrillingItemComponents.effectiveName(exact.get(reservation.missing()));
+                } else {
+                    for (String ingredient : ingredients.get(reservation.missing()).stream().sorted().toList()) {
+                        var item = Items.create(ingredient, 1); missing = missing.append(missing.equals(Component.empty()) ? Component.empty() : Component.text("/"))
+                                .append(item == null ? Component.text(ingredient) : GrillingItemComponents.effectiveName(item));
+                    }
                 }
                 player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.skewer_book_missing", missing, Component.text(1)));
                 return InteractionResult.FAIL;
             }
-            ItemStack output = custom ? SkewerData.rawCopy(recorded, player,plugin) : Items.create(Items.id(recorded), 1);
+            List<ItemStack> consumed = reservation.slots().stream().map(slot -> slots.get(slot).asOne()).toList();
+            ItemStack output = custom ? SkewerData.rawCopy(recorded, consumed, player, plugin) : Items.create(Items.id(recorded), 1);
             if (output == null) return InteractionResult.FAIL;
             var plan=SkewerBookPlan.craft(slots,selected,stickHand==EquipmentSlot.HAND?selected:40,reservation,mode==GameMode.CREATIVE,output);
             if(!unchanged(player,plugin,activation,generation,origin,selected,mode,slots))return InteractionResult.FAIL;
@@ -131,7 +153,32 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
         var event=new PlayerDropItemEvent(player,dropped);if(!event.callEvent())return false;
         return Bukkit.isOwnedByCurrentRegion(dropped)&&dropped.isValid()&&dropped.getItemStack().equals(excess)&&active.getAsBoolean();
     }
-    private static List<ItemStack> snapshot(org.bukkit.entity.Player player){return Arrays.stream(player.getInventory().getContents()).map(item->item==null?ItemStack.empty():item.clone()).toList();}
+    private static boolean matchesSecretIngredient(ItemStack candidate, ItemStack required) {
+        if (candidate == null || candidate.isEmpty() || required == null || required.isEmpty()
+                || SkewerCompatApi.forbiddenIngredient(candidate)) {
+            return false;
+        }
+        String requiredId = Items.id(required);
+        if (!Items.id(candidate).equals(requiredId)) {
+            return false;
+        }
+        if (requiresExactMatch(required, requiredId)) {
+            return candidate.isSimilar(required);
+        }
+        return true;
+    }
+    private static boolean requiresExactMatch(ItemStack required, String requiredId) {
+        if ("minecraft:potion".equals(requiredId)
+                || DataComponentCompat.hasComponent(required, DataComponentKeys.POTION_CONTENTS)) {
+            return true;
+        }
+        if (!required.getEnchantments().isEmpty()) {
+            return true;
+        }
+        org.bukkit.inventory.meta.ItemMeta meta = required.hasItemMeta() ? required.getItemMeta() : null;
+        return meta != null && (meta.hasDisplayName() || meta.hasEnchants());
+    }
+    private static List<ItemStack> snapshot(org.bukkit.entity.Player player){return net.kaleidoscope.lib.util.PreparedPlayerOutput.snapshot(player.getInventory());}
     private static boolean active(org.bukkit.entity.Player player,KaleidoscopeGrillingPlugin plugin,long activation,long generation){return plugin.isEnabled()&&plugin.activation()==activation&&plugin.contentGeneration()==generation&&!CraftEngine.instance().isReloading()&&Bukkit.isOwnedByCurrentRegion(player)&&Bukkit.getPlayer(player.getUniqueId())==player;}
     private static boolean unchanged(org.bukkit.entity.Player player,KaleidoscopeGrillingPlugin plugin,long activation,long generation,org.bukkit.Location origin,int selected,GameMode mode,List<ItemStack> before){return active(player,plugin,activation,generation)&&origin.equals(player.getLocation())&&mode==player.getGameMode()&&selected==player.getInventory().getHeldItemSlot()&&AdvancedRackTransfers.same(before,snapshot(player));}
     static void commit(PlayerInventory inventory,List<ItemStack> before,List<ItemStack> after,BooleanSupplier owned){

@@ -135,9 +135,27 @@ public final class GrillController extends WorkstationController {
                 }
             }
         }
+        if (this.inputs.isEmpty()
+                && (this.process.phase != 0 || this.seasoned || this.failed || this.heatTicks != 0 || !this.spices.isEmpty())) {
+            reset();
+            changed();
+            return;
+        }
         if (before != this.slots) {
             changed();
         }
+    }
+
+    private boolean canAcceptContainerInput(int slot, ItemStack value) {
+        return slot >= 0 && slot < 3
+                && containerReady()
+                && lit()
+                && this.process.phase == 0
+                && !this.seasoned
+                && !this.failed
+                && value != null
+                && !value.isEmpty()
+                && automationRaw(grilling(), value);
     }
 
     private ItemStack containerItem(int slot) {
@@ -151,6 +169,9 @@ public final class GrillController extends WorkstationController {
             if (index >= 0) {
                 this.inputs.remove(index);
                 this.slots &= ~(1 << slot);
+                if (this.inputs.isEmpty()) {
+                    reset();
+                }
             }
         } else if (index >= 0) {
             this.inputs.set(index, item);
@@ -194,7 +215,7 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public Item removeItem(int slot, int amount) {
-            if (!valid(slot) || amount < 1) {
+            if (!valid(slot) || amount < 1 || GrillController.this.process.phase != 0 || GrillController.this.seasoned) {
                 return Item.empty();
             }
             reconcileContainerReferences();
@@ -210,7 +231,7 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public Item removeItemNoUpdate(int slot) {
-            if (!valid(slot)) {
+            if (!valid(slot) || GrillController.this.process.phase != 0 || GrillController.this.seasoned) {
                 return Item.empty();
             }
             reconcileContainerReferences();
@@ -226,7 +247,14 @@ public final class GrillController extends WorkstationController {
             }
             reconcileContainerReferences();
             ItemStack value = item == null || item.isEmpty() ? ItemStack.empty() : (ItemStack) item.platformItem();
-            containerSet(slot, value.isEmpty() ? ItemStack.empty() : value.asOne(), true);
+            if (value.isEmpty()) {
+                containerSet(slot, ItemStack.empty(), true);
+                return;
+            }
+            if (!canAcceptContainerInput(slot, value)) {
+                return;
+            }
+            containerSet(slot, value.asOne(), true);
         }
 
         @Override
@@ -258,7 +286,7 @@ public final class GrillController extends WorkstationController {
         public void clearContent() {
             if (containerReady()) {
                 GrillController.this.inputs.clear();
-                GrillController.this.slots = 0;
+                reset();
                 changed();
             }
         }
@@ -280,22 +308,26 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public int[] getSlotsForFace(Direction face) {
-            return containerReady() ? ALL_SLOTS : NO_SLOTS;
+            return containerReady() && lit() && GrillController.this.process.phase == 0
+                    && !GrillController.this.seasoned && !GrillController.this.failed
+                    ? ALL_SLOTS : NO_SLOTS;
         }
 
         @Override
         public boolean canPlaceItem(int slot, Item item) {
-            return valid(slot) && (!CraftingPolicy.restricted() || item != null && !item.isEmpty()
-                    && grilling().skewers().grillAllowed(item.id().asString()));
+            if (item == null || item.isEmpty()) {
+                return false;
+            }
+            return canAcceptContainerInput(slot, (ItemStack) item.platformItem());
         }
 
         // CE 26.11 passes the native destination; 26.12 passes a CE container.
         public boolean canTakeItem(Container into, int slot, Item item) {
-            return valid(slot);
+            return false;
         }
 
         public boolean canTakeItem(Object into, int slot, Item item) {
-            return valid(slot);
+            return false;
         }
 
         @Override
@@ -305,7 +337,7 @@ public final class GrillController extends WorkstationController {
 
         @Override
         public boolean canTakeItemThroughFace(int slot, Item item, Direction face) {
-            return valid(slot);
+            return false;
         }
 
         @Override
@@ -515,7 +547,7 @@ public final class GrillController extends WorkstationController {
 
     private int insertionSlots(ItemStack item, String acceptedId) {
         if (!isIdleForWork() || item == null || item.isEmpty()
-                || this.process.phase != 0 || this.inputs.size() >= 3) return -1;
+                || this.process.phase != 0 || this.seasoned || this.failed || this.inputs.size() >= 3) return -1;
         if (acceptedId == null) {
             acceptedId = Items.id(item);
             if (!acceptsRaw((KaleidoscopeGrillingPlugin) this.plugin, item, acceptedId)) return -1;
@@ -540,7 +572,14 @@ public final class GrillController extends WorkstationController {
     }
 
     private static boolean validRaw(ItemStack item, String id) {
-        return !SkewerData.secretId(id) || (!SkewerData.cooked(item, id) && SkewerData.raw(item).size() == 3);
+        if (!SkewerData.secretId(id)) {
+            return true;
+        }
+        try {
+            return !SkewerData.cooked(item, id) && SkewerData.raw(item).size() == 3;
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
     }
 
     public static boolean automationRaw(KaleidoscopeGrillingPlugin plugin, ItemStack item) {
@@ -690,7 +729,7 @@ public final class GrillController extends WorkstationController {
         if (!lit()) {
             return GrillAutomationApi.Result.failure(NOT_LIT);
         }
-        if (this.process.phase != 0) {
+        if (this.process.phase != 0 || this.seasoned || this.failed) {
             return GrillAutomationApi.Result.failure(WRONG_PHASE);
         }
         if (this.inputs.size() >= 3) {
@@ -714,7 +753,7 @@ public final class GrillController extends WorkstationController {
         if (!OilPotData.pot(item) || item.getAmount() != 1) {
             return GrillAutomationApi.Result.failure(INVALID_INPUT);
         }
-        if (this.process.phase != 0) {
+        if (this.process.phase != 0 || this.seasoned || this.failed) {
             return GrillAutomationApi.Result.failure(WRONG_PHASE);
         }
         int needed = this.inputs.size();

@@ -6,6 +6,7 @@ import net.kaleidoscope.lib.recipe.CraftingPolicy;
 import net.kaleidoscope.lib.recipe.GameplaySettings;
 
 import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.api.SkewerCompatApi;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.util.PreparedPlayerOutput;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -83,6 +84,11 @@ public final class GrillingListener implements Listener {
         try { ingredients=new ArrayList<>(SkewerData.raw(offhand)); }
         catch(IllegalArgumentException invalid){event.setCancelled(true);invalid(player);return;}
         if (ingredients.size() >= 3) return;
+        if (ingredients.stream().anyMatch(SkewerCompatApi::forbiddenIngredient)) {
+            event.setCancelled(true);
+            invalid(player);
+            return;
+        }
         ingredients.add(ingredient.asOne());
         var recipe = plugin.skewers().match(ingredients);
         // Match before filtering: a disabled exact recipe must not become a secret skewer.

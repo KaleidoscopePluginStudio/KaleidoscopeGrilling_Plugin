@@ -4,6 +4,7 @@ blocks:
       item: kaleidoscope_grilling:advanced_rack
       hardness: 2
       resistance: 2
+      push_reaction: immoveable
       map_color: wood
       burnable: true
       burn_chance: 0

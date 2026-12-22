@@ -50,7 +50,18 @@ public final class SkewerData {
     public static boolean visualData(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         var data = stack.getPersistentDataContainer();
-        return data.has(STACKS) || data.has(LEGACY) || data.has(FAILED_SOURCE);
+        return data.has(STACKS) || data.has(COOKED_STACKS) || data.has(LEGACY) || data.has(FAILED_SOURCE);
+    }
+    public static boolean isForbiddenIngredient(Key id, ItemStack stack) {
+        if (id != null) {
+            String full = id.asString();
+            if (intrinsic(id)
+                    || GrillingKeys.UNFINISHED_SKEWER.equals(full)
+                    || GrillingKeys.SKEWER_RECIPE_BOOK.equals(full)) {
+                return true;
+            }
+        }
+        return visualData(stack);
     }
     public static String failedSource(ItemStack stack){return stack.getPersistentDataContainer().getOrDefault(FAILED_SOURCE,PersistentDataType.STRING,"custom");}
     public static boolean cooked(ItemStack stack) { return cooked(stack, SECRET.equals(Items.key(stack))); }
@@ -62,32 +73,19 @@ public final class SkewerData {
                 defaultCooked ? (byte) 1 : (byte) 0) != 0;
     }
     public static String creator(ItemStack stack) { return stack.getPersistentDataContainer().getOrDefault(CREATOR, PersistentDataType.STRING, ""); }
-    public static ItemStack rawCopy(ItemStack recorded, Player creator,KaleidoscopeGrillingPlugin plugin) {
-        ItemStack raw = Items.create("kaleidoscope_grilling:raw_secret_skewer", 1);
-        if (raw == null) return null;
-        ItemStack described = recorded.asOne(); updateFood(described);
-        List<Component> previousLore = recorded.getItemMeta().lore(), generated = described.getItemMeta().lore();
-        List<Component> customLore = previousLore == null ? List.of() : previousLore;
-        if (generated != null && customLore.size() >= generated.size() && customLore.subList(0, generated.size()).equals(generated)) {
-            customLore = List.copyOf(customLore.subList(generated.size(), customLore.size()));
-        } else if (generated != null && generated.size() > 1) {
-            List<Component> legacyGenerated = generated.subList(0, generated.size() - 1);
-            if (customLore.size() >= legacyGenerated.size() && customLore.subList(0, legacyGenerated.size()).equals(legacyGenerated)) {
-                customLore = List.copyOf(customLore.subList(legacyGenerated.size(), customLore.size()));
+    public static ItemStack rawCopy(ItemStack recorded, List<ItemStack> ingredients, Player creator, KaleidoscopeGrillingPlugin plugin) {
+        if (ingredients == null || ingredients.size() != 3) {
+            throw new IllegalArgumentException("A secret skewer requires 3 ingredients");
+        }
+        ItemStack output = Items.create(GrillingKeys.RAW_SECRET_SKEWER, 1);
+        if (output == null) return null;
+        if (recorded != null) {
+            int[] variants = variants(recorded);
+            if (variants.length > 0) {
+                output.editMeta(meta -> meta.getPersistentDataContainer().set(VARIANTS, PersistentDataType.INTEGER_ARRAY, variants));
             }
         }
-        var copy = ItemStackUtils.wrap(recorded.asOne()).customId(RAW_SECRET);
-        var rawTemplate = ItemStackUtils.wrap(raw);
-        GrillingItemComponents.copyModel(rawTemplate, copy);
-        Object name = rawTemplate.getExactComponent("minecraft:item_name");
-        if (name != null) copy.setExactComponent("minecraft:item_name", name);
-        ItemStack output = (ItemStack) copy.platformItem();
-        output.editMeta(meta -> { meta.getPersistentDataContainer().remove(COOKED); meta.getPersistentDataContainer().remove(COOKED_STACKS); });
-        write(output, raw(recorded), creator,plugin);
-        if (!customLore.isEmpty()) {
-            var lore = new ArrayList<>(Objects.requireNonNull(output.getItemMeta().lore())); lore.addAll(customLore);
-            output.editMeta(meta -> meta.lore(lore));
-        }
+        write(output, ingredients, creator, plugin);
         return output;
     }
 
