@@ -69,7 +69,7 @@ public final class SkewerBookController extends FurnitureController {
         bindSupport(false,1);
     }
     @Override public void onUnload() {loaded=false;unwatch();display.deactivate();}
-    @Override public void onVariantChange(FurnitureVariant previous){if(!loaded)return;unwatch();boolean refresh=true;try{if(Bukkit.isOwnedByCurrentRegion((org.bukkit.entity.Entity)furniture.metaDataEntity.platformEntity())&&!net.momirealms.craftengine.core.plugin.CraftEngine.instance().isReloading()){display.deactivate();display.activate();render();refresh=false;}}finally{bindSupport(refresh,1);}}
+    @Override public void onVariantLoad(){if(!loaded)return;unwatch();boolean refresh=true;try{if(Bukkit.isOwnedByCurrentRegion((org.bukkit.entity.Entity)furniture.metaDataEntity.platformEntity())&&!net.momirealms.craftengine.core.plugin.CraftEngine.instance().isReloading()){display.deactivate();display.activate();render();refresh=false;}}finally{bindSupport(refresh,1);}}
     @Override public void postRemove(net.momirealms.craftengine.core.entity.player.Player player) { onUnload(); }
     @Override public void loadCustomDataFromItem(net.momirealms.craftengine.core.item.Item item) { render(); }
     private void render() {

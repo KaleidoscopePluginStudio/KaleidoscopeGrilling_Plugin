@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'ict.minesunshineone'
-version = providers.gradleProperty('version').orElse('26.12.21').get()
+version = providers.gradleProperty('version').orElse('26.12.22').get()
 
 repositories {
     mavenLocal()
@@ -17,9 +17,9 @@ repositories {
     }
 }
 
-def craftEngineVersion = providers.gradleProperty('craftEngineVersion').orElse('26.11').get()
-def kaleidoscopeLibVersion = providers.gradleProperty('kaleidoscopeLibVersion').orElse('26.12.21').get()
-def kaleidoscopeCookeryVersion = providers.gradleProperty('kaleidoscopeCookeryVersion').orElse('26.12.21').get()
+def craftEngineVersion = providers.gradleProperty('craftEngineVersion').orElse('26.12').get()
+def kaleidoscopeLibVersion = providers.gradleProperty('kaleidoscopeLibVersion').orElse('26.12.22').get()
+def kaleidoscopeCookeryVersion = providers.gradleProperty('kaleidoscopeCookeryVersion').orElse('26.12.22').get()
 def serverDir = providers.gradleProperty('serverDir').orElse(providers.environmentVariable('KALEIDOSCOPE_SERVER_DIR'))
 def serverHome = file(serverDir.orElse('local-server').get())
 def detectServerJar = { File home ->
@@ -56,7 +56,7 @@ sourceSets {
 }
 
 dependencies {
-    // Main sourceSet strictly targets Paper 1.21.1 + CE 26.11 + kaleidoscope-lib + kaleidoscope-cookery (NO 26.3 NMS / NO ByteBuddy).
+    // Main sourceSet strictly targets Paper 1.21.1 + CE 26.12 + kaleidoscope-lib + kaleidoscope-cookery (NO 26.3 NMS / NO ByteBuddy).
     compileOnly 'io.papermc.paper:paper-api:1.21.1-R0.1-SNAPSHOT'
     compileOnly "net.momirealms:craft-engine-core:${craftEngineVersion}"
     compileOnly "net.momirealms:craft-engine-bukkit:${craftEngineVersion}"
@@ -92,7 +92,7 @@ tasks.named('compileCompatJava') {
     doFirst {
         if (!serverDir.isPresent() || nativeRuntimeFile == null || !nativeRuntimeFile.isFile()
                 || !new File(serverHome, 'plugins/CraftEngine/libs').isDirectory()) {
-            throw new GradleException('Set -PserverDir to an initialized 26.3 server directory for CraftEngine 26.11.')
+            throw new GradleException('Set -PserverDir to an initialized 26.3 server directory for CraftEngine 26.12.')
         }
     }
 }
