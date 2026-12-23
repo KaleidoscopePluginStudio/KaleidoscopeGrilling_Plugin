@@ -18,6 +18,9 @@ import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.bukkit.world.BukkitContainer;
 import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.BlockEntityController;
+import net.momirealms.craftengine.core.block.entity.tick.BlockEntityTicker;
+import net.momirealms.craftengine.core.block.entity.tick.SleepingBlockEntityTicker;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Direction;
@@ -38,6 +41,13 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class OilPressController extends WorkstationController {
+    private final SleepingBlockEntityTicker<OilPressController> ticker =
+            new SleepingBlockEntityTicker<>((level, pos, state, controller) -> controller.tick());
+
+    @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world, ImmutableBlockState state) {
+        return createTickerHelper(ticker);
+    }
+
     private static final String CAKE = "kaleidoscope_grilling:oil_cake";
     private static final int[] ALL_SLOTS = {0};
     private static final int[] NO_SLOTS = {};
@@ -109,8 +119,10 @@ public final class OilPressController extends WorkstationController {
         int power = power(held);
         if (power > 0) {
             if (cakes() < 4) player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.press_need_full_batch", Component.text(cakes()), Component.text(4)));
-            if (process.press(player.getUniqueId(), world().getGameTime(), power, cakes()))
+            if (process.press(player.getUniqueId(), world().getGameTime(), power, cakes())) {
+                ticker.wakeUp();
                 OilPressAnimation.start(player,hand,hand==EquipmentSlot.HAND||power(player.getInventory().getItemInMainHand())>0);
+            }
             return;
         }
         player.sendActionBar(status());
@@ -122,7 +134,7 @@ public final class OilPressController extends WorkstationController {
         return tryFinish()?InspectionResult.COMPLETED:InspectionResult.WAITING;
     }
     @Override public void tick() {
-        if(!dirty&&!process.needsTick())return;
+        if(!dirty&&!process.needsTick()){ticker.sleep();return;}
         if (!owned()) return;
         if (process.advance()) tryFinish();
         for (UUID playerId : process.impacts(cakes())) {
@@ -133,6 +145,7 @@ public final class OilPressController extends WorkstationController {
             changed();
         }
         sync();
+        if (!dirty && !process.needsTick()) ticker.sleep();
     }
     private boolean tryFinish() {
         if (!owned() || CraftEngine.instance().isReloading() || !pressAllowed() || cakes()!=4 || process.progress<OilPressProcess.REQUIRED&&!process.waiting) return false;
@@ -185,7 +198,7 @@ public final class OilPressController extends WorkstationController {
             }
         }
     }
-    @Override protected void processChanged() { dirty = true;hudProbeTick=Long.MIN_VALUE; }
+    @Override protected void processChanged() { ticker.wakeUp(); dirty = true;hudProbeTick=Long.MIN_VALUE; }
     private void sync() {
         if (!dirty || !owned()) return; dirty = false;
         var state = blockEntity.blockState;
@@ -205,7 +218,7 @@ public final class OilPressController extends WorkstationController {
         }
         return state.with(count, cakes).with(stage, process.visualStage());
     }
-    @Override public void onLoad() { lifecycle++;dirty = true; sync(); }
+    @Override public void onLoad() { lifecycle++; ticker.wakeUp(); dirty = true; sync(); }
     @Override public void onUnload() { lifecycle++;process.unload(); }
     public void suppressDrops(boolean value) { suppressDrops = value; }
     @Override public void onRemove() {

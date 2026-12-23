@@ -26,6 +26,7 @@ public final class OilPressProcess {
     public boolean advance() { ticks++; if(delay>0)delay--;return !waiting&&delay==0&&progress>=REQUIRED; }
     public boolean needsTick(){return !impacts.isEmpty()||delay>0||!waiting&&progress>=REQUIRED;}
     public List<UUID> impacts(int cakes) {
+        if (impacts.isEmpty()) return List.of();
         List<UUID> hits = new ArrayList<>();
         for (var iterator = impacts.iterator(); iterator.hasNext();) {
             Impact impact = iterator.next(); if (impact.due > ticks) continue;

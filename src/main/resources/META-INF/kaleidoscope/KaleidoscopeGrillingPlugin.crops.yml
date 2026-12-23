@@ -1,5 +1,15 @@
 # Reserve exact CE cache keys before allocating new terrain models.
+# Direct terrain crops: allocate every listed block and its stages together before decorations.
+direct-crops:
+  - ['kaleidoscope_grilling:onion_crop']
+  - ['kaleidoscope_grilling:sweet_potato_crop']
+  - ['kaleidoscope_grilling:canola_crop']
+  - ['kaleidoscope_grilling:houttuynia_crop']
 reserve:
+  note_block:
+    - 'kaleidoscope_grilling:pepper_log[appearance=axis=x]'
+    - 'kaleidoscope_grilling:pepper_log[appearance=axis=y]'
+    - 'kaleidoscope_grilling:pepper_log[appearance=axis=z]'
   non_tintable_leaves:
     - 'kaleidoscope_grilling:pepper_leaves[appearance=has_pepper=false,waterlogged=false]'
     - 'kaleidoscope_grilling:pepper_leaves[appearance=has_pepper=true,waterlogged=false]'
