@@ -14,6 +14,7 @@ import net.momirealms.craftengine.bukkit.world.BukkitContainer;
 import net.momirealms.craftengine.core.block.*;
 import net.momirealms.craftengine.core.block.entity.*;
 import net.momirealms.craftengine.core.block.entity.tick.BlockEntityTicker;
+import net.momirealms.craftengine.core.block.entity.tick.SleepingBlockEntityTicker;
 import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
@@ -31,7 +32,12 @@ public final class AdvancedRackController extends BlockEntityController implemen
     private static final String DATA="grilling_advanced_rack";
     private static final int[] ALL_SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     private static final int[] NO_SLOTS = {};
+    private static final Set<AdvancedRackController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static void wakeAll() { LOADED.forEach(c -> c.ticker.wakeUp()); }
+    public static void clearLoaded() { LOADED.clear(); }
     private final KaleidoscopeGrillingPlugin plugin;
+    private final SleepingBlockEntityTicker<AdvancedRackController> ticker =
+            new SleepingBlockEntityTicker<>((level, pos, block, value) -> value.tick());
     private final ItemStack[] items=new ItemStack[9],filters=new ItemStack[9];
     private final ItemStack[] removed=new ItemStack[9];
     private final List<HumanEntity> viewers=new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -71,7 +77,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
         for(var entry:changes.entrySet()){int slot=entry.getKey();var item=entry.getValue();if(slot<0||slot>=9||!item.isEmpty()&&!accepts(slot,item))return false;next[slot]=item;if(nextFilters[slot].isEmpty()&&!item.isEmpty())nextFilters[slot]=item.asOne();}
         try{validatePacked(next,nextFilters);return true;}catch(IllegalArgumentException invalid){return false;}
     }
-    private void changed(){dirty=true;if(menuView!=null)menuView.changed();if(blockEntity.world!=null)blockEntity.world.blockEntityChanged(blockEntity.pos);}
+    private void changed(){dirty=true;ticker.wakeUp();if(menuView!=null)menuView.changed();if(blockEntity.world!=null)blockEntity.world.blockEntityChanged(blockEntity.pos);}
     public void clearFilter(int slot){if(valid()&&slot>=0&&slot<9&&items[slot].isEmpty()&&!filters[slot].isEmpty()){filters[slot]=ItemStack.empty();changed();}}
     public void open(Player player){
         if(!accessible(player))return;if(menuView==null)menuView=new AdvancedRackMenuView(this,storage);var view=player.openInventory(menuView.getInventory());if(view==null)return;view.setTitle("高级厨具架");Object menu=AdvancedRackFeedback.menu(player,view);
@@ -141,8 +147,8 @@ public final class AdvancedRackController extends BlockEntityController implemen
         ItemStack base=data.containsKey("template")?Items.decodeBytes(data.getString("template")):null;if(base!=null&&!Items.id(base).equals(AdvancedRackData.ID))throw new IllegalArgumentException("Invalid rack template");template=base;checkedItems=null;initialized=true;restore(contents);}
     @Override public boolean hasElement(){return true;}
     @Override public void gatherElements(java.util.function.Consumer<BlockEntityElement> consumer){consumer.accept(display);}
-    @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world,ImmutableBlockState state){return createTickerHelper((BlockEntityTicker<AdvancedRackController>)(level,pos,block,value)->value.tick());}
-    @Override public void preBlockStateChange(ImmutableBlockState state){dirty=true;}
+    @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world,ImmutableBlockState state){return createTickerHelper(this.ticker);}
+    @Override public void preBlockStateChange(ImmutableBlockState state){dirty=true;ticker.wakeUp();}
     private void tick() {
         if (this.hasRemoved) {
             Arrays.fill(this.removed, null);
@@ -150,6 +156,7 @@ public final class AdvancedRackController extends BlockEntityController implemen
         }
         long currentGen = this.plugin.contentGeneration();
         if (!this.dirty && this.generation == currentGen) {
+            this.ticker.sleep();
             return;
         }
         if (!valid()) {
@@ -189,10 +196,13 @@ public final class AdvancedRackController extends BlockEntityController implemen
         }
         this.display.publish(frame);
         this.plugin.rackShortcuts().refresh(this);
+        if (!this.hasRemoved && !this.dirty) {
+            this.ticker.sleep();
+        }
     }
-    @Override public void onLoad(){initialized=initialized||!AdvancedRackItemBehavior.placing(blockEntity);loaded=true;display.activate();plugin.rackShortcuts().register(this,true);dirty=true;tick();}
+    @Override public void onLoad(){initialized=initialized||!AdvancedRackItemBehavior.placing(blockEntity);loaded=true;LOADED.add(this);display.activate();plugin.rackShortcuts().register(this,true);dirty=true;ticker.wakeUp();tick();}
     public void closeViews(){var owner=net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine.instance().javaPlugin();for(var viewer:List.copyOf(viewers))if(viewer instanceof Player player)SafeScheduler.runEntity(owner,player,()->{if(isInventory(player.getOpenInventory().getTopInventory()))player.closeInventory();});}
-    @Override public void onUnload(){loaded=false;for(var watched:soundMenus.values())AdvancedRackFeedback.forget(watched.menu);soundMenus.clear();display.deactivate();plugin.rackShortcuts().register(this,false);closeViews();viewers.clear();}
+    @Override public void onUnload(){loaded=false;LOADED.remove(this);for(var watched:soundMenus.values())AdvancedRackFeedback.forget(watched.menu);soundMenus.clear();display.deactivate();plugin.rackShortcuts().register(this,false);closeViews();viewers.clear();}
     @Override public void onRemove(){if(destroyed)return;destroyed=true;onUnload();if(initialized&&!suppressDrops&&blockEntity.world!=null&&net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld())){var base=template==null?Items.create(AdvancedRackData.ID,1):template;if(base!=null)location().getWorld().dropItem(location(),AdvancedRackData.write(base,contents()));else for(var item:items)if(!item.isEmpty())location().getWorld().dropItem(location(),item.clone());}initialized=false;Arrays.fill(items,ItemStack.empty());}
     private final class RackContainer implements BukkitContainer,WorldlyContainer {
         @Override public int containerSize(){return 9;}

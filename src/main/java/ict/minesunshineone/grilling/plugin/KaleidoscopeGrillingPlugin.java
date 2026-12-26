@@ -3,6 +3,7 @@ package ict.minesunshineone.grilling.plugin;
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior;
 import ict.minesunshineone.grilling.api.GrillAutomationApi;
+import ict.minesunshineone.grilling.block.entity.AdvancedRackController;
 import ict.minesunshineone.grilling.block.entity.BookSupportPhysics;
 import ict.minesunshineone.grilling.block.entity.GrillController;
 import ict.minesunshineone.grilling.block.entity.OilPotController;
@@ -406,6 +407,14 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
         }
         manage(new OilMotionSync(this, this.worldOils));
         this.templates.bind(getServer().getPluginManager());
+        getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR)
+            public void onReload(net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent event) {
+                AdvancedRackController.wakeAll();
+                VatController.wakeAll();
+                GrillController.wakeAll();
+            }
+        }, this);
     }
 
     @Override
@@ -418,6 +427,9 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
                 GrillAutomationApi.clearTracking();
             } finally {
                 OilPotController.clearPlacements();
+                AdvancedRackController.clearLoaded();
+                VatController.clearLoaded();
+                GrillController.clearLoaded();
             }
         }
     }

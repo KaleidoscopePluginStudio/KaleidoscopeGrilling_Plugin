@@ -24,6 +24,7 @@ public final class NativeDragonHealthSaveCompat implements AutoCloseable {
     private static final String TARGET = Entity.class.getName();
 
     private final ClassLoader serverLoader;
+    private final int slot;
     private final NativeHookInstaller.InstalledHook hook;
     private final Function<LivingEntity, Runnable> callback;
     private boolean closed;
@@ -37,17 +38,19 @@ public final class NativeDragonHealthSaveCompat implements AutoCloseable {
         } catch (NoSuchFieldException error) {
             throw new IllegalStateException("Native Entity.bukkitEntity field missing", error);
         }
-        NativeHookInstaller.bind(this.serverLoader, KEY, this.callback);
+        this.slot = NativeHookInstaller.allocateSlot(this.serverLoader, KEY);
+        NativeHookInstaller.bindSlot(this.serverLoader, this.slot, this.callback);
         try {
             this.hook = NativeHookInstaller.retransform(
                     "Dragon health save",
                     named(TARGET),
                     1,
                     (builder, type, loader, module, domain) -> builder.visit(
-                            Advice.to(SaveAdvice.class).on(named("saveWithoutId").and(takesArguments(argCount)))
+                            NativeHookInstaller.adviceForSlot(SaveAdvice.class, this.slot)
+                                    .on(named("saveWithoutId").and(takesArguments(argCount)))
                     ));
         } catch (RuntimeException | Error error) {
-            NativeHookInstaller.unbind(this.serverLoader, KEY, this.callback);
+            NativeHookInstaller.unbindSlot(this.serverLoader, this.slot, this.callback);
             throw error;
         }
     }
@@ -82,11 +85,15 @@ public final class NativeDragonHealthSaveCompat implements AutoCloseable {
     public static final class SaveAdvice {
         @Advice.OnMethodEnter(suppress = RuntimeException.class)
         @SuppressWarnings({"rawtypes", "unchecked"})
-        public static Runnable enter(@Advice.FieldValue(value = "bukkitEntity", typing = Assigner.Typing.DYNAMIC) Object entity) {
-            if (!(entity instanceof LivingEntity living) || !Bukkit.isOwnedByCurrentRegion(living)) {
+        public static Runnable enter(
+                @Advice.FieldValue(value = "bukkitEntity", typing = Assigner.Typing.DYNAMIC) Object entity,
+                @NativeHookInstaller.HookSlot int slot) {
+            if ((NativeHookRegistry.activeMask & (1L << slot)) == 0L
+                    || !(entity instanceof LivingEntity living)
+                    || !Bukkit.isOwnedByCurrentRegion(living)) {
                 return null;
             }
-            Object callback = NativeHookRegistry.get(KEY);
+            Object callback = NativeHookRegistry.getSlot(slot);
             return callback instanceof Function fn ? (Runnable) fn.apply(living) : null;
         }
 
@@ -104,7 +111,7 @@ public final class NativeDragonHealthSaveCompat implements AutoCloseable {
             return;
         }
         this.closed = true;
-        NativeHookInstaller.unbind(this.serverLoader, KEY, this.callback);
+        NativeHookInstaller.unbindSlot(this.serverLoader, this.slot, this.callback);
         this.hook.close();
     }
 }

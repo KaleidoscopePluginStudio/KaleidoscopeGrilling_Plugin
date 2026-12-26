@@ -47,6 +47,7 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
     }
 
     private final ClassLoader serverLoader;
+    private final int slot;
     private final NativeHookInstaller.InstalledHook hook;
     private final BiFunction<String, Object[], Object> callback;
     private boolean closed;
@@ -67,7 +68,8 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Native furnace transfer methods changed", error);
         }
-        NativeHookInstaller.bind(this.serverLoader, KEY, this.callback);
+        this.slot = NativeHookInstaller.allocateSlot(this.serverLoader, KEY);
+        NativeHookInstaller.bindSlot(this.serverLoader, this.slot, this.callback);
         try {
             this.hook = NativeHookInstaller.retransform(
                     "Native inventory",
@@ -80,11 +82,13 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
                     (builder, type, loader, module, domain) -> type.getName().endsWith("CraftContainer")
                             ? builder.visit(Advice.to(RackValidity.class).on(named("stillValid").and(takesArguments(1))))
                             : (type.getName().endsWith("AbstractFurnaceMenu")
-                                    ? builder.visit(Advice.to(QuickMoveAdvice.class).on(named("quickMoveStack").and(takesArguments(2))))
-                                    : builder.visit(Advice.to(ClickAdvice.class).on(named("clicked").and(takesArguments(4))))
+                                    ? builder.visit(NativeHookInstaller.adviceForSlot(QuickMoveAdvice.class, this.slot)
+                                            .on(named("quickMoveStack").and(takesArguments(2))))
+                                    : builder.visit(NativeHookInstaller.adviceForSlot(ClickAdvice.class, this.slot)
+                                            .on(named("clicked").and(takesArguments(4))))
                                             .visit(Advice.to(RackAdvice.class).on(named("clicked").and(takesArguments(4))))));
         } catch (RuntimeException | Error error) {
-            NativeHookInstaller.unbind(this.serverLoader, KEY, this.callback);
+            NativeHookInstaller.unbindSlot(this.serverLoader, this.slot, this.callback);
             AdvancedRackFeedback.clear();
             throw error;
         }
@@ -141,7 +145,7 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
             return;
         }
         this.closed = true;
-        NativeHookInstaller.unbind(this.serverLoader, KEY, this.callback);
+        NativeHookInstaller.unbindSlot(this.serverLoader, this.slot, this.callback);
         AdvancedRackFeedback.clear();
         this.hook.close();
     }
@@ -154,16 +158,18 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
                 @Advice.Argument(0) int index,
                 @Advice.Argument(2) Object input,
                 @Advice.Argument(3) Object nativePlayer,
+                @NativeHookInstaller.HookSlot int slot,
                 @Advice.Local("handler") BiFunction handler
         ) {
-            if (!(menu instanceof AbstractFurnaceMenu)) {
+            if ((NativeHookRegistry.activeMask & (1L << slot)) == 0L
+                    || !(menu instanceof AbstractFurnaceMenu)) {
                 return null;
             }
             String action = ((Enum<?>) input).name();
             if (action.equals("CLONE") || action.equals("QUICK_CRAFT") || (index != 2 && !action.equals("PICKUP_ALL"))) {
                 return null;
             }
-            Object active = NativeHookRegistry.get(KEY);
+            Object active = NativeHookRegistry.getSlot(slot);
             if (!(active instanceof BiFunction fn)) {
                 return null;
             }
@@ -213,12 +219,13 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
                 @Advice.This Object menu,
                 @Advice.Argument(0) Object nativePlayer,
                 @Advice.Argument(1) int index,
+                @NativeHookInstaller.HookSlot int slot,
                 @Advice.Local("handler") BiFunction handler
         ) {
-            if (index != 2) {
+            if (index != 2 || (NativeHookRegistry.activeMask & (1L << slot)) == 0L) {
                 return null;
             }
-            Object active = NativeHookRegistry.get(KEY);
+            Object active = NativeHookRegistry.getSlot(slot);
             if (!(active instanceof BiFunction fn)) {
                 return null;
             }

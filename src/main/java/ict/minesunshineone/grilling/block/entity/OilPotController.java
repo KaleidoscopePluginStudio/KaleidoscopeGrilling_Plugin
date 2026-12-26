@@ -13,6 +13,7 @@ import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.UpdateFlags;
 import net.momirealms.craftengine.core.block.entity.*;
 import net.momirealms.craftengine.core.block.entity.tick.BlockEntityTicker;
+import net.momirealms.craftengine.core.block.entity.tick.SleepingBlockEntityTicker;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.world.CEWorld;
 import net.momirealms.craftengine.libraries.antigrieflib.Flag;
@@ -40,6 +41,8 @@ public final class OilPotController extends BlockEntityController {
     }
     public static void clearPlacements() { PLACING.clear(); }
     private final KaleidoscopeGrillingPlugin plugin;
+    private final SleepingBlockEntityTicker<OilPotController> ticker =
+            new SleepingBlockEntityTicker<>((level, pos, block, controller) -> controller.sync());
     private ItemStack pot;
     private HudData hud;
     public record HudData(OilPotState.Type type,int points){ }
@@ -53,7 +56,7 @@ public final class OilPotController extends BlockEntityController {
         if(delivering||pendingDelivery)throw new IllegalStateException("Oil pot has an active item transaction");
         contents(stack);sync();
     }
-    private void contents(ItemStack stack){var state=OilPotData.read(stack);pot=stack.asOne();hud=new HudData(state.type(),state.points());revision++;dirty=true;}
+    private void contents(ItemStack stack){var state=OilPotData.read(stack);pot=stack.asOne();hud=new HudData(state.type(),state.points());revision++;dirty=true;ticker.wakeUp();}
     @Override public void loadCustomDataFromItem(Item item) {
         ItemStack stack = (ItemStack) item.platformItem();
         ItemStack prepared = OilPotData.write(stack, OilPotData.read(stack), plugin);
@@ -67,7 +70,8 @@ public final class OilPotController extends BlockEntityController {
                 &&blockEntity.world.getBlockStateAtIfLoaded(blockEntity.pos)==blockEntity.blockState;
     }
     private void sync() {
-        if(!dirty||delivering||pendingDelivery||!owned())return;
+        if(!dirty){ticker.sleep();return;}
+        if(delivering||pendingDelivery||!owned())return;
         long version=revision;
         blockEntity.world.blockEntityChanged(blockEntity.pos);
         var state = blockEntity.blockState;
@@ -78,6 +82,7 @@ public final class OilPotController extends BlockEntityController {
             blockEntity.setBlockState(next);
         }
         dirty=revision!=version;
+        if(!dirty)ticker.sleep();
     }
     public boolean interact(Player player) {
         if(pendingDelivery)return true;
@@ -123,12 +128,12 @@ public final class OilPotController extends BlockEntityController {
         try{committed=PreparedPlayerOutput.replaceHand(player,EquipmentSlot.HAND,held,remaining,returns,plugin,
                 ()->same.getAsBoolean()&&Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld()
                         &&BukkitCraftEngine.instance().antiGriefProvider().test(player,Flag.INTERACT,origin)&&same.getAsBoolean(),
-                ()->{if(!same.getAsBoolean())return false;pot=prepared;hud=nextHud;revision++;dirty=true;return true;});}
+                ()->{if(!same.getAsBoolean())return false;pot=prepared;hud=nextHud;revision++;dirty=true;ticker.wakeUp();return true;});}
         finally{delivering=false;}
         if(committed)sync();return committed;
     }
     @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world,ImmutableBlockState state){
-        return createTickerHelper((BlockEntityTicker<OilPotController>)(level,pos,block,controller)->controller.sync());
+        return createTickerHelper(this.ticker);
     }
     public static void pour(Location location, OilPotState state) {
         location.getWorld().playSound(location, state.type() == OilPotState.Type.PREMIUM_CHILI ? Sound.ITEM_BUCKET_EMPTY_LAVA : Sound.ITEM_BUCKET_EMPTY, .9f, .8f + .5f * state.points() / 64);
@@ -147,7 +152,7 @@ public final class OilPotController extends BlockEntityController {
     public boolean preparing(Object token){return pendingDelivery&&pendingToken==token;}
     public boolean seedPrepared(Object token,ItemStack stack){if(!preparing(token)||!owned())return false;contents(stack);return true;}
     public boolean acceptPrepared(Object token){
-        if(!preparing(token)||!owned())return false;pendingDelivery=false;pendingToken=null;suppressDrops=false;dirty=true;return true;
+        if(!preparing(token)||!owned())return false;pendingDelivery=false;pendingToken=null;suppressDrops=false;dirty=true;ticker.wakeUp();return true;
     }
     public void discardPrepared(Object token){if(preparing(token)){pot=null;hud=null;dirty=false;}}
     @Override public void onRemove() {
@@ -161,7 +166,7 @@ public final class OilPotController extends BlockEntityController {
     }
     @Override public void loadCustomData(CompoundTag tag) {
         if(delivering||pendingDelivery&&pendingToken!=null)throw new IllegalStateException("Oil pot has an active item transaction");
-        revision++;dirty=true;
+        revision++;dirty=true;ticker.wakeUp();
         pendingDelivery=tag.getBoolean(DATA+"_pending",false);pendingToken=null;if(pendingDelivery)suppressDrops=true;
         if (tag.containsKey(DATA)) {
             pot = Items.decodeBytes(tag.getString(DATA));
@@ -176,6 +181,7 @@ public final class OilPotController extends BlockEntityController {
             ItemStack empty = Items.create(OilPotData.FALLBACK_EMPTY, 1);
             if (empty != null) pot = OilPotData.write(empty, new OilPotState(OilPotState.Type.FAT, 0), plugin);
         }
-        if (pot != null) {if(hud==null){var state=OilPotData.read(pot);hud=new HudData(state.type(),state.points());}dirty=true;sync();}
+        if (pot != null) {if(hud==null){var state=OilPotData.read(pot);hud=new HudData(state.type(),state.points());}dirty=true;ticker.wakeUp();sync();}
+        else ticker.sleep();
     }
 }

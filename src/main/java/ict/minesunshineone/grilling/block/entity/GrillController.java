@@ -16,6 +16,7 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
@@ -31,7 +32,11 @@ import net.momirealms.craftengine.bukkit.world.BukkitContainer;
 import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.UpdateFlags;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.BlockEntityController;
 import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
+import net.momirealms.craftengine.core.block.entity.tick.BlockEntityTicker;
+import net.momirealms.craftengine.core.block.entity.tick.SleepingBlockEntityTicker;
+import net.momirealms.craftengine.core.world.CEWorld;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Direction;
@@ -57,6 +62,17 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 public final class GrillController extends WorkstationController {
+    private static final Set<GrillController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static void wakeAll() { LOADED.forEach(g -> g.ticker.wakeUp()); }
+    public static void clearLoaded() { LOADED.clear(); }
+
+    private final SleepingBlockEntityTicker<GrillController> ticker =
+            new SleepingBlockEntityTicker<>((level, pos, state, controller) -> controller.tick());
+
+    @Override
+    public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world, ImmutableBlockState state) {
+        return createTickerHelper(this.ticker);
+    }
     private static final int[] ALL_SLOTS = {0, 1, 2};
     private static final int[] NO_SLOTS = {};
 
@@ -495,19 +511,23 @@ public final class GrillController extends WorkstationController {
     protected void processChanged() {
         this.renderDirty = true;
         this.contents.invalidate();
+        this.ticker.wakeUp();
     }
 
     @Override
     public void preBlockStateChange(ImmutableBlockState state) {
         this.renderDirty = true;
         this.contents.invalidate();
+        this.ticker.wakeUp();
     }
 
     @Override
     public void onLoad() {
+        LOADED.add(this);
         this.refreshState = true;
         this.visualCookedChecked = false;
         this.renderDirty = true;
+        this.ticker.wakeUp();
         this.contents.load();
         if (this.automation.owner != null) {
             trackAutomation();
@@ -516,6 +536,7 @@ public final class GrillController extends WorkstationController {
 
     @Override
     public void onUnload() {
+        LOADED.remove(this);
         untrackAutomation();
         clearAmbience();
         this.contents.unload();
@@ -1307,6 +1328,10 @@ public final class GrillController extends WorkstationController {
                 this.renderDirty = false;
                 render();
             }
+            if (this.slots == 0 && this.automation.owner == null && this.automation.blockedOwner == null
+                    && !this.refreshState && !this.restoreLegacy && this.process.cooldown == 0 && !this.renderDirty) {
+                this.ticker.sleep();
+            }
             return;
         }
         // Do not destroy an in-flight batch by advancing to a disabled byproduct.
@@ -1367,6 +1392,7 @@ public final class GrillController extends WorkstationController {
 
     @Override
     public void onRemove() {
+        LOADED.remove(this);
         untrackAutomation();
         this.automation.release(this.automation.owner);
         clearAmbience();

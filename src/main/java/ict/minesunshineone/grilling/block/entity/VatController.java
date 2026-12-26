@@ -8,8 +8,13 @@ import net.kaleidoscope.lib.block.ItemDisplaySlots;
 import net.kaleidoscope.lib.plugin.AddonPlugin;
 import net.kaleidoscope.lib.item.Items;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
+import net.momirealms.craftengine.core.block.ImmutableBlockState;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.BlockEntityController;
 import net.momirealms.craftengine.core.block.entity.render.element.BlockEntityElement;
+import net.momirealms.craftengine.core.block.entity.tick.BlockEntityTicker;
+import net.momirealms.craftengine.core.block.entity.tick.SleepingBlockEntityTicker;
+import net.momirealms.craftengine.core.world.CEWorld;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.libraries.nbt.CompoundTag;
@@ -22,6 +27,11 @@ import org.joml.Vector3f;
 import java.util.*;
 
 public final class VatController extends WorkstationController {
+    private static final Set<VatController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static void wakeAll() { LOADED.forEach(v -> v.ticker.wakeUp()); }
+    public static void clearLoaded() { LOADED.clear(); }
+    private final SleepingBlockEntityTicker<VatController> ticker =
+            new SleepingBlockEntityTicker<>((level, pos, state, controller) -> controller.tick());
     private final VatTank tank = new VatTank();
     private final ItemDisplaySlots display;
     private ItemStack template;
@@ -109,21 +119,26 @@ public final class VatController extends WorkstationController {
                 : lava ? Sound.ITEM_BUCKET_EMPTY_LAVA : Sound.ITEM_BUCKET_EMPTY,category,volume,pitch);
     }
     private static void reject(Player player) { player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.big_vat_reject")); }
+    @Override public <C extends BlockEntityController> BlockEntityTicker<C> createBlockEntityTicker(CEWorld world, ImmutableBlockState state) {
+        return createTickerHelper(this.ticker);
+    }
     @Override public boolean begin() { return false; }
     @Override public boolean insert(ItemStack item) { return false; }
-    @Override protected void processChanged() { dirty = true; }
+    @Override protected void processChanged() { dirty = true; ticker.wakeUp(); }
     @Override public boolean hasElement() { return true; }
     @Override public void gatherElements(java.util.function.Consumer<BlockEntityElement> consumer) { consumer.accept(display); }
     @Override public void onLoad() {
         initialized = initialized || !OilApplianceItemBehavior.placing(blockEntity);
         if (initialized && template == null) template = Items.create(VatData.ID, 1);
-        display.activate(); dirty = true; tick();
+        LOADED.add(this);
+        display.activate(); dirty = true; ticker.wakeUp(); tick();
     }
-    @Override public void onUnload() { display.deactivate(); }
+    @Override public void onUnload() { LOADED.remove(this); display.deactivate(); }
     @Override
     public void tick() {
         long currentGen = this.plugin.contentGeneration();
         if (!this.dirty && this.generation == currentGen && (!this.initialized || this.template != null)) {
+            this.ticker.sleep();
             return;
         }
         if (!owned()) {
@@ -138,6 +153,9 @@ public final class VatController extends WorkstationController {
         VatFluids.Container profile = grilling().vatFluids().fluid(this.tank.fluid());
         this.generation = currentGen;
         if (!this.dirty && profile == this.shownProfile) {
+            if (!this.initialized || this.template != null) {
+                this.ticker.sleep();
+            }
             return;
         }
         this.shownProfile = profile;
@@ -155,6 +173,9 @@ public final class VatController extends WorkstationController {
                         ),
                         new Vector3f(0, this.tank.height() - .5f, 0)
                 )));
+        if (!this.dirty && (!this.initialized || this.template != null)) {
+            this.ticker.sleep();
+        }
     }
     @Override public void loadCustomDataFromItem(Item item) {
         ItemStack stack = (ItemStack) item.platformItem(); VatTank saved = VatData.read(stack.asOne());
@@ -162,6 +183,7 @@ public final class VatController extends WorkstationController {
     }
     public void suppressDrops(boolean value) { suppressDrops = value; }
     @Override public void onRemove() {
+        LOADED.remove(this);
         display.deactivate();
         if (initialized && !suppressDrops && blockEntity.world != null && net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld())) {
             ItemStack vat = VatData.write(template, tank);
@@ -178,6 +200,6 @@ public final class VatController extends WorkstationController {
         boolean legacy = !data.containsKey("fluid_amount"); String fluid = data.getString("fluid", "");
         tank.restore(legacy ? VatData.legacyFluid(fluid) : fluid, legacy ? Math.clamp(data.getInt("buckets", 0), 0, 8) * 1000 : data.getInt("fluid_amount", 0));
         if (data.containsKey("vat_template")) { template = Items.decodeBytes(data.getString("vat_template")); VatData.read(template); }
-        initialized = true; dirty = true;
+        initialized = true; dirty = true; ticker.wakeUp();
     }
 }
