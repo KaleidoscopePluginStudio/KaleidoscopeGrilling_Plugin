@@ -28,7 +28,7 @@
 | --- | --- |
 | `KaleidoscopeGrillingPlugin-<版本>.jar` | **完整版（推荐）**：内置 CraftEngine 配置与 `resourcepack/` 资源包，放入 `plugins/` 后由托管安装器自动释放至 `plugins/CraftEngine/resources/kaleidoscope_grilling/`。 |
 | `KaleidoscopeGrillingPlugin-<版本>-slim.jar` | **精简版**：仅含插件代码、服务端配置 YAML 与托管默认校验信息，不含 `resourcepack/` 美术与音频资产。 |
-| `KaleidoscopeGrillingPlugin-<版本>-resourcepack.zip` | **外置资源包**：与 `-slim.jar` 配套使用，从 GitHub Releases 下载并直接解压至 `plugins/CraftEngine/resources/`（压缩包已自带 `kaleidoscope_grilling/resourcepack/` 顶层目录，请勿再套一层子目录；亦可合并至服主统一托管资源包）；源码仓库的 [`external-pack`](https://github.com/KaleidoscopePluginStudio/KaleidoscopeGrilling_Plugin/tree/external-pack) 分支亦同步维护完整源目录。 |
+| `KaleidoscopeGrillingPlugin-<版本>-resourcepack.zip` | **外置资源包**：与 `-slim.jar` 配套使用，从 GitHub Releases 下载并直接解压至 `plugins/CraftEngine/resources/`（压缩包已自带 `kaleidoscope_grilling/resourcepack/` 顶层目录，请勿再套一层子目录；亦可合并至服主统一托管资源包）；本地源码构建精简版可传入 `-PincludeResourcePack=false`。 |
 
 > 升级插件时，托管安装器会对比 `managed-defaults.properties` 自动更新未修改的官方配置；**已被本地修改的文件会被保留**，并将新版写为同目录 `.new` 文件供人工核对合并。
 
