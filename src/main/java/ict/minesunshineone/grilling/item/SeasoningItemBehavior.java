@@ -16,6 +16,18 @@ public final class SeasoningItemBehavior extends BlockItemBehavior {
     @Override public InteractionResult useOnBlock(UseOnContext context) { return pending && !context.isSecondaryUseActive() ? InteractionResult.PASS : super.useOnBlock(context); }
     @Override public InteractionResult place(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
+        org.bukkit.World world = (org.bukkit.World) context.getLevel().platformWorld();
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(world, pos.x() >> 4, pos.z() >> 4)
+                || (context.getPlayer() != null && !org.bukkit.Bukkit.isOwnedByCurrentRegion((org.bukkit.entity.Player) context.getPlayer().platformPlayer()))) {
+            return InteractionResult.FAIL;
+        }
+        try {
+            org.bukkit.inventory.ItemStack stack = (org.bukkit.inventory.ItemStack) context.getItem().platformItem();
+            if (!SeasoningData.bottle(stack)) return InteractionResult.FAIL;
+            SeasoningData.ingredients(stack);
+        } catch (IllegalArgumentException invalid) {
+            return InteractionResult.FAIL;
+        }
         Direction facing = context.getHorizontalDirection().opposite();
         InteractionResult result = super.place(context);
         if (result == InteractionResult.SUCCESS) {

@@ -9,6 +9,7 @@ import java.util.function.BiFunction;
 
 /** Single-class server-loader bridge (0 inner classes) for skewer use clock and food-use hooks. */
 public final class SkewerUseClock {
+    private static final Object ACTIVE_LOCK = new Object();
     public static final ConcurrentMap<UUID, Integer> offsets = new ConcurrentHashMap<>();
     public static final Set<UUID> activeUsers = ConcurrentHashMap.newKeySet();
     public static final AtomicBoolean installed = new AtomicBoolean();
@@ -19,14 +20,24 @@ public final class SkewerUseClock {
     private SkewerUseClock() { }
 
     public static void markActive(UUID id) {
-        if (id != null && activeUsers.add(id)) {
-            anyActive = true;
+        if (id == null) {
+            return;
+        }
+        synchronized (ACTIVE_LOCK) {
+            if (activeUsers.add(id)) {
+                anyActive = true;
+            }
         }
     }
 
     public static void clearActive(UUID id) {
-        if (id != null && activeUsers.remove(id) && activeUsers.isEmpty()) {
-            anyActive = false;
+        if (id == null) {
+            return;
+        }
+        synchronized (ACTIVE_LOCK) {
+            if (activeUsers.remove(id) && activeUsers.isEmpty()) {
+                anyActive = false;
+            }
         }
     }
 
@@ -35,8 +46,10 @@ public final class SkewerUseClock {
     }
 
     public static void clearAll() {
-        activeUsers.clear();
-        anyActive = false;
+        synchronized (ACTIVE_LOCK) {
+            activeUsers.clear();
+            anyActive = false;
+        }
         hasVanillaProfiles = false;
         offsets.clear();
     }

@@ -20,7 +20,10 @@ public final class SkewerPlateListener implements Listener {
     public void hydrate(org.bukkit.entity.Player player) {
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
             ItemStack item = player.getInventory().getItem(slot); if (!SkewerPlateData.plate(item)) continue;
-            try { player.getInventory().setItem(slot, SkewerPlateData.write(item, SkewerPlateData.read(item, plugin), plugin)); }
+            try {
+                ItemStack updated = SkewerPlateData.write(item, SkewerPlateData.read(item, plugin), plugin);
+                if (updated != null && !updated.equals(item)) player.getInventory().setItem(slot, updated);
+            }
             catch (IllegalArgumentException invalid) { plugin.getLogger().warning("Invalid packed plate retained for " + player.getUniqueId()); }
         }
     }

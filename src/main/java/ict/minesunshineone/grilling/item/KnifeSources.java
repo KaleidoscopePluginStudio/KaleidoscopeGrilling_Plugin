@@ -363,7 +363,13 @@ public final class KnifeSources extends RetainingSectionParser implements Listen
             return;
         }
         ItemStack held = player.getInventory().getItem(hand).clone();
-        if (block.getType() != rules.egg.block || !knife(rules, held) || !this.grinding.add(player.getUniqueId())) {
+        if (block.getType() != rules.egg.block || !knife(rules, held)) {
+            return;
+        }
+        if (hand == EquipmentSlot.OFF_HAND && knife(rules, player.getInventory().getItemInMainHand())) {
+            return;
+        }
+        if (!this.grinding.add(player.getUniqueId())) {
             return;
         }
         try {

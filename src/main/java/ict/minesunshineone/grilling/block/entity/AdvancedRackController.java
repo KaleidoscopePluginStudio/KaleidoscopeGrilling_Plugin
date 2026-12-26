@@ -107,7 +107,8 @@ public final class AdvancedRackController extends BlockEntityController implemen
         }
         int moved=carried.getAmount()-remaining;if(moved==0)return 0;
         // Build the portable form before mutation, so an oversized stack cannot become an undroppable rack.
-        var nextFilters=filters.clone();for(int i=0;i<9;i++)if(nextFilters[i].isEmpty()&&!next[i].isEmpty())nextFilters[i]=next[i].asOne();validatePacked(next,nextFilters);
+        var nextFilters=filters.clone();for(int i=0;i<9;i++)if(nextFilters[i].isEmpty()&&!next[i].isEmpty())nextFilters[i]=next[i].asOne();
+        try{validatePacked(next,nextFilters);}catch(IllegalArgumentException invalid){return 0;}
         player.getInventory().setItem(playerSlot,remaining==0?ItemStack.empty():carried.asQuantity(remaining));for(int i=0;i<9;i++){items[i]=craft(next[i]);filters[i]=craft(nextFilters[i]);}changed();playPlaceSound();return moved;
     }
     private static boolean sameMetadata(ItemStack[] first,ItemStack[] second){if(first==null)return false;for(int i=0;i<9;i++)if(first[i].isEmpty()!=second[i].isEmpty()||!first[i].isEmpty()&&!first[i].isSimilar(second[i]))return false;return true;}
@@ -120,9 +121,16 @@ public final class AdvancedRackController extends BlockEntityController implemen
         checkedItems=Arrays.stream(next).map(item->item.isEmpty()?ItemStack.empty():item.asOne()).toArray(ItemStack[]::new);checkedFilters=Arrays.stream(nextFilters).map(AdvancedRackController::craft).toArray(ItemStack[]::new);checkedGeneration=plugin.contentGeneration();
     }
     private void set(int slot,ItemStack item) {
-        ItemStack value=craft(item);if(!value.isEmpty()&&(!accepts(slot,value)||value.getAmount()>value.getMaxStackSize())&&!value.equals(removed[slot]))throw new IllegalArgumentException("Invalid rack item");
+        ItemStack value=craft(item);
+        if(!value.isEmpty()&&!value.equals(removed[slot])){
+            if(!accepts(slot,value))return;
+            if(value.getAmount()>value.getMaxStackSize())value=craft(value.asQuantity(value.getMaxStackSize()));
+        }
         ItemStack filter=filters[slot].isEmpty()&&!value.isEmpty()?value.asOne():filters[slot];
-        if(!value.isEmpty()&&!value.equals(removed[slot])){var next=items.clone();var nextFilters=filters.clone();next[slot]=value;nextFilters[slot]=filter;validatePacked(next,nextFilters);}
+        if(!value.isEmpty()&&!value.equals(removed[slot])){
+            var next=items.clone();var nextFilters=filters.clone();next[slot]=value;nextFilters[slot]=filter;
+            try{validatePacked(next,nextFilters);}catch(IllegalArgumentException invalid){return;}
+        }
         items[slot]=value;filters[slot]=craft(filter);removed[slot]=null;changed();
     }
     @Override public void loadCustomDataFromItem(Item item){var stack=(ItemStack)item.platformItem();var contents=AdvancedRackData.read(stack.asOne());template=stack.asOne();ict.minesunshineone.grilling.item.GrillingItemComponents.unsetContainer(template);checkedItems=null;initialized=true;restore(contents);if(loaded)tick();}

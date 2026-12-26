@@ -32,7 +32,7 @@ public final class OilMotionSync implements Listener, PluginMessageListener, Aut
 
     private static final class Session {
         final Player player;
-        ScheduledTask task;
+        volatile ScheduledTask task;
         Contact last;
         int age;
 
@@ -45,7 +45,7 @@ public final class OilMotionSync implements Listener, PluginMessageListener, Aut
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final Plugin plugin;
     private final NativeOilWorld oils;
-    private boolean closed;
+    private volatile boolean closed;
 
     public OilMotionSync(Plugin plugin, NativeOilWorld oils) {
         this.plugin = plugin;
@@ -60,37 +60,53 @@ public final class OilMotionSync implements Listener, PluginMessageListener, Aut
         }
     }
 
-    private synchronized void offer(Player player) {
+    private void offer(Player player) {
         if (this.closed || !this.handshake.isEnhanced(player) || !player.isOnline()) return;
         UUID id = player.getUniqueId();
-        Session previous = this.sessions.get(id);
-        if (previous != null && previous.player == player) return;
-        if (previous != null && previous.task != null) previous.task.cancel();
-        this.sessions.put(id, new Session(player));
-        this.handshake.sendIfEnhanced(player, OFFER, EMPTY);
+        boolean[] created = {false};
+        this.sessions.compute(id, (key, previous) -> {
+            if (this.closed) {
+                return previous;
+            }
+            if (previous != null && previous.player == player) {
+                return previous;
+            }
+            if (previous != null && previous.task != null) {
+                previous.task.cancel();
+            }
+            created[0] = true;
+            return new Session(player);
+        });
+        if (created[0] && !this.closed) {
+            this.handshake.sendIfEnhanced(player, OFFER, EMPTY);
+        }
     }
 
     @Override
-    public synchronized void onPluginMessageReceived(String channel, Player player, byte[] data) {
+    public void onPluginMessageReceived(String channel, Player player, byte[] data) {
         if (this.closed || !ACK.equals(channel) || data == null || data.length != 0
                 || !this.handshake.isEnhanced(player)) return;
         UUID id = player.getUniqueId();
-        Session session = this.sessions.get(id);
-        if (session == null || session.player != player || session.task != null) return;
-        session.task = SafeScheduler.runEntityAtFixedRate(this.plugin, player, task -> {
-            if (this.sessions.get(id) != session || !this.handshake.isEnhanced(player) || !player.isOnline()) {
-                this.sessions.remove(id, session);
-                task.cancel();
-                return;
+        this.sessions.computeIfPresent(id, (key, session) -> {
+            if (this.closed || session.player != player || session.task != null) {
+                return session;
             }
-            try {
-                update(session);
-            } catch (RuntimeException | LinkageError failure) {
-                task.cancel();
-                this.sessions.remove(id, session);
-                this.plugin.getLogger().log(Level.WARNING, "Oil prediction stopped for " + id, failure);
-            }
-        }, () -> this.sessions.remove(id, session), 1, 1);
+            session.task = SafeScheduler.runEntityAtFixedRate(this.plugin, player, task -> {
+                if (this.closed || this.sessions.get(id) != session || !this.handshake.isEnhanced(player) || !player.isOnline()) {
+                    this.sessions.remove(id, session);
+                    task.cancel();
+                    return;
+                }
+                try {
+                    update(session);
+                } catch (RuntimeException | LinkageError failure) {
+                    task.cancel();
+                    this.sessions.remove(id, session);
+                    this.plugin.getLogger().log(Level.WARNING, "Oil prediction stopped for " + id, failure);
+                }
+            }, () -> this.sessions.remove(id, session), 1, 1);
+            return session;
+        });
     }
 
     private void update(Session session) {
@@ -104,7 +120,7 @@ public final class OilMotionSync implements Listener, PluginMessageListener, Aut
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public synchronized void quit(PlayerQuitEvent event) {
+    public void quit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         Session session = this.sessions.get(player.getUniqueId());
         if (session != null && session.player == player && this.sessions.remove(player.getUniqueId(), session)
@@ -112,8 +128,9 @@ public final class OilMotionSync implements Listener, PluginMessageListener, Aut
     }
 
     @Override
-    public synchronized void close() {
+    public void close() {
         this.closed = true;
+        this.handshake.unregisterCallbacks(this.plugin);
         HandlerList.unregisterAll(this);
         this.plugin.getServer().getMessenger().unregisterIncomingPluginChannel(this.plugin, ACK, this);
         for (Session session : this.sessions.values()) {

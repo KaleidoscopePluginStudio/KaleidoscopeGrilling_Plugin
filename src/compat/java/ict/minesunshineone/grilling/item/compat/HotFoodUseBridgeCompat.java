@@ -33,6 +33,9 @@ public final class HotFoodUseBridgeCompat implements HotFoodConsumption.BridgeHa
     private final Field anyActiveField;
     private final Field hasVanillaProfilesField;
     private final Set<UUID> activeUsers;
+    private final java.lang.reflect.Method markActiveMethod;
+    private final java.lang.reflect.Method clearActiveMethod;
+    private final java.lang.reflect.Method clearAllMethod;
 
     @Override
     public ConcurrentMap<UUID, Integer> clock() {
@@ -41,15 +44,23 @@ public final class HotFoodUseBridgeCompat implements HotFoodConsumption.BridgeHa
 
     @Override
     public void markActive(UUID actor) {
-        if (actor != null && this.activeUsers.add(actor)) {
-            setFlag(this.anyActiveField, true);
+        if (actor == null) {
+            return;
+        }
+        try {
+            this.markActiveMethod.invoke(null, actor);
+        } catch (ReflectiveOperationException ignored) {
         }
     }
 
     @Override
     public void clearActive(UUID actor) {
-        if (actor != null && this.activeUsers.remove(actor) && this.activeUsers.isEmpty()) {
-            setFlag(this.anyActiveField, false);
+        if (actor == null) {
+            return;
+        }
+        try {
+            this.clearActiveMethod.invoke(null, actor);
+        } catch (ReflectiveOperationException ignored) {
         }
     }
 
@@ -88,16 +99,23 @@ public final class HotFoodUseBridgeCompat implements HotFoodConsumption.BridgeHa
             this.handlerField = bridge.getField("handler");
             this.anyActiveField = bridge.getField("anyActive");
             this.hasVanillaProfilesField = bridge.getField("hasVanillaProfiles");
+            this.markActiveMethod = bridge.getMethod("markActive", UUID.class);
+            this.clearActiveMethod = bridge.getMethod("clearActive", UUID.class);
+            this.clearAllMethod = bridge.getMethod("clearAll");
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Native food-use methods are unavailable", error);
         }
         if (!this.clockInstalled.compareAndSet(false, true)) {
             throw new IllegalStateException("Eating clock is already installed");
         }
-        this.clock.clear();
-        this.activeUsers.clear();
-        setFlag(this.anyActiveField, false);
-        setFlag(this.hasVanillaProfilesField, false);
+        try {
+            this.clearAllMethod.invoke(null);
+        } catch (ReflectiveOperationException ignored) {
+            this.clock.clear();
+            this.activeUsers.clear();
+            setFlag(this.anyActiveField, false);
+            setFlag(this.hasVanillaProfilesField, false);
+        }
         try {
             this.handlerField.set(null, callback);
         } catch (IllegalAccessException error) {
@@ -149,10 +167,14 @@ public final class HotFoodUseBridgeCompat implements HotFoodConsumption.BridgeHa
             this.handlerField.set(null, null);
         } catch (IllegalAccessException ignored) {
         }
-        this.clock.clear();
-        this.activeUsers.clear();
-        setFlag(this.anyActiveField, false);
-        setFlag(this.hasVanillaProfilesField, false);
+        try {
+            this.clearAllMethod.invoke(null);
+        } catch (ReflectiveOperationException ignored) {
+            this.clock.clear();
+            this.activeUsers.clear();
+            setFlag(this.anyActiveField, false);
+            setFlag(this.hasVanillaProfilesField, false);
+        }
         this.clockInstalled.set(false);
     }
 
@@ -450,8 +472,13 @@ public final class HotFoodUseBridgeCompat implements HotFoodConsumption.BridgeHa
                                 @Advice.Enter Object token, @Advice.Thrown Throwable failure,
                                 @Advice.Local("handler") BiFunction<String, Object[], Object> handler) {
             if (handler != null) {
-                handler.apply("eat_result", new Object[]{token, result, primary});
-                handler.apply("native_exit", new Object[]{token, failure});
+                try {
+                    if (failure == null) {
+                        handler.apply("eat_result", new Object[]{token, result, primary});
+                    }
+                } finally {
+                    handler.apply("native_exit", new Object[]{token, failure});
+                }
             }
         }
     }

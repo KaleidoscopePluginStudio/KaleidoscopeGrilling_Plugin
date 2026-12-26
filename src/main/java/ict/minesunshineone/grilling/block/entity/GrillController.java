@@ -80,6 +80,7 @@ public final class GrillController extends WorkstationController {
     private final Inventory containerInventory;
     private boolean visualCookedChecked;
     private boolean renderDirty = true;
+    private boolean suppressDrops;
     private int slots;
     private UUID ambienceWorld;
     private boolean ambienceLit;
@@ -392,6 +393,14 @@ public final class GrillController extends WorkstationController {
         }
         syncState();
         return lit();
+    }
+
+    public boolean burningReadOnly() {
+        return owned() && lit();
+    }
+
+    public void suppressDrops(boolean value) {
+        this.suppressDrops = value;
     }
 
     private boolean setState(ImmutableBlockState state) {
@@ -1121,6 +1130,10 @@ public final class GrillController extends WorkstationController {
             message(player, "当前没有可刷油的烤串");
             return true;
         }
+        if (held.getAmount() != 1) {
+            message(player, "油壶数据无效，已保留原物品");
+            return true;
+        }
         KaleidoscopeGrillingPlugin grilling = (KaleidoscopeGrillingPlugin) this.plugin;
         ItemStack before = held.clone();
         List<ItemStack> original = copyItems(this.inputs);
@@ -1130,7 +1143,13 @@ public final class GrillController extends WorkstationController {
         int cooldown = this.process.cooldown;
         long generation = this.plugin.contentGeneration();
         long activation = this.plugin.activation();
-        var oil = OilPotData.read(held);
+        ict.minesunshineone.grilling.recipe.OilPotState oil;
+        try {
+            oil = OilPotData.read(held);
+        } catch (IllegalArgumentException invalid) {
+            message(player, "油壶数据无效，已保留原物品");
+            return true;
+        }
         int duration = grilling.oils().heatTicks(oil.type());
         String brush = oil.type().id.isEmpty() ? "canola" : oil.type().id;
         if (!oil.consume(this.inputs.size())) {
@@ -1165,6 +1184,10 @@ public final class GrillController extends WorkstationController {
             message(player, "当前没有可调味的烤串");
             return true;
         }
+        if (held.getAmount() != 1) {
+            message(player, "调料数据无效，已保留原物品");
+            return true;
+        }
         KaleidoscopeGrillingPlugin grilling = (KaleidoscopeGrillingPlugin) this.plugin;
         ItemStack before = held.clone();
         List<ItemStack> original = copyItems(this.inputs);
@@ -1174,12 +1197,19 @@ public final class GrillController extends WorkstationController {
         int cooldown = this.process.cooldown;
         long generation = this.plugin.contentGeneration();
         long activation = this.plugin.activation();
-        List<String> preparedSpices = List.copyOf(SeasoningData.ingredients(held));
-        if (16 - SeasoningData.used(held) < this.inputs.size()) {
-            message(player, "调料剩余次数不足，需要每串一次");
+        List<String> preparedSpices;
+        ItemStack replacement;
+        try {
+            preparedSpices = List.copyOf(SeasoningData.ingredients(held));
+            if (16 - SeasoningData.used(held) < this.inputs.size()) {
+                message(player, "调料剩余次数不足，需要每串一次");
+                return true;
+            }
+            replacement = SeasoningData.afterUse(held, this.inputs.size(), grilling);
+        } catch (IllegalArgumentException invalid) {
+            message(player, "调料数据无效，已保留原物品");
             return true;
         }
-        ItemStack replacement = SeasoningData.afterUse(held, this.inputs.size(), grilling);
         if (replacement == null) {
             message(player, "当前无法完成调味，调料已保留");
             return true;
@@ -1350,7 +1380,7 @@ public final class GrillController extends WorkstationController {
         this.remaining = 0;
         reset();
         // Detach the batch before drop callbacks can remove/re-enter this block again.
-        if (this.blockEntity.world != null && GameRuleCompat.blockDrops(location().getWorld())) {
+        if (!this.suppressDrops && this.blockEntity.world != null && GameRuleCompat.blockDrops(location().getWorld())) {
             for (ItemStack item : drops) {
                 location().getWorld().dropItem(location(), item);
             }

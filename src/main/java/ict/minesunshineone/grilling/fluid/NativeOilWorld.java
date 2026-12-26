@@ -99,6 +99,7 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
     private final OilBucketEchoes placementEchoes = new OilBucketEchoes();
     private volatile boolean closed;
     private volatile boolean ready;
+    private volatile boolean bucketsBound;
     private boolean physicsInstalled;
 
     private NativeOilWorld(Backend compat) {
@@ -186,7 +187,7 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void fill(PlayerBucketFillEvent event) {
-        if (!ready()) {
+        if (this.closed || !this.bucketsBound) {
             return;
         }
         Block block = event.getBlock();
@@ -293,6 +294,7 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
                 AutoCloseable cache = this.compat.bindBlockStates(entry.getKey(), buckets.get(entry.getKey()), entry.getValue());
                 this.caches.add(cache);
             }
+            this.bucketsBound = true;
             if (this.physicsInstalled) {
                 List<Object> allStates = prepared.values().stream().flatMap(Arrays::stream).toList();
                 this.compat.bindPathStates(allStates);
@@ -356,6 +358,7 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
         }
         this.caches.clear();
         this.shapes.clear();
+        this.bucketsBound = false;
     }
 
     public synchronized void unload() {
@@ -365,6 +368,7 @@ public final class NativeOilWorld implements Listener, AutoCloseable {
     @Override
     public synchronized void close() {
         this.closed = true;
+        org.bukkit.event.HandlerList.unregisterAll(this);
         RuntimeException failure = null;
         try {
             if (this.physicsInstalled) {

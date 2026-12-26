@@ -59,9 +59,9 @@ public final class OilDispenserCompat implements OilDispenser.Compat {
     public OilDispenserCompat() { }
 
     @Override
-    public void delegate(Block block, Object tile, ItemStack replacement) {
+    public ItemStack delegate(Block block, Object tile, ItemStack replacement) {
         if (replacement == null || replacement.isEmpty()) {
-            return;
+            return null;
         }
         ServerLevel level = (ServerLevel) CraftWorldProxy.INSTANCE.getWorld(block.getWorld());
         BlockPos pos = (BlockPos) LocationUtils.toBlockPos(block.getX(), block.getY(), block.getZ());
@@ -71,8 +71,10 @@ public final class OilDispenserCompat implements OilDispenser.Compat {
         DispenseItemBehavior behavior = resolveBehavior(source, level, sourceData, item);
         DispenseItemBehavior reference = resolveBehavior(source, level, sourceData, REFERENCE_BUCKET);
         if (behavior != null && behavior != DispenseItemBehavior.NOOP && behavior != reference) {
-            behavior.dispense(source, item);
+            net.minecraft.world.item.ItemStack result = behavior.dispense(source, item);
+            return result == null || result.isEmpty() ? ItemStack.empty() : ItemCompat.asBukkitCopy(result);
         }
+        return null;
     }
 
     private static DispenseItemBehavior resolveBehavior(

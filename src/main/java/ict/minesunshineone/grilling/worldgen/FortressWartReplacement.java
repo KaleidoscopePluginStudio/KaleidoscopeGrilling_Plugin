@@ -33,9 +33,12 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     private record ChunkKey(UUID world,int x,int z) { }
     private static final class Observed {
         final Rules rules;final Set<FortressWartRules.Position> positions=ConcurrentHashMap.newKeySet();
+        final long createdNanos=System.nanoTime();
         volatile FortressWartRules.Box bounds;
         Observed(Rules rules){this.rules=rules;}
     }
+    private static final int MAX_OBSERVED=4096;
+    private static final long OBSERVED_TTL_NANOS=5L*60L*1_000_000_000L;
     private static final List<LoadingStage> DEPENDENCIES = List.of(LoadingStages.BLOCK);
     private final AddonPlugin plugin;
     private final long activation;
@@ -105,11 +108,17 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         // Keep candidate capture as a fallback for generation contexts unsupported by the bounded native observer.
         event.setBlockTransformer(OBSERVER,(region,x,y,z,state,phase)->{
             if(!enabled()||state.getType()!=Material.NETHER_WART||x>>4!=key.x||z>>4!=key.z)return state;
+            pruneObserved();
             var batch=observed.computeIfAbsent(key,ignored->new Observed(current));var pos=new FortressWartRules.Position(x,y,z);
             if(FortressWartRules.selected(pos,batch.rules.percentage))batch.positions.add(pos);
             if(!active())observed.remove(key,batch);
             return state;
         });
+    }
+    private void pruneObserved() {
+        if (observed.size() < MAX_OBSERVED) return;
+        long cutoff = System.nanoTime() - OBSERVED_TTL_NANOS;
+        observed.entrySet().removeIf(entry -> entry.getValue().createdNanos < cutoff);
     }
     public void decoration(Object[] context) {
         Rules current=rules;if(!enabled()||current==null||current.percentage==0||!NativeFortressBounds.isAvailable())return;
@@ -118,6 +127,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
             var capture=NativeFortressBounds.capture(context[0],x,z,current.structure);
             if(capture==null||capture.bounds()==null||!enabled())return;
             var key=new ChunkKey(capture.world().getUID(),x,z);
+            pruneObserved();
             observed.compute(key,(ignored,previous)->{
                 var batch=previous==null?new Observed(current):previous;
                 batch.bounds=batch.bounds==null?capture.bounds():batch.bounds.union(capture.bounds());return batch;
@@ -195,7 +205,17 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     }
     private final class Job {
         final ChunkKey key;final World world;final FortressWartRules.Plan plan;int cursor;volatile ScheduledTask task;
+        private ImmutableBlockState[] cachedStates;
+        private long cachedGeneration=Long.MIN_VALUE;
         Job(ChunkKey key,World world,FortressWartRules.Plan plan,int cursor){this.key=key;this.world=world;this.plan=plan;this.cursor=cursor;}
+        private ImmutableBlockState[] resolveStates() {
+            long gen = plugin.contentGeneration();
+            if (cachedStates == null || cachedGeneration != gen) {
+                cachedStates = states(Key.of(plan.crop()), plan.ages());
+                cachedGeneration = gen;
+            }
+            return cachedStates;
+        }
         void tick() {
             Rules currentRules=rules;
             if(!enabled()||currentRules==null||jobs.get(key)!=this||!owned(world,key.x,key.z)){stop();return;}
@@ -205,7 +225,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
             var data=world.getChunkAt(key.x,key.z).getPersistentDataContainer();
             int before=cursor;
             try {
-                var replacements=states(Key.of(plan.crop()),plan.ages());
+                var replacements=resolveStates();
                 for(int checked=0;checked<count&&enabled()&&owned(world,key.x,key.z)&&!CraftEngine.instance().isReloading();checked++) {
                     var pos=plan.position(cursor);
                     if(!plan.selected(pos)){cursor++;continue;}
@@ -249,5 +269,5 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         UUID id=event.getWorld().getUID();observed.keySet().removeIf(key->key.world.equals(id));
         for(var entry:jobs.entrySet())if(entry.getKey().world.equals(id))entry.getValue().stop();reported.removeIf(key->key.world.equals(id));
     }
-    @Override public void close(){closed=true;for(Job job:jobs.values())job.stop();observed.clear();reported.clear();}
+    @Override public void close(){closed=true;HandlerList.unregisterAll(this);for(Job job:jobs.values())job.stop();observed.clear();reported.clear();}
 }

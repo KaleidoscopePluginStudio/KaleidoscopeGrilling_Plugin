@@ -34,7 +34,14 @@ public final class SeasoningListener implements Listener {
         var inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             var stack = inventory.getItem(slot);
-            if (stack != null && SeasoningData.bottle(stack)) { SeasoningData.refresh(stack, plugin); inventory.setItem(slot, stack); }
+            if (stack != null && SeasoningData.bottle(stack)) {
+                try {
+                    SeasoningData.refresh(stack, plugin);
+                    inventory.setItem(slot, stack);
+                } catch (IllegalArgumentException invalid) {
+                    plugin.getLogger().warning("Invalid seasoning bottle retained in slot " + slot + " for " + player.getUniqueId());
+                }
+            }
         }
     }
     @EventHandler public void reload(CraftEngineReloadEvent event) { for (var player : Bukkit.getOnlinePlayers()) SafeScheduler.runEntity(plugin, player, () -> hydrate(player)); }
@@ -56,7 +63,10 @@ public final class SeasoningListener implements Listener {
         if (state == null || !state.owner().value().id().asString().equals("kaleidoscope_grilling:seasoning_bottle")) return;
         var entity = BukkitAdaptor.adapt(block.getWorld()).storageWorld().getBlockEntityAtIfLoaded(new BlockPos(block.getX(), block.getY(), block.getZ()));
         var controller = entity == null ? null : entity.controller.get(SeasoningBottleController.class, 0);
-        if (controller != null) controller.suppressDrops(!event.isDropItems());
+        if (controller != null) {
+            controller.suppressDrops(!event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE);
+            SafeScheduler.runRegion(plugin, block.getLocation(), () -> controller.suppressDrops(false));
+        }
     }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void clearRecipe(PrepareItemCraftEvent event) {

@@ -156,6 +156,9 @@ public final class HotFoodStorageBridgeCompat implements HotFoodMaintenance.Stor
                 @Advice.Argument(3) Object nativePlayer,
                 @Advice.Local("handler") BiFunction handler
         ) {
+            if (!(menu instanceof AbstractFurnaceMenu)) {
+                return null;
+            }
             String action = ((Enum<?>) input).name();
             if (action.equals("CLONE") || action.equals("QUICK_CRAFT") || (index != 2 && !action.equals("PICKUP_ALL"))) {
                 return null;

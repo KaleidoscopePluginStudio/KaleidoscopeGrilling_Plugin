@@ -375,6 +375,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
     public void close() {
         this.closed = true;
         this.ready = false;
+        org.bukkit.event.HandlerList.unregisterAll(this);
         this.snapshot = Map.of();
         this.nativeSnapshot = Map.of();
         this.compat.unbindNativeHandler(this.nativeHandler);

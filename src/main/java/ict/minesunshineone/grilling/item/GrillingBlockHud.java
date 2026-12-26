@@ -116,7 +116,7 @@ public final class GrillingBlockHud implements BlockHudProvider {
             return null;
         }
         boolean zh = isChinese(player);
-        boolean lit = grill.burning();
+        boolean lit = grill.burningReadOnly();
         boolean ready = data.phase() == 2 && data.seasoned() && data.count() > 0;
         BlockHudSnapshot.Builder builder = BlockHudSnapshot.builder(
                         BlockHudSnapshot.tr("block.kaleidoscope_grilling.grill", "烧烤架"))

@@ -49,7 +49,7 @@ public final class OilResidueBehavior extends ItemBehavior {
             if(!ready.getAsBoolean()||!Bukkit.isOwnedByCurrentRegion(player)||player.getWorld()!=world
                     ||!Bukkit.isOwnedByCurrentRegion(world,pos.x()>>4,pos.z()>>4)||!before.equals(player.getInventory().getItem(hand)))break;
             int count=meal.count();
-            try{Object result=Native.USE_ON.invoke(meal.minecraftItem(),nativeContext);success|=InteractionResultProxy.INSTANCE.consumesAction(result)&&meal.count()<count;}
+            try{Object result=Native.USE_ON.invoke(meal.minecraftItem(),nativeContext);success|=InteractionResultProxy.INSTANCE.consumesAction(result)&&(player.getGameMode()==GameMode.CREATIVE||meal.count()<count);}
             catch(ReflectiveOperationException error){throw new IllegalStateException("Cannot apply oil residue fertilizer",error);}
         }
         if(success&&player.getGameMode()!=GameMode.CREATIVE&&Bukkit.isOwnedByCurrentRegion(player)

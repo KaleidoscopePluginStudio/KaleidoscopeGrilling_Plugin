@@ -108,6 +108,7 @@ public final class NativeTreeCapture {
         @Override
         public void close() {
             this.closed = true;
+            org.bukkit.event.HandlerList.unregisterAll(this);
             this.pending.clear();
         }
     }

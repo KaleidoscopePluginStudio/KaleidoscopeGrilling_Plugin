@@ -36,9 +36,9 @@ public final class CookeryVinegar implements Listener {
     }
     public static Key canonical(Key input){return input.equals(CONTENTS)?FULL:input;}
     public static List<Key> normalize(List<Key> inputs){return inputs.contains(CONTENTS)?inputs.stream().map(id->id.equals(CONTENTS)?FULL:id).toList():inputs;}
-    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    @EventHandler(priority=EventPriority.HIGHEST)
     public void refill(PlayerInteractEvent event){
-        if(event.getHand()!=EquipmentSlot.HAND||(event.getAction()!=Action.RIGHT_CLICK_AIR&&event.getAction()!=Action.RIGHT_CLICK_BLOCK)||!plugin.isEnabled()||CraftEngine.instance().isReloading()||!Bukkit.isOwnedByCurrentRegion(event.getPlayer()))return;
+        if(event.useItemInHand()==Event.Result.DENY||event.getHand()!=EquipmentSlot.HAND||(event.getAction()!=Action.RIGHT_CLICK_AIR&&event.getAction()!=Action.RIGHT_CLICK_BLOCK)||!plugin.isEnabled()||CraftEngine.instance().isReloading()||!Bukkit.isOwnedByCurrentRegion(event.getPlayer()))return;
         var actor=event.getPlayer();var inventory=actor.getInventory();var main=inventory.getItemInMainHand().clone();var off=inventory.getItemInOffHand().clone();
         boolean first=Items.id(main).equals(CONTENTS.asString())&&Items.id(off).equals(BOTTLE),second=Items.id(off).equals(CONTENTS.asString())&&Items.id(main).equals(BOTTLE);if(!first&&!second)return;
         event.setCancelled(true);

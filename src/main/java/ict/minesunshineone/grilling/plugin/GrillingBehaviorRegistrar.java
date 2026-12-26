@@ -246,7 +246,7 @@ final class GrillingBehaviorRegistrar {
             SafeScheduler.runEntity(plugin, player, () -> seasoningListener.hydrate(player));
         }
 
-        plugin.setFoodReturns(new DeferredItemReturns(plugin, plugin.getDataFolder().toPath().resolve("pending-food-containers-v1.tsv")));
+        plugin.setFoodReturns(plugin.manageResource(new DeferredItemReturns(plugin, plugin.getDataFolder().toPath().resolve("pending-food-containers-v1.tsv"))));
         GrillingListener listener = new GrillingListener(plugin);
         pm.registerEvents(listener, plugin);
 

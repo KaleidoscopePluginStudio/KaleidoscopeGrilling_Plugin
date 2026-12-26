@@ -63,6 +63,7 @@ public final class GrillAmbience implements AutoCloseable {
     private static final class WorldState {
         final Long2ObjectOpenHashMap<Map<BlockPos, Source>> mutable = new Long2ObjectOpenHashMap<>();
         volatile Snapshot snapshot = Snapshot.EMPTY;
+        volatile boolean dirty;
     }
 
     private final KaleidoscopeGrillingPlugin plugin;
@@ -205,7 +206,7 @@ public final class GrillAmbience implements AutoCloseable {
                 }
             }
             if (rebuild) {
-                state.snapshot = buildSnapshot(state.mutable);
+                state.dirty = true;
             }
         }
         if (delta != 0) {
@@ -213,6 +214,19 @@ public final class GrillAmbience implements AutoCloseable {
         }
         if (this.closed) {
             this.worlds.clear();
+        }
+    }
+
+    private static Snapshot snapshot(WorldState state) {
+        if (!state.dirty) {
+            return state.snapshot;
+        }
+        synchronized (state) {
+            if (state.dirty) {
+                state.snapshot = buildSnapshot(state.mutable);
+                state.dirty = false;
+            }
+            return state.snapshot;
         }
     }
 
@@ -267,7 +281,7 @@ public final class GrillAmbience implements AutoCloseable {
         }
         UUID playerId = player.getUniqueId();
         WorldState state = this.worlds.get(player.getWorld().getUID());
-        Snapshot snap = state == null ? Snapshot.EMPTY : state.snapshot;
+        Snapshot snap = state == null ? Snapshot.EMPTY : snapshot(state);
         Session existing = this.sessions.get(playerId);
         if (existing != null && existing.player != player) {
             stopSession(playerId, existing);

@@ -49,7 +49,7 @@ public final class ColdHouttuyniaRecipe implements AutoCloseable, Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void itemsReloaded(CraftEngineReloadEvent event) { installRemainders(); }
     private synchronized void installRemainders() {
-        close();
+        restoreBindings();
         for (String id : List.of(OilPotData.FILLED, OilPotData.FALLBACK)) {
             Item item = Item.byId(Key.of(id)); if (item == null || item.getDefinitionOrNull() == null) continue;
             ItemSettings settings = item.getDefinitionOrNull().settings(); CraftRemainder previous = settings.craftRemainder();
@@ -65,8 +65,12 @@ public final class ColdHouttuyniaRecipe implements AutoCloseable, Listener {
             settings.craftRemainder(replacement); bindings.add(new Binding(settings, previous, replacement));
         }
     }
-    @Override public synchronized void close() {
+    private void restoreBindings() {
         for (Binding binding : bindings) if (binding.settings.craftRemainder() == binding.installed) binding.settings.craftRemainder(binding.previous);
         bindings.clear();
+    }
+    @Override public synchronized void close() {
+        HandlerList.unregisterAll(this);
+        restoreBindings();
     }
 }

@@ -72,6 +72,7 @@ public final class NativeOilParticles implements AutoCloseable {
     private static final class WorldState {
         final Long2ObjectOpenHashMap<Map<BlockPos, Object>> mutable = new Long2ObjectOpenHashMap<>();
         volatile Snapshot snapshot = Snapshot.EMPTY;
+        volatile boolean dirty;
     }
 
     private final KaleidoscopeGrillingPlugin plugin;
@@ -129,7 +130,7 @@ public final class NativeOilParticles implements AutoCloseable {
                 }
             }
             if (delta != 0) {
-                state.snapshot = buildSnapshot(state.mutable);
+                state.dirty = true;
             }
         }
         if (delta != 0) {
@@ -137,6 +138,19 @@ public final class NativeOilParticles implements AutoCloseable {
         }
         if (this.closed) {
             this.worlds.clear();
+        }
+    }
+
+    private static Snapshot snapshot(WorldState state) {
+        if (!state.dirty) {
+            return state.snapshot;
+        }
+        synchronized (state) {
+            if (state.dirty) {
+                state.snapshot = buildSnapshot(state.mutable);
+                state.dirty = false;
+            }
+            return state.snapshot;
         }
     }
 
@@ -206,7 +220,7 @@ public final class NativeOilParticles implements AutoCloseable {
         if (state == null) {
             return;
         }
-        Snapshot snap = state.snapshot;
+        Snapshot snap = snapshot(state);
         if (snap.sections.isEmpty()) {
             return;
         }
@@ -289,7 +303,7 @@ public final class NativeOilParticles implements AutoCloseable {
             return;
         }
         WorldState state = this.worlds.get(player.getWorld().getUID());
-        if (state == null || state.snapshot.sections.isEmpty()) {
+        if (state == null || snapshot(state).sections.isEmpty()) {
             return;
         }
         Location point = player.getLocation();

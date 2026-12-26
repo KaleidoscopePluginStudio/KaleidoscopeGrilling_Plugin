@@ -15,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.*;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -160,6 +161,22 @@ public final class GrillingListener implements Listener {
 
     public static void setHeat(ItemStack item, long expiry) {
         HotFoodData.heat(item, expiry);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void grillDrops(BlockBreakEvent event) {
+        var block = event.getBlock();
+        var state = net.momirealms.craftengine.bukkit.api.CraftEngineBlocks.getCustomBlockState(block);
+        if (state == null || !state.owner().value().id().asString().equals(GrillingKeys.GRILL)) {
+            return;
+        }
+        var grill = ict.minesunshineone.grilling.api.OilPressApi.controller(
+                block.getLocation(), ict.minesunshineone.grilling.block.entity.GrillController.class);
+        if (grill != null) {
+            grill.suppressDrops(!event.isDropItems());
+            net.kaleidoscope.lib.scheduler.SafeScheduler.runRegion(
+                    this.plugin, block.getLocation(), () -> grill.suppressDrops(false));
+        }
     }
 
 }

@@ -318,11 +318,16 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void resurrect(EntityDeathEvent event) {
         LivingEntity player = event.getEntity();
-        if (!has(player, HEAVY_METAL) || has(player, HEAVY_METAL_POISONING)) {
+        if (!Bukkit.isOwnedByCurrentRegion(player)
+                || event.getDamageSource().getDamageType().equals(DamageType.GENERIC_KILL)
+                || !has(player, HEAVY_METAL)
+                || has(player, HEAVY_METAL_POISONING)) {
             return;
         }
         var settings = parameters();
-        double health = Math.min(settings.reviveHealth(), player.getMaxHealth());
+        AttributeInstance maxHealthAttr = MAX_HEALTH == null ? null : player.getAttribute(MAX_HEALTH);
+        double maxHealth = maxHealthAttr != null ? maxHealthAttr.getValue() : 20.0;
+        double health = Math.min(settings.reviveHealth(), maxHealth);
         event.setCancelled(true);
         event.setReviveHealth(health);
         remove(player, HEAVY_METAL);

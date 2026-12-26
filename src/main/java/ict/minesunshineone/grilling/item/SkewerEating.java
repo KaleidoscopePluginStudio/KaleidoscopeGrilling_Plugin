@@ -809,8 +809,14 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         if (SkewerData.intrinsic(id) && event.getPlayer().isSneaking()) {
             event.setUseItemInHand(Event.Result.DENY);
         }
-        if (SkewerData.secretKey(id) && SkewerData.raw(item).size() != 3) {
-            event.setUseItemInHand(Event.Result.DENY);
+        if (SkewerData.secretKey(id)) {
+            try {
+                if (SkewerData.raw(item).size() != 3) {
+                    event.setUseItemInHand(Event.Result.DENY);
+                }
+            } catch (IllegalArgumentException invalid) {
+                event.setUseItemInHand(Event.Result.DENY);
+            }
         }
     }
 
@@ -818,8 +824,14 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     public void validate(PlayerItemConsumeEvent event) {
         ItemStack item = event.getItem();
         Key id = Items.key(item);
-        if (SkewerData.secretKey(id) && SkewerData.raw(item).size() != 3) {
-            event.setCancelled(true);
+        if (SkewerData.secretKey(id)) {
+            try {
+                if (SkewerData.raw(item).size() != 3) {
+                    event.setCancelled(true);
+                }
+            } catch (IllegalArgumentException invalid) {
+                event.setCancelled(true);
+            }
         }
         if (id.equals(ORDINARY)
                 && !this.plugin.effects().cursedSkewerSupported()) {

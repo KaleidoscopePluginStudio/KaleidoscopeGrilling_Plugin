@@ -7,6 +7,7 @@ blocks:
       is_suffocating: false
       is_view_blocking: false
       luminance: 0
+      push_reaction: popped
     behavior:
       type: kaleidoscope_grilling:world_oil
       bucket: kaleidoscope_grilling:canola_oil_bucket
@@ -125,6 +126,7 @@ blocks:
       is_suffocating: false
       is_view_blocking: false
       luminance: 0
+      push_reaction: popped
     behavior:
       type: kaleidoscope_grilling:world_oil
       bucket: kaleidoscope_grilling:secret_chili_oil_bucket
@@ -243,6 +245,7 @@ blocks:
       is_suffocating: false
       is_view_blocking: false
       luminance: 15
+      push_reaction: popped
     behavior:
       type: kaleidoscope_grilling:world_oil
       bucket: kaleidoscope_grilling:premium_chili_oil_bucket

@@ -102,6 +102,12 @@ public final class NativeOilEntityBridgeLegacy {
             if (oilTags.length == 0) {
                 return;
             }
+            if (boatClass != null && boatClass.isInstance(entity.getVehicle())) {
+                if (anyInOil.get()) {
+                    forgetIfPresent(entity);
+                }
+                return;
+            }
             Level level = entity.level();
             AABB area = entity.getBoundingBox().deflate(0.001d);
             int x0 = (int) Math.floor(area.minX);
@@ -119,12 +125,12 @@ public final class NativeOilEntityBridgeLegacy {
                 }
             }
             int count = oilTags.length;
-            double[] maxHeights = new double[count];
-            double[] pushX = new double[count];
-            double[] pushY = new double[count];
-            double[] pushZ = new double[count];
-            int[] pushCounts = new int[count];
-            boolean pushed = entity.isPushedByFluid();
+            double[] maxHeights = null;
+            double[] pushX = null;
+            double[] pushY = null;
+            double[] pushZ = null;
+            int[] pushCounts = null;
+            boolean pushed = false;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int x = x0; x <= x1; x++) {
                 for (int y = y0; y <= y1; y++) {
@@ -146,6 +152,16 @@ public final class NativeOilEntityBridgeLegacy {
                         if (index < 0) {
                             continue;
                         }
+                        if (maxHeights == null) {
+                            maxHeights = new double[count];
+                            pushed = entity.isPushedByFluid();
+                            if (pushed) {
+                                pushX = new double[count];
+                                pushY = new double[count];
+                                pushZ = new double[count];
+                                pushCounts = new int[count];
+                            }
+                        }
                         double depth = top - area.minY;
                         if (depth > maxHeights[index]) {
                             maxHeights[index] = depth;
@@ -162,6 +178,12 @@ public final class NativeOilEntityBridgeLegacy {
                         }
                     }
                 }
+            }
+            if (maxHeights == null) {
+                if (anyInOil.get()) {
+                    forgetIfPresent(entity);
+                }
+                return;
             }
             Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
             boolean inside = false;
@@ -191,14 +213,12 @@ public final class NativeOilEntityBridgeLegacy {
                 if (!inOil.contains(uuid)) {
                     markInOil(uuid);
                 }
-                if (boatClass == null || !boatClass.isInstance(entity.getVehicle())) {
-                    if (fallDistanceIsFloat) {
-                        float current = (float) fallDistanceGetFloat.invokeExact(actor);
-                        fallDistanceSetFloat.invokeExact(actor, current * 0.5f);
-                    } else {
-                        double current = (double) fallDistanceGetDouble.invokeExact(actor);
-                        fallDistanceSetDouble.invokeExact(actor, current * 0.5d);
-                    }
+                if (fallDistanceIsFloat) {
+                    float current = (float) fallDistanceGetFloat.invokeExact(actor);
+                    fallDistanceSetFloat.invokeExact(actor, current * 0.5f);
+                } else {
+                    double current = (double) fallDistanceGetDouble.invokeExact(actor);
+                    fallDistanceSetDouble.invokeExact(actor, current * 0.5d);
                 }
                 remember(actor);
             } else if (anyInOil.get()) {

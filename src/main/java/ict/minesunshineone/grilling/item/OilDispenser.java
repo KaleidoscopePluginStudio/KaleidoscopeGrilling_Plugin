@@ -40,7 +40,7 @@ public final class OilDispenser implements Listener {
             "kaleidoscope_grilling:premium_chili_oil"
     );
     public interface Compat {
-        void delegate(Block block, Object tile, ItemStack replacement);
+        ItemStack delegate(Block block, Object tile, ItemStack replacement);
     }
 
     private static final String COMPAT_CLASS = "ict.minesunshineone.grilling.item.compat.OilDispenserCompat";
@@ -89,11 +89,11 @@ public final class OilDispenser implements Listener {
         return instance;
     }
 
-    private static void delegate(Block block, Object tile, ItemStack replacement) {
+    private static ItemStack delegate(Block block, Object tile, ItemStack replacement) {
         if (replacement.isEmpty()) {
-            return;
+            return null;
         }
-        compat().delegate(block, tile, replacement);
+        return compat().delegate(block, tile, replacement);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -170,7 +170,23 @@ public final class OilDispenser implements Listener {
             return;
         }
         if (!event.getItem().equals(input) && event.getItem().getType() != Material.BUCKET) {
-            delegate(dispenser, sourceTile, event.getItem());
+            ItemStack remainder = delegate(dispenser, sourceTile, event.getItem());
+            if (remainder == null || !valid(dispenser, target, inventory, before, sourceTile, sourceData)) {
+                return;
+            }
+            ItemStack[] updated;
+            if (remainder.isEmpty()) {
+                updated = copy(before);
+                updated[slot] = updated[slot].asQuantity(updated[slot].getAmount() - 1);
+            } else {
+                updated = exchange(before, slot, remainder);
+                if (updated == null) {
+                    target.getWorld().dropItem(dispenser.getLocation().add(0.5, 0.5, 0.5), remainder);
+                    updated = copy(before);
+                    updated[slot] = updated[slot].asQuantity(updated[slot].getAmount() - 1);
+                }
+            }
+            inventory.setContents(updated);
             return;
         }
         ItemStack output = Items.create(state.owner().value().id().asString() + "_bucket", 1);

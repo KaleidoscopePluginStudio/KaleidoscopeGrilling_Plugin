@@ -118,13 +118,17 @@ public final class SeasoningBottleController extends WorkstationController {
         }
         if (SeasoningData.bottle(held)) {
             if (inputs.size() >= 4) return true;
-            SeasoningData.ingredients(held);ItemStack added=held.asOne(),remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
+            try { SeasoningData.ingredients(held); }
+            catch (IllegalArgumentException invalid) { player.sendActionBar(Component.text("调料数据无效，已保留原物品")); return true; }
+            ItemStack added=held.asOne(),remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
             if(!replaceHand(player,hand,held,remaining,same,()->{inputs.add(added);return true;}))return true;syncCount();
             if(Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld())origin.getWorld().playSound(origin,"kaleidoscope_grilling:seasoning_bottle_stack",1,1);return true;
         }
         if (inputs.isEmpty()) return true;
         ItemStack top = inputs.getLast();
-        ItemStack result = SeasoningData.append(top, Items.id(held), grilling());
+        ItemStack result;
+        try { result = SeasoningData.append(top, Items.id(held), grilling()); }
+        catch (IllegalArgumentException invalid) { player.sendActionBar(Component.text("调料数据无效，已保留原物品")); return true; }
         if(result==null){
             String key=SeasoningData.ingredients(top).size()>=SeasoningRules.CAPACITY
                 ?"message.kaleidoscope_grilling.bottle_full":"message.kaleidoscope_grilling.invalid_seasoning";

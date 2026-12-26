@@ -137,16 +137,28 @@ public final class PepperLeavesBehavior extends WaterloggedBlockBehavior impleme
         var drops=CropLoot.adjust(state,false,java.util.List.of(result));
         var event=new PlayerHarvestBlockEvent(player,location.getBlock(),context.getHand()==net.momirealms.craftengine.core.entity.player.InteractionHand.MAIN_HAND?EquipmentSlot.HAND:EquipmentSlot.OFF_HAND,drops);
         if(!event.callEvent() || CraftEngineBlocks.getCustomBlockState(location.getBlock())!=state)return InteractionResult.SUCCESS_AND_CANCEL;
+        ImmutableBlockState harvested = state.with(pepper, false);
+        if (!CraftEngineBlocks.place(location, harvested, UpdateFlags.UPDATE_ALL, false)) return InteractionResult.FAIL;
         var spawned=new ArrayList<Item>();
         try {
             for(var item:event.getItemsHarvested()) if(item!=null && !item.isEmpty()) {
                 Item drop=world.dropItem(location.clone().add(.5,.5,.5),item.clone());
-                if(!drop.isValid()) {spawned.forEach(Entity::remove);return InteractionResult.FAIL;}
+                if(!drop.isValid()) {
+                    spawned.forEach(Entity::remove);
+                    if (CraftEngineBlocks.getCustomBlockState(location.getBlock()) == harvested) {
+                        CraftEngineBlocks.place(location, state, UpdateFlags.UPDATE_ALL, false);
+                    }
+                    return InteractionResult.FAIL;
+                }
                 spawned.add(drop);
             }
-            if(CraftEngineBlocks.getCustomBlockState(location.getBlock())!=state) {spawned.forEach(Entity::remove);return InteractionResult.FAIL;}
-            if(!CraftEngineBlocks.place(location,state.with(pepper,false),UpdateFlags.UPDATE_ALL,false)) {spawned.forEach(Entity::remove);return InteractionResult.FAIL;}
-        } catch(RuntimeException failure) {spawned.forEach(Entity::remove);throw failure;}
+        } catch(RuntimeException failure) {
+            spawned.forEach(Entity::remove);
+            if (CraftEngineBlocks.getCustomBlockState(location.getBlock()) == harvested) {
+                CraftEngineBlocks.place(location, state, UpdateFlags.UPDATE_ALL, false);
+            }
+            throw failure;
+        }
         plugin.advancements().award(player,"mountain_fragrance");
         world.playSound(location,Sound.BLOCK_SWEET_BERRY_BUSH_PICK_BERRIES,SoundCategory.BLOCKS,1,.8f+PepperNative.nextFloat(LevelProxy.INSTANCE.getRandom(context.getLevel().minecraftWorld()))*.4f);
         return InteractionResult.SUCCESS_AND_CANCEL;

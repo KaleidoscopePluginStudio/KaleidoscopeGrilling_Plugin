@@ -34,26 +34,98 @@ public final class KitchenChoppingOverrides extends RetainingSectionParser {
         var value=new Profile(data.getNonNullIdentifier("target"),data.getNonNullIdentifier("input"),data.getNonNullIdentifier("expected"),data.getNonNullIdentifier("result"),count,stage,expectedStage);if(pending.putIfAbsent(value.target,value)!=null)throw new IllegalArgumentException("Duplicate kitchen chopping target: "+value.target);
     }
     @Override public void postProcess(){if(!failed)profiles=Map.copyOf(pending);}
+    public void clearProfiles(){pending.clear();profiles=Map.of();failed=false;}
     /** Keep rule publication and recipe construction in the kitchen's one loading task. */
-    public ConfigParser before(ConfigParser delegate){
-        var rules=this;
-        return new ConfigParser(){
-            @Override public Key type(){return rules.type();}
-            @Override public String[] sectionId(){var ids=new ArrayList<>(List.of(delegate.sectionId()));ids.add(rules.type().asString());return ids.toArray(String[]::new);}
-            @Override public LoadingStage loadingStage(){return delegate.loadingStage();}
-            @Override public List<LoadingStage> dependencies(){return delegate.dependencies();}
-            @Override public boolean async(){return delegate.async();}
-            @Override public boolean silentIfNotExists(){return delegate.silentIfNotExists();}
-            @Override public int count(){return rules.count()+delegate.count();}
-            @Override public void addConfig(net.momirealms.craftengine.core.pack.CachedConfigSection data){
-                if(data.config.path().split("#",2)[0].equals(rules.type().asString()))rules.addConfig(data);else delegate.addConfig(data);
+    public ChoppingWrapper before(ConfigParser delegate){
+        return new ChoppingWrapper(this, delegate);
+    }
+
+    /** Detachable pass-through wrapper so CraftEngine's permanent CONFIG_PARSER registry stays valid after disable. */
+    public static final class ChoppingWrapper implements ConfigParser {
+        private final Key type;
+        private final ConfigParser delegate;
+        private final String rulesSection;
+        private final String[] sectionIds;
+        private volatile KitchenChoppingOverrides rules;
+
+        ChoppingWrapper(KitchenChoppingOverrides rules, ConfigParser delegate) {
+            this.type = rules.type();
+            this.delegate = delegate;
+            this.rulesSection = rules.type().asString();
+            List<String> ids = new ArrayList<>(List.of(delegate.sectionId()));
+            ids.add(this.rulesSection);
+            this.sectionIds = ids.toArray(String[]::new);
+            this.rules = rules;
+        }
+
+        public synchronized void attach(KitchenChoppingOverrides next) {
+            this.rules = next;
+        }
+
+        public synchronized void detach(KitchenChoppingOverrides expected) {
+            if (expected == null || this.rules == expected) {
+                KitchenChoppingOverrides previous = this.rules;
+                this.rules = null;
+                if (previous != null) {
+                    previous.clearConfigs();
+                    previous.clearIdToPath();
+                    previous.clearProfiles();
+                }
             }
-            @Override public void clearConfigs(){rules.clearConfigs();delegate.clearConfigs();}
-            @Override public void setErrorHandler(java.util.function.Consumer<ResourceException> handler){rules.setErrorHandler(handler);delegate.setErrorHandler(handler);}
-            @Override public void preProcess(){rules.preProcess();delegate.preProcess();}
-            @Override public void loadAll(){rules.loadAll();rules.postProcess();delegate.loadAll();}
-            @Override public void postProcess(){delegate.postProcess();}
-        };
+        }
+
+        @Override public Key type() { return this.type; }
+        @Override public String[] sectionId() { return this.sectionIds.clone(); }
+        @Override public LoadingStage loadingStage() { return this.delegate.loadingStage(); }
+        @Override public List<LoadingStage> dependencies() { return this.delegate.dependencies(); }
+        @Override public boolean async() { return this.delegate.async(); }
+        @Override public boolean silentIfNotExists() { return this.delegate.silentIfNotExists(); }
+        @Override public int count() {
+            KitchenChoppingOverrides current = this.rules;
+            return (current == null ? 0 : current.count()) + this.delegate.count();
+        }
+        @Override public void addConfig(net.momirealms.craftengine.core.pack.CachedConfigSection data) {
+            if (data.config.path().split("#", 2)[0].equals(this.rulesSection)) {
+                KitchenChoppingOverrides current = this.rules;
+                if (current != null) {
+                    current.addConfig(data);
+                }
+            } else {
+                this.delegate.addConfig(data);
+            }
+        }
+        @Override public void clearConfigs() {
+            KitchenChoppingOverrides current = this.rules;
+            if (current != null) {
+                current.clearConfigs();
+            }
+            this.delegate.clearConfigs();
+        }
+        @Override public void setErrorHandler(java.util.function.Consumer<ResourceException> handler) {
+            KitchenChoppingOverrides current = this.rules;
+            if (current != null) {
+                current.setErrorHandler(handler);
+            }
+            this.delegate.setErrorHandler(handler);
+        }
+        @Override public void preProcess() {
+            KitchenChoppingOverrides current = this.rules;
+            if (current != null) {
+                current.preProcess();
+            }
+            this.delegate.preProcess();
+        }
+        @Override public void loadAll() {
+            KitchenChoppingOverrides current = this.rules;
+            if (current != null) {
+                current.loadAll();
+                current.postProcess();
+            }
+            this.delegate.loadAll();
+        }
+        @Override public void postProcess() {
+            this.delegate.postProcess();
+        }
     }
     public ChoppingBoardRecipe transform(ChoppingBoardRecipe recipe) {
         if (recipe == null) {

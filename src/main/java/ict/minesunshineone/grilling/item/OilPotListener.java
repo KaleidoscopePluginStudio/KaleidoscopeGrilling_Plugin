@@ -179,6 +179,9 @@ public final class OilPotListener implements Listener {
         if (state == null || !state.owner().value().id().asString().equals(OilPotData.FALLBACK)) return;
         var entity = BukkitAdaptor.adapt(block.getWorld()).storageWorld().getBlockEntityAtIfLoaded(new BlockPos(block.getX(), block.getY(), block.getZ()));
         var controller = entity == null ? null : entity.controller.get(OilPotController.class, 0);
-        if (controller != null) controller.suppressDrops(!event.isDropItems());
+        if (controller != null) {
+            controller.suppressDrops(!event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE);
+            SafeScheduler.runRegion(plugin, block.getLocation(), () -> controller.suppressDrops(false));
+        }
     }
 }

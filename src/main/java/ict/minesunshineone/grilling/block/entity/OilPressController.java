@@ -64,7 +64,7 @@ public final class OilPressController extends WorkstationController {
     public HudData hudData(){return owned()?new HudData(cakes(),process.progress):null;}
     public HudTarget hudContainer(){
         if(!owned())return new HudTarget(new OilPressContainerApi.TransferResult(OilPressContainerApi.Status.REGION_UNAVAILABLE,null,null),-1);
-        long now=world().getGameTime();if(hudContainer==null||hudProbeTick!=now){var result=OilPressContainerApi.inspectNearby(location(),4);int amount=-1;if(result.containerPos()!=null){var pos=result.containerPos();var vat=OilPressApi.controller(new Location(world(),pos.x(),pos.y(),pos.z()),VatController.class);if(vat!=null)amount=vat.amount();}hudContainer=new HudTarget(result,amount);hudProbeTick=now;}return hudContainer;
+        long now=world().getGameTime();if(hudContainer==null||hudProbeTick==Long.MIN_VALUE||now-hudProbeTick>=20||now<hudProbeTick){var result=OilPressContainerApi.inspectNearby(location(),4);int amount=-1;if(result.containerPos()!=null){var pos=result.containerPos();var vat=OilPressApi.controller(new Location(world(),pos.x(),pos.y(),pos.z()),VatController.class);if(vat!=null)amount=vat.amount();}hudContainer=new HudTarget(result,amount);hudProbeTick=now;}return hudContainer;
     }
     public OilPressController(BlockEntity entity, AddonPlugin plugin) {
         super(entity, plugin, "oil_press"); container = CraftEngine.instance().platform().createContainer(new Cakes());

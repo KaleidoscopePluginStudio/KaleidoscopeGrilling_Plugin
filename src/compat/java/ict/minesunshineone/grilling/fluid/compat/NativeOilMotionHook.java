@@ -155,6 +155,9 @@ final class NativeOilMotionHook {
                                         && "jumpInLiquid".equals(name) && "(Lnet/minecraft/tags/TagKey;)V".equals(desc)) {
                                     this.jumps++;
                                     super.visitMethodInsn(Opcodes.INVOKESTATIC, bridgeInternal, "jump", "(Ljava/lang/Object;Ljava/lang/Object;)V", false);
+                                    if (this.jumps >= 2) {
+                                        this.jumping = false;
+                                    }
                                     return;
                                 }
                                 super.visitMethodInsn(opcode, owner, name, desc, itf);
