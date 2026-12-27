@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "2": "kaleidoscope_grilling:item/failure_skewers/mysterious_food",

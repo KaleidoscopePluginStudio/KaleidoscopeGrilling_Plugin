@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "textures": {
     "0": "kaleidoscope_grilling:item/fixed_skewers/skewer_stick",
     "3": "kaleidoscope_grilling:item/failure_skewers/dark_food",
