@@ -61,7 +61,11 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.PluginManager;
 
-public final class KaleidoscopeGrillingPlugin extends AddonPlugin {
+public final class KaleidoscopeGrillingPlugin extends AddonPlugin implements net.kaleidoscope.lib.recipe.GameplayCatalog.DisplayItems {
+    @Override public java.util.Set<String> catalogDisplayItems() {
+        return java.util.Set.of("kaleidoscope_grilling:skewer_plate_base");
+    }
+
     private volatile GrillingParameters parameters = GrillingParameters.DEFAULTS;
 
     public GrillingParameters parameters() { return parameters; }

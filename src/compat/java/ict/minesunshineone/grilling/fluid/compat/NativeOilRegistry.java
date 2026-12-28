@@ -31,13 +31,14 @@ public final class NativeOilRegistry {
 
     @SuppressWarnings("unchecked")
     public static Map<String, Pair> register(ClassLoader server) throws ReflectiveOperationException {
+        boolean unified = NativeOilFluidTypes.unified();
         Registry<Fluid> registry = BuiltInRegistries.FLUID;
         Class<?> idClass = IdentifierCompat.nativeClass();
         Method containsKey = Registry.class.getMethod("containsKey", idClass);
         Method registerForHolder = Registry.class.getMethod("registerForHolder", Registry.class, idClass, Object.class);
         Map<String, Object> names = new LinkedHashMap<>();
         for (String id : IDS) {
-            for (String prefix : List.of("", "flowing_")) {
+            for (String prefix : unified ? List.of("") : List.of("", "flowing_")) {
                 String name = "kaleidoscope_grilling:" + prefix + id;
                 Object key = IdentifierCompat.parse(name);
                 if ((boolean) containsKey.invoke(registry, key)) {
@@ -66,11 +67,16 @@ public final class NativeOilRegistry {
             intrusive.set(registry, new IdentityHashMap<>());
             try {
                 for (String id : IDS) {
-                    Fluid source = (Fluid) classes.get("OilSource").getConstructor().newInstance();
-                    Fluid flowing = (Fluid) classes.get("OilFlowing").getConstructor().newInstance();
                     Optional<SoundEvent> pickupSound = Optional.of("premium_chili_oil".equals(id)
                             ? SoundEvents.BUCKET_FILL_LAVA
                             : SoundEvents.BUCKET_FILL);
+                    if (unified) {
+                        Fluid oil = NativeOilFluidTypes.createUnified(classes.get("Oil"), pickupSound.orElseThrow());
+                        pairs.put(id, new Pair(oil, oil));
+                        continue;
+                    }
+                    Fluid source = (Fluid) classes.get("OilSource").getConstructor().newInstance();
+                    Fluid flowing = (Fluid) classes.get("OilFlowing").getConstructor().newInstance();
                     for (Fluid fluid : List.of(source, flowing)) {
                         fluid.getClass().getField("oilSource").set(fluid, source);
                         fluid.getClass().getField("oilFlowing").set(fluid, flowing);
@@ -79,7 +85,7 @@ public final class NativeOilRegistry {
                     pairs.put(id, new Pair(source, flowing));
                 }
                 for (Map.Entry<String, Pair> entry : pairs.entrySet()) {
-                    for (boolean source : new boolean[]{true, false}) {
+                    for (boolean source : unified ? new boolean[]{true} : new boolean[]{true, false}) {
                         Fluid fluid = (Fluid) (source ? entry.getValue().source : entry.getValue().flowing);
                         Holder.Reference<Fluid> holder = (Holder.Reference<Fluid>) registerForHolder.invoke(
                                 null,

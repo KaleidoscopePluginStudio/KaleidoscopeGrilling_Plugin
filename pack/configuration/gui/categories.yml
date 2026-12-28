@@ -1,3 +1,10 @@
+items:
+  show:kaleidoscope_grilling/category/sichuan_pepper:
+    material: minecraft:paper
+    model: kaleidoscope_grilling:item/sichuan_pepper
+    data:
+      item_name: <!i><white><lang:item.kaleidoscope_grilling.sichuan_pepper>
+
 categories:
   kaleidoscope_grilling:catalog:
     priority: 90
@@ -26,11 +33,12 @@ categories:
       - kaleidoscope_grilling:empty_seasoning_bottle
       - kaleidoscope_grilling:special_seasoning
       - kaleidoscope_grilling:skewer_recipe_book
+      - kaleidoscope_grilling:skewer_plate
 
   kaleidoscope_grilling:crops:
     hidden: true
     name: <!i><white><lang:category.kaleidoscope_grilling.crops>
-    icon: kaleidoscope_grilling:sichuan_pepper
+    icon: show:kaleidoscope_grilling/category/sichuan_pepper
     list:
       - kaleidoscope_grilling:canola_seeds
       - kaleidoscope_grilling:sweet_potato
@@ -60,6 +68,13 @@ categories:
       - kaleidoscope_grilling:dragon_egg_powder
       - kaleidoscope_grilling:vinegar_ingredient
       - kaleidoscope_grilling:pepper_honey
+      - kaleidoscope_grilling:canola_oil_brush
+      - kaleidoscope_grilling:secret_chili_oil_brush
+      - kaleidoscope_grilling:premium_chili_oil_brush
+      - kaleidoscope_grilling:oil_pot_canola
+      - kaleidoscope_grilling:oil_pot_secret_chili
+      - kaleidoscope_grilling:oil_pot_premium_chili
+      - kaleidoscope_grilling:pending_seasoning
 
   kaleidoscope_grilling:ingredients:
     hidden: true
@@ -102,6 +117,8 @@ categories:
       - kaleidoscope_grilling:raw_slime_skewer
       - kaleidoscope_grilling:raw_ender_pearl_skewer
       - kaleidoscope_grilling:raw_golden_skewer
+      - kaleidoscope_grilling:raw_secret_skewer
+      - kaleidoscope_grilling:unfinished_skewer
 
   kaleidoscope_grilling:grilled_skewers:
     hidden: true

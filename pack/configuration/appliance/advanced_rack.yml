@@ -207,4 +207,4 @@ config_factory#advanced_rack_visuals:
         material: minecraft:paper
         model: kaleidoscope_grilling:block/${path}
         data:
-          item_name: <!i><gray>展示模型
+          item_name: <!i><white><lang:block.kaleidoscope_grilling.advanced_rack>

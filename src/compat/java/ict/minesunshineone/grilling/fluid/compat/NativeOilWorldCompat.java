@@ -19,8 +19,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 /**
- * Version-adaptive native oil registry & physics coordinator (MC 1.21.1-26.3).
- * Selects EntityFluidInteraction$CurrentAccumulator (26.3+), EntityFluidInteraction trackerByFluid (26.1-26.2),
+ * Version-adaptive native oil registry & physics coordinator (MC 1.21.1-26.4).
+ * Selects native fluid properties (26.4+), EntityFluidInteraction$CurrentAccumulator (26.3), EntityFluidInteraction trackerByFluid (26.1-26.2),
  * or fluidHeight/fluidOnEyes (1.21.1-1.21.11) lazily at runtime.
  */
 public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
@@ -64,7 +64,9 @@ public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
         if (this.physics != null) {
             throw new IllegalStateException("Native oil entity physics is already installed");
         }
-        if (EntityClassResolver.resolveOptional("net.minecraft.world.entity.EntityFluidInteraction$CurrentAccumulator") != null) {
+        if (NativeOilFluidTypes.unified()) {
+            this.physics = new NativeOilPhysics26_4(this.pairs);
+        } else if (EntityClassResolver.resolveOptional("net.minecraft.world.entity.EntityFluidInteraction$CurrentAccumulator") != null) {
             try {
                 Class<?> type = Class.forName(PHYSICS_26_3, true, NativeOilWorldCompat.class.getClassLoader());
                 this.physics = (NativeOilPhysicsHandle) type.getConstructor(Map.class).newInstance(this.pairs);
@@ -109,7 +111,7 @@ public final class NativeOilWorldCompat implements NativeOilWorld.Backend {
     @Override
     public OilMotionSync.Contact contact(Player player) {
         NativeOilPhysicsHandle handle = this.physics;
-        if (handle == null || !handle.tracked(player.getUniqueId()) || !Bukkit.isOwnedByCurrentRegion(player)) {
+        if (handle == null || !Bukkit.isOwnedByCurrentRegion(player) || !handle.tracked(player.getUniqueId())) {
             return null;
         }
         LivingEntity actor = (LivingEntity) CraftEntityProxy.INSTANCE.getEntity(player);

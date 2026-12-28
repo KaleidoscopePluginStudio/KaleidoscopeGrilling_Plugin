@@ -42,14 +42,22 @@ public final class NativeOilBlockStates implements AutoCloseable {
             liquidField = null;
         }
         this.liquid = liquidField;
-        Method source = pair.source().getClass().getMethod("getSource", boolean.class);
-        Method flowing = pair.flowing().getClass().getMethod("getFlowing", int.class, boolean.class);
         Object[] fluids = new Object[16];
-        fluids[0] = source.invoke(pair.source(), false);
-        for (int i = 1; i < 8; i++) {
-            fluids[i] = flowing.invoke(pair.flowing(), 8 - i, false);
+        if (NativeOilFluidTypes.unified()) {
+            Class<?> type = pair.source().getClass();
+            Method flowing = type.getMethod("getFlowing", int.class);
+            fluids[0] = type.getMethod("getSource").invoke(pair.source());
+            for (int i = 1; i < 8; i++) fluids[i] = flowing.invoke(pair.source(), 8 - i);
+            Arrays.fill(fluids, 8, 16, flowing.invoke(pair.source(), 8));
+        } else {
+            Method source = pair.source().getClass().getMethod("getSource", boolean.class);
+            Method flowing = pair.flowing().getClass().getMethod("getFlowing", int.class, boolean.class);
+            fluids[0] = source.invoke(pair.source(), false);
+            for (int i = 1; i < 8; i++) {
+                fluids[i] = flowing.invoke(pair.flowing(), 8 - i, false);
+            }
+            Arrays.fill(fluids, 8, 16, flowing.invoke(pair.flowing(), 8, true));
         }
-        Arrays.fill(fluids, 8, 16, flowing.invoke(pair.flowing(), 8, true));
         List<Change> prepared = new ArrayList<>();
         for (int i = 0; i < 16; i++) {
             prepared.add(new Change(blocks[i], this.cache.get(blocks[i]), fluids[i],

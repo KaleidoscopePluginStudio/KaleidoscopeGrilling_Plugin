@@ -34,6 +34,21 @@ public final class NativeOilFluidTypes {
     private NativeOilFluidTypes() { }
 
     public static Map<String, Class<?>> loadPair(ClassLoader server) {
+        if (unified()) {
+            // Source and falling are properties of the same fluid since 26.4. Do not
+            // override getSource(): it now returns a state rather than a fluid type.
+            Class<?> oil = new ByteBuddy().subclass(WaterFluid.class)
+                    .name("ict.minesunshineone.grilling.nativefluid.Oil")
+                    .defineField("oilBucket", net.minecraft.resources.ResourceKey.class, Modifier.PUBLIC)
+                    .defineField("oilBlockStates", Map.class, Modifier.PUBLIC)
+                    .method(named("getBucket")).intercept(FieldAccessor.ofField("oilBucket"))
+                    .method(named("canBeReplacedWith")).intercept(Advice.to(ReplaceState.class).wrap(StubMethod.INSTANCE))
+                    .method(named("createLegacyBlock")).intercept(Advice.to(Legacy.class).wrap(StubMethod.INSTANCE))
+                    .method(named("canConvertToSource")).intercept(FixedValue.value(false))
+                    .method(named("entityInside").or(named("animateTick"))).intercept(StubMethod.INSTANCE)
+                    .make().load(server, ClassLoadingStrategy.Default.WRAPPER).getLoaded();
+            return Map.of("Oil", oil);
+        }
         DynamicType.Unloaded<?> source = define("Source");
         DynamicType.Unloaded<?> flowing = define("Flowing");
         DynamicType.Loaded<?> loaded = source.include(flowing).load(server, ClassLoadingStrategy.Default.WRAPPER);
@@ -42,6 +57,29 @@ public final class NativeOilFluidTypes {
             result.put(type.getSimpleName(), type);
         }
         return Map.copyOf(result);
+    }
+
+    static boolean unified() {
+        return net.momirealms.craftengine.core.util.VersionHelper.version >= 260400;
+    }
+
+    static Fluid createUnified(Class<?> type, net.minecraft.sounds.SoundEvent sound) throws ReflectiveOperationException {
+        Class<?> properties = Class.forName("net.minecraft.world.level.material.Fluid$Properties");
+        Object options = properties.getMethod("of").invoke(null);
+        properties.getMethod("soundEvent", net.minecraft.sounds.SoundEvent.class).invoke(options, sound);
+        properties.getMethod("drag", float.class).invoke(options, 0.8f);
+        properties.getMethod("fallDistanceMultiplier", float.class).invoke(options, 0f);
+        properties.getMethod("explosionResistance", float.class).invoke(options, 1f);
+        properties.getMethod("pathfindable").invoke(options);
+        return (Fluid) type.getConstructor(properties).newInstance(options);
+    }
+
+    public static final class ReplaceState {
+        @Advice.OnMethodExit
+        public static void exit(@Advice.This Object oil, @Advice.Argument(3) FluidState incoming,
+                                @Advice.Argument(4) Object direction, @Advice.Return(readOnly = false) boolean result) {
+            result = ((Enum<?>) direction).name().equals("DOWN") && incoming.getType() != oil;
+        }
     }
 
     public static DynamicType.Unloaded<?> define(String base) {
@@ -83,7 +121,11 @@ public final class NativeOilFluidTypes {
         }
         Class<?> type = source.getClass();
         Class<?> other = flowing.getClass();
-        if (!type.getName().equals("ict.minesunshineone.grilling.nativefluid.OilSource")
+        if (unified()) {
+            if (source != flowing || !type.getName().equals("ict.minesunshineone.grilling.nativefluid.Oil")) {
+                throw new IllegalArgumentException("Expected a unified native oil");
+            }
+        } else if (!type.getName().equals("ict.minesunshineone.grilling.nativefluid.OilSource")
                 || !other.getName().equals("ict.minesunshineone.grilling.nativefluid.OilFlowing")
                 || type.getClassLoader() != other.getClassLoader()) {
             throw new IllegalArgumentException("Expected one generated oil source/flow class pair");
@@ -102,7 +144,8 @@ public final class NativeOilFluidTypes {
         Method legacy = FlowingFluid.class.getDeclaredMethod("getLegacyLevel", FluidState.class);
         legacy.setAccessible(true);
         Map<Object, Object> mapping = new IdentityHashMap<>();
-        for (Fluid fluid : List.of(sourceFluid, flowingFluid)) {
+        List<Fluid> variants = unified() ? List.of(sourceFluid) : List.of(sourceFluid, flowingFluid);
+        for (Fluid fluid : variants) {
             for (FluidState state : fluid.getStateDefinition().getPossibleStates()) {
                 int index = (int) legacy.invoke(null, state);
                 if (index < 0 || index >= 16) {
@@ -112,7 +155,12 @@ public final class NativeOilFluidTypes {
             }
         }
         Map<Object, Object> immutable = Collections.unmodifiableMap(mapping);
-        for (Fluid fluid : List.of(sourceFluid, flowingFluid)) {
+        if (unified()) {
+            type.getField("oilBucket").set(source, ((Item) bucket).builtInRegistryHolder().key());
+            type.getField("oilBlockStates").set(source, immutable);
+            return;
+        }
+        for (Fluid fluid : variants) {
             fluid.getClass().getField("oilSource").set(fluid, sourceFluid);
             fluid.getClass().getField("oilFlowing").set(fluid, flowingFluid);
             fluid.getClass().getField("oilBucket").set(fluid, bucket);

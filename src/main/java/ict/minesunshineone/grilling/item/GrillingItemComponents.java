@@ -380,9 +380,7 @@ public final class GrillingItemComponents {
             if (animation != null) {
                 map.put("animation", animation);
             }
-            if (sound != null) {
-                map.put("sound", sound);
-            }
+            setSound(map, sound);
             map.put("has_consume_particles", hasConsumeParticles);
             wrapped.setJavaComponent(DataComponentKeys.CONSUMABLE, map);
         } else {
@@ -406,9 +404,7 @@ public final class GrillingItemComponents {
             if (consumeSeconds != null) {
                 map.put("consume_seconds", consumeSeconds);
             }
-            if (sound != null) {
-                map.put("sound", sound);
-            }
+            setSound(map, sound);
             if (hasConsumeParticles != null) {
                 map.put("has_consume_particles", hasConsumeParticles);
             }
@@ -521,7 +517,17 @@ public final class GrillingItemComponents {
         }
     }
 
+    private static void setSound(Map<String, Object> map, String sound) {
+        if (sound == null) return;
+        if (VersionHelper.version >= 260400 && sound.equals("minecraft:intentionally_empty")) {
+            map.remove("sound");
+        } else {
+            map.put("sound", sound);
+        }
+    }
+
     private static String readSoundId(Object raw) {
+        if (raw == null && VersionHelper.version >= 260400) return "minecraft:intentionally_empty";
         if (raw instanceof String s) {
             return s;
         }

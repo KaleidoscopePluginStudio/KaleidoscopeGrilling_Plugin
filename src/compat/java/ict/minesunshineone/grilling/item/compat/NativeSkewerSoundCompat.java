@@ -70,7 +70,8 @@ public final class NativeSkewerSoundCompat implements NativeSkewerSound.Handle {
             Class<?> bridge = NativeHookInstaller.injectClass(serverLoader, SkewerEatingSoundBridge.class);
             this.handlers = (ConcurrentMap<UUID, BiFunction<Object, Object, Object>>) bridge.getField("handlers").get(null);
             this.installed = (AtomicBoolean) bridge.getField("installed").get(null);
-            this.empty = resolveSound("minecraft:intentionally_empty");
+            this.empty = net.momirealms.craftengine.core.util.VersionHelper.version >= 260400
+                    ? null : resolveSound("minecraft:intentionally_empty");
             this.eat = resolveSound("minecraft:entity.generic.eat");
             SoundEvent burp = resolveSound("minecraft:entity.player.burp");
             bridge.getField("empty").set(null, this.empty);
