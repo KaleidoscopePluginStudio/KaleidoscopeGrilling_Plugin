@@ -21,18 +21,16 @@ public final class NativeOilItemBridgeLegacy {
     public static volatile Set<UUID> inOil = Set.of();
     public static volatile Map<Object, Object> types = Map.of();
     public static volatile Set<Object> oils = Set.of();
-    public static MethodHandle fluidHeight;
     public static MethodHandle buoyancy;
 
     private NativeOilItemBridgeLegacy() { }
 
-    @SuppressWarnings("unchecked")
     public static boolean move(Object actor) {
         if (!active.get() || !anyInOil.get() || !inOil.contains(((Entity) actor).getUUID())) {
             return false;
         }
         try {
-            Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
+            Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
             double maxOil = 0.0d;
             double maxOther = 0.0d;
             for (Object2DoubleMap.Entry<Object> entry : heights.object2DoubleEntrySet()) {

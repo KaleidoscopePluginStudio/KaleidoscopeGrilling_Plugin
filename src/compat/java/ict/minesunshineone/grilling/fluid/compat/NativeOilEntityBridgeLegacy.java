@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.fluid.compat;
 
+import it.unimi.dsi.fastutil.objects.Object2DoubleArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import java.lang.invoke.MethodHandle;
 import java.lang.ref.WeakReference;
@@ -35,6 +36,10 @@ public final class NativeOilEntityBridgeLegacy {
     public static volatile Object[] tags = new Object[0];
     public static MethodHandle fluidHeight;
     public static MethodHandle fluidOnEyes;
+    // Leaf's native map discards every key except WATER and LAVA. Keep a per-contact
+    // snapshot for oil queries only; never replace the server's map or tag oil as water.
+    private static final Map<UUID, Object2DoubleMap<Object>> localHeights = new ConcurrentHashMap<>();
+    private static final Set<UUID> localEyes = ConcurrentHashMap.newKeySet();
     public static boolean fallDistanceIsFloat;
     public static MethodHandle fallDistanceGetFloat;
     public static MethodHandle fallDistanceSetFloat;
@@ -72,6 +77,10 @@ public final class NativeOilEntityBridgeLegacy {
             return;
         }
         synchronized (inOilStateLock) {
+            if (fluidOnEyes == null) {
+                localHeights.remove(id);
+                localEyes.remove(id);
+            }
             if (inOil.remove(id)) {
                 inOilBuckets.decrementAndGet(bucket(id));
                 if (inOil.isEmpty()) {
@@ -83,12 +92,33 @@ public final class NativeOilEntityBridgeLegacy {
 
     public static void clearInOil() {
         synchronized (inOilStateLock) {
+            localHeights.clear();
+            localEyes.clear();
             inOil.clear();
             for (int i = 0; i < inOilBuckets.length(); i++) {
                 inOilBuckets.set(i, 0);
             }
             anyInOil.set(false);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Object2DoubleMap<Object> heights(Object actor) throws Throwable {
+        if (fluidOnEyes == null) {
+            var snapshot = localHeights.get(((Entity) actor).getUUID());
+            if (snapshot != null) return snapshot;
+        }
+        return (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
+    }
+
+    @SuppressWarnings("unchecked")
+    static boolean oilEyes(Object actor) throws Throwable {
+        if (fluidOnEyes == null) return localEyes.contains(((Entity) actor).getUUID());
+        Set<Object> eyes = (Set<Object>) (Object) fluidOnEyes.invokeExact(actor);
+        for (Object tag : tags) {
+            if (eyes.contains(tag)) return true;
+        }
+        return false;
     }
 
     @SuppressWarnings("unchecked")
@@ -120,6 +150,7 @@ public final class NativeOilEntityBridgeLegacy {
             for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
                 for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
                     if (!level.hasChunk(cx, cz) || !Bukkit.isOwnedByCurrentRegion(world, cx, cz)) {
+                        if (anyInOil.get()) forgetIfPresent(entity);
                         return;
                     }
                 }
@@ -145,7 +176,7 @@ public final class NativeOilEntityBridgeLegacy {
                             continue;
                         }
                         double top = y + (double) state.getHeight(level, pos);
-                        if (top < area.minY) {
+                        if (top <= area.minY) {
                             continue;
                         }
                         int index = indexOf(oilTags, tag);
@@ -186,10 +217,14 @@ public final class NativeOilEntityBridgeLegacy {
                 return;
             }
             Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
-            boolean inside = false;
+            if (fluidOnEyes == null) {
+                var snapshot = localHeights.computeIfAbsent(entity.getUUID(), id -> new Object2DoubleArrayMap<>(count + 2));
+                snapshot.clear();
+                snapshot.putAll(heights);
+                heights = snapshot;
+            }
             for (int i = 0; i < count; i++) {
                 if (maxHeights[i] > 0.0d) {
-                    inside = true;
                     heights.put(oilTags[i], maxHeights[i]);
                     if (pushed && pushCounts[i] > 0) {
                         Vec3 flow = new Vec3(pushX[i], pushY[i], pushZ[i]);
@@ -208,22 +243,18 @@ public final class NativeOilEntityBridgeLegacy {
                     }
                 }
             }
-            if (inside) {
-                UUID uuid = entity.getUUID();
-                if (!inOil.contains(uuid)) {
-                    markInOil(uuid);
-                }
-                if (fallDistanceIsFloat) {
-                    float current = (float) fallDistanceGetFloat.invokeExact(actor);
-                    fallDistanceSetFloat.invokeExact(actor, current * 0.5f);
-                } else {
-                    double current = (double) fallDistanceGetDouble.invokeExact(actor);
-                    fallDistanceSetDouble.invokeExact(actor, current * 0.5d);
-                }
-                remember(actor);
-            } else if (anyInOil.get()) {
-                forgetIfPresent(entity);
+            UUID uuid = entity.getUUID();
+            if (!inOil.contains(uuid)) {
+                markInOil(uuid);
             }
+            if (fallDistanceIsFloat) {
+                float current = (float) fallDistanceGetFloat.invokeExact(actor);
+                fallDistanceSetFloat.invokeExact(actor, current * 0.5f);
+            } else {
+                double current = (double) fallDistanceGetDouble.invokeExact(actor);
+                fallDistanceSetDouble.invokeExact(actor, current * 0.5d);
+            }
+            if (fluidOnEyes != null) remember(actor);
         } catch (Throwable error) {
             disable(error);
         }
@@ -239,6 +270,7 @@ public final class NativeOilEntityBridgeLegacy {
             return;
         }
         try {
+            if (fluidOnEyes == null) localEyes.remove(entity.getUUID());
             double eyeY = entity.getEyeY() - 0.1111111119389534d;
             Entity mount = entity.getVehicle();
             if (mount != null && boatClass != null && boatClass.isInstance(mount)
@@ -262,6 +294,10 @@ public final class NativeOilEntityBridgeLegacy {
             }
             Object tag = types.get(state.getType().builtInRegistryHolder());
             if (tag != null && y + (double) state.getHeight(level, pos) > eyeY) {
+                if (fluidOnEyes == null) {
+                    localEyes.add(entity.getUUID());
+                    return;
+                }
                 Set<Object> eyes = (Set<Object>) (Object) fluidOnEyes.invokeExact(actor);
                 eyes.add(tag);
                 remember(actor);

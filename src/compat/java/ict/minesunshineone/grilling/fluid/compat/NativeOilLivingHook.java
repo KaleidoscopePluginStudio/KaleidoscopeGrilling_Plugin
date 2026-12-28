@@ -53,7 +53,8 @@ final class NativeOilLivingHook {
                                             super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, "sample", "(Ljava/lang/Object;)V", false);
                                         }
                                         if (opcode == Opcodes.INVOKEVIRTUAL && LIVING.equals(owner)
-                                                && "isEyeInFluid".equals(name) && "(Lnet/minecraft/tags/TagKey;)Z".equals(descriptor)) {
+                                                && (("isEyeInFluid".equals(name) && "(Lnet/minecraft/tags/TagKey;)Z".equals(descriptor))
+                                                || ("isEyeInWater".equals(name) && "()Z".equals(descriptor)))) {
                                             this.eye++;
                                             hook = "eye";
                                         }
