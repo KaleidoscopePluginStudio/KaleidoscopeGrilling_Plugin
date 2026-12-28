@@ -23,8 +23,6 @@ public final class NativeOilMotionBridgeLegacy {
     public static volatile Set<UUID> inOil = Set.of();
     public static volatile Map<Object, Object> types = Map.of();
     public static volatile Set<Object> oils = Set.of();
-    public static MethodHandle fluidHeight;
-    public static MethodHandle fluidOnEyes;
     public static MethodHandle nativeJump;
 
     private NativeOilMotionBridgeLegacy() { }
@@ -33,9 +31,8 @@ public final class NativeOilMotionBridgeLegacy {
         return anyInOil.get() && inOil.contains(((Entity) actor).getUUID());
     }
 
-    @SuppressWarnings("unchecked")
     private static double depth(Object actor) throws Throwable {
-        Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
+        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
         double result = 0.0d;
         for (Object tag : oils) {
             double value = heights.getDouble(tag);
@@ -46,9 +43,8 @@ public final class NativeOilMotionBridgeLegacy {
         return result;
     }
 
-    @SuppressWarnings("unchecked")
     private static double maximum(Object actor) throws Throwable {
-        Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact(actor);
+        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
         double result = 0.0d;
         for (Object2DoubleMap.Entry<Object> entry : heights.object2DoubleEntrySet()) {
             double value = entry.getDoubleValue();
@@ -59,13 +55,12 @@ public final class NativeOilMotionBridgeLegacy {
         return result;
     }
 
-    @SuppressWarnings("unchecked")
     private static boolean eligible(LivingEntity actor, FluidState state) throws Throwable {
         Object tag = types.get(state.getType().builtInRegistryHolder());
         if (tag == null || !actor.isAffectedByFluids() || actor.canStandOnFluid(state)) {
             return false;
         }
-        Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) fluidHeight.invokeExact((Object) actor);
+        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
         return heights.getDouble(tag) > 0.0d;
     }
 
@@ -115,23 +110,12 @@ public final class NativeOilMotionBridgeLegacy {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static boolean oilEyes(Object actor) throws Throwable {
-        Set<Object> eyes = (Set<Object>) (Object) fluidOnEyes.invokeExact(actor);
-        for (Object tag : oils) {
-            if (eyes.contains(tag)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static boolean swimEye(boolean original, Object actor) {
         if (original || !active.get() || !tracked(actor)) {
             return original;
         }
         try {
-            return oilEyes(actor);
+            return NativeOilEntityBridgeLegacy.oilEyes(actor);
         } catch (Throwable error) {
             stop(error);
             return original;
@@ -144,7 +128,8 @@ public final class NativeOilMotionBridgeLegacy {
         }
         try {
             if (original) {
-                return !oilEyes(actor) || !(actor instanceof LivingEntity living) || !living.isSensitiveToWater();
+                return !NativeOilEntityBridgeLegacy.oilEyes(actor)
+                        || !(actor instanceof LivingEntity living) || !living.isSensitiveToWater();
             }
             return types.containsKey(((FluidState) state).getType().builtInRegistryHolder());
         } catch (Throwable error) {

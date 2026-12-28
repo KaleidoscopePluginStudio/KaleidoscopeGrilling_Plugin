@@ -45,15 +45,12 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
     record ItemBound(
             Map<Object, Object> types,
             Set<Object> oils,
-            MethodHandle fluidHeight,
             MethodHandle buoyancy
     ) { }
 
     record MotionBound(
             Map<Object, Object> types,
             Set<Object> oils,
-            MethodHandle fluidHeight,
-            MethodHandle fluidOnEyes,
             MethodHandle nativeJump
     ) { }
 
@@ -107,16 +104,13 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
         Entity.class.getDeclaredMethod("updateInWaterStateAndDoFluidPushing");
         Entity.class.getDeclaredMethod("updateFluidOnEyes");
         Field fluidHeightField = Entity.class.getDeclaredField("fluidHeight");
-        Field fluidOnEyesField = Entity.class.getDeclaredField("fluidOnEyes");
         Field fallDistanceField = Entity.class.getField("fallDistance");
         fluidHeightField.setAccessible(true);
-        fluidOnEyesField.setAccessible(true);
         fallDistanceField.setAccessible(true);
         MethodHandles.Lookup lookup = MethodHandles.lookup();
         MethodHandle heightHandle = lookup.unreflectGetter(fluidHeightField)
                 .asType(MethodType.methodType(Object.class, Object.class));
-        MethodHandle eyesHandle = lookup.unreflectGetter(fluidOnEyesField)
-                .asType(MethodType.methodType(Object.class, Object.class));
+        MethodHandle eyesHandle = resolveEyes(lookup);
         boolean isFloat = fallDistanceField.getType() == float.class;
         MethodHandle getFloat = isFloat
                 ? lookup.unreflectGetter(fallDistanceField).asType(MethodType.methodType(float.class, Object.class))
@@ -145,13 +139,24 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
         );
     }
 
+    private static MethodHandle resolveEyes(MethodHandles.Lookup lookup) throws IllegalAccessException {
+        // Some forks replace the tag set, or leave it unused behind a water/lava cache.
+        Field eyes = null;
+        for (Field field : Entity.class.getDeclaredFields()) {
+            if (field.getType() == int.class && field.getName().equals("fluidCache")) return null;
+            if (field.getName().equals("fluidOnEyes") && Set.class.isAssignableFrom(field.getType())) eyes = field;
+        }
+        if (eyes == null) return null;
+        eyes.setAccessible(true);
+        return lookup.unreflectGetter(eyes).asType(MethodType.methodType(Object.class, Object.class));
+    }
+
     private static ItemBound resolveItems(Bound bound) throws ReflectiveOperationException {
         Method buoyancy = ItemEntity.class.getDeclaredMethod("setUnderwaterMovement");
         buoyancy.setAccessible(true);
         return new ItemBound(
                 bound.types,
                 Set.copyOf(Arrays.asList(bound.tags)),
-                bound.fluidHeight,
                 MethodHandles.lookup().unreflect(buoyancy).asType(MethodType.methodType(void.class, Object.class))
         );
     }
@@ -163,8 +168,6 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
         return new MotionBound(
                 bound.types,
                 Set.copyOf(Arrays.asList(bound.tags)),
-                bound.fluidHeight,
-                bound.fluidOnEyes,
                 MethodHandles.lookup().unreflect(jump).asType(MethodType.methodType(void.class, Object.class, Object.class))
         );
     }
@@ -223,6 +226,7 @@ public final class NativeOilEntityPhysicsLegacy extends NativeOilEntityPhysicsBa
     @SuppressWarnings("unchecked")
     @Override
     protected void cleanupEntityEntry(Object key, Object actor) throws Throwable {
+        if (this.bound.fluidOnEyes == null) return; // Private contacts are cleared by clearInOil().
         Object2DoubleMap<Object> heights = (Object2DoubleMap<Object>) (Object) this.bound.fluidHeight.invokeExact(actor);
         Set<Object> eyes = (Set<Object>) (Object) this.bound.fluidOnEyes.invokeExact(actor);
         for (Object tag : this.bound.tags) {
