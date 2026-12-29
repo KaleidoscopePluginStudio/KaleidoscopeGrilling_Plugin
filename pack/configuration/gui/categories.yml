@@ -1,6 +1,8 @@
 items:
+  # 只复用实物的 item_model，避免依赖新版展示物品路径；保留 model 供旧版生成 CMD。
   show:kaleidoscope_grilling/category/sichuan_pepper:
     material: minecraft:paper
+    item_model: kaleidoscope_grilling:sichuan_pepper
     model: kaleidoscope_grilling:item/sichuan_pepper
     data:
       item_name: <!i><white><lang:item.kaleidoscope_grilling.sichuan_pepper>
