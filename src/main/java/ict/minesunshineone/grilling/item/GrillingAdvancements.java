@@ -162,9 +162,23 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSlotChange(PlayerInventorySlotChangeEvent event) {
+        var current = this.rules;
+        if (current == null || this.closed) return;
+        UUID player = event.getPlayer().getUniqueId();
+        if (this.dirty.contains(player)) return;
         ItemStack next = event.getNewItemStack();
-        if (next != null && !next.isEmpty() && next.hasItemMeta()) {
-            this.dirty.add(event.getPlayer().getUniqueId());
+        if (next == null || next.isEmpty()) return;
+        if (CraftEngine.instance().isReloading()) {
+            this.dirty.add(player);
+            return;
+        }
+        // All inventory selectors are positive item IDs. Unrelated durability/lore updates cannot match.
+        String id = Items.id(next);
+        for (var rule : current.inventory()) {
+            if (rule.items().contains(id)) {
+                this.dirty.add(player);
+                return;
+            }
         }
     }
 
@@ -207,7 +221,7 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
 
     public void tick(Player player) {
         GrillingAdvancementRules current = this.rules;
-        if (current == null || !active(player) || !this.dirty.remove(player.getUniqueId())) {
+        if (current == null || this.dirty.isEmpty() || !active(player) || !this.dirty.remove(player.getUniqueId())) {
             return;
         }
         boolean inNether = player.getWorld().getEnvironment() == World.Environment.NETHER;

@@ -2,6 +2,7 @@ package ict.minesunshineone.grilling.item;
 
 import ict.minesunshineone.grilling.block.entity.SkewerPlateController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
+import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.bukkit.api.*;
 import net.momirealms.craftengine.bukkit.api.event.*;
@@ -19,7 +20,13 @@ public final class SkewerPlateListener implements Listener {
     public SkewerPlateListener(KaleidoscopeGrillingPlugin plugin) { this.plugin = plugin; }
     public void hydrate(org.bukkit.entity.Player player) {
         for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
-            ItemStack item = player.getInventory().getItem(slot); if (!SkewerPlateData.plate(item)) continue;
+            ItemStack item = player.getInventory().getItem(slot);
+            if (item == null || item.isEmpty()) continue;
+            var id = Items.key(item);
+            if (!SkewerPlateData.PLATE.equals(id)) {
+                if (SkewerData.intrinsic(id) && SkewerData.upgradePlacementHint(item)) player.getInventory().setItem(slot, item);
+                continue;
+            }
             try {
                 ItemStack updated = SkewerPlateData.write(item, SkewerPlateData.read(item, plugin), plugin);
                 if (updated != null && !updated.equals(item)) player.getInventory().setItem(slot, updated);

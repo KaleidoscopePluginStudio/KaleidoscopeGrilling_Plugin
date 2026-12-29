@@ -34,7 +34,7 @@ public final class SkewerPlateController extends WorkstationController {
     private long generation = -1;
     public SkewerPlateController(BlockEntity entity, KaleidoscopeGrillingPlugin plugin) {
         super(entity, plugin, "skewer_plate");
-        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, 5);
+        this.display = ItemDisplaySlots.forContainer(plugin, entity.pos, SkewerPlateRules.CAPACITY);
     }
     private KaleidoscopeGrillingPlugin grilling() { return (KaleidoscopeGrillingPlugin) plugin; }
     private Location location() { return new Location((World) blockEntity.world.world().platformWorld(), blockEntity.pos.x(), blockEntity.pos.y(), blockEntity.pos.z()); }
@@ -75,11 +75,19 @@ public final class SkewerPlateController extends WorkstationController {
         if (player.isSneaking() && hand != EquipmentSlot.HAND) return false;
         if (inputs.size() >= SkewerPlateRules.CAPACITY) return true;
         List<ItemStack> next = new ArrayList<>(inputs); next.add(held.asOne());
-        ItemStack prepared = template == null ? SkewerPlateData.create(next, grilling()) : SkewerPlateData.write(template, next, grilling());
+        ItemStack prepared = pack(next);
         if (prepared == null) return true;
         ItemStack nextTemplate=SkewerPlateData.template(prepared),added=held.asOne(),remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
         if(!replaceHand(player,hand,held,remaining,same,()->{template=nextTemplate;inputs.add(added);return true;}))return true;
         if(Bukkit.isOwnedByCurrentRegion(player)&&player.getWorld()==origin.getWorld())origin.getWorld().playSound(origin, Sound.ENTITY_ITEM_FRAME_ADD_ITEM, .8f, 1); return true;
+    }
+    // Reject invalid additions before debiting the hand. On break, fall back to the individual skewers.
+    private ItemStack pack(List<ItemStack> contents) {
+        try {
+            return template == null ? SkewerPlateData.create(contents, grilling()) : SkewerPlateData.write(template, contents, grilling());
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
     }
     private boolean removeForPickup() {
         var world = blockEntity.world;
@@ -100,7 +108,7 @@ public final class SkewerPlateController extends WorkstationController {
     @Override public boolean hasElement() { return true; }
     @Override public void gatherElements(java.util.function.Consumer<BlockEntityElement> consumer) { consumer.accept(display); }
     @Override public void onLoad() {
-        if (inputs.size() > 5 || inputs.stream().anyMatch(item -> item.getAmount() != 1 || !SkewerPlateData.skewer(item, grilling()))) throw new IllegalArgumentException("Invalid plate inventory");
+        if (inputs.size() > SkewerPlateRules.CAPACITY || inputs.stream().anyMatch(item -> item.getAmount() != 1 || !SkewerPlateData.skewer(item, grilling()))) throw new IllegalArgumentException("Invalid plate inventory");
         display.activate(); dirty = true; render();
     }
     @Override public void onUnload() { display.deactivate(); }
@@ -125,7 +133,7 @@ public final class SkewerPlateController extends WorkstationController {
     @Override public void onRemove() {
         display.deactivate();
         if (blockEntity.world != null && !suppressDrops && !inputs.isEmpty() && GameRuleCompat.blockDrops(location().getWorld())) {
-            ItemStack packed = template == null ? SkewerPlateData.create(inputs, grilling()) : SkewerPlateData.write(template, inputs, grilling());
+            ItemStack packed = pack(inputs);
             if (packed != null) location().getWorld().dropItem(location().add(.5, .5, .5), packed);
             else for (ItemStack item : inputs) location().getWorld().dropItem(location().add(.5, .5, .5), item);
         }

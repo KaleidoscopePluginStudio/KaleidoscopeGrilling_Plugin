@@ -3,6 +3,7 @@ package ict.minesunshineone.grilling.block.behavior;
 import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.recipe.ApplianceShapes;
 import ict.minesunshineone.grilling.recipe.AdvancedRackRules;
+import net.kaleidoscope.lib.block.ClientShapes;
 import net.kaleidoscope.lib.block.ShapeStateCache;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
@@ -10,6 +11,7 @@ import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.bukkit.util.BlockStateUtils;
 import net.momirealms.craftengine.bukkit.util.LocationUtils;
 import net.momirealms.craftengine.core.block.*;
+import net.momirealms.craftengine.core.block.entity.BlockEntity;
 import net.momirealms.craftengine.core.util.Direction;
 import net.momirealms.craftengine.core.world.BlockPos;
 import net.momirealms.craftengine.proxy.minecraft.world.level.LevelProxy;
@@ -36,26 +38,39 @@ public final class GrillingShapes implements Listener,AutoCloseable {
             DYNAMIC=Class.forName("net.minecraft.world.level.block.state.BlockBehaviour").getDeclaredField("dynamicShape");DYNAMIC.setAccessible(true);
         } catch(ReflectiveOperationException error) {throw new ExceptionInInitializerError(error);}
     }
-    private record Shape(Object outline,Object collision,boolean leaves,Map<Direction,Object> facing,Object[] counts) implements BlockShape {
+    private record Shape(Object outline, Object collision, boolean leaves, Map<Direction,Object> facing,
+                         Map<Direction,List<Object>> bottles) implements BlockShape, ClientShapes.Variants {
+        @Override public List<Object> shapes(ImmutableBlockState state) {
+            if (bottles == null || !dynamicBottles(state)) return List.of();
+            return bottles.values().stream().flatMap(List::stream).toList();
+        }
+        @Override public Object current(BlockEntity entity) {
+            var controller = entity.controller.get(SeasoningBottleController.class, 0);
+            return bottleShape(entity.blockState, controller);
+        }
+        private Object bottleShape(ImmutableBlockState state, SeasoningBottleController controller) {
+            var count = state.<Integer>getProperty("count");
+            var direction = state.<Direction>getProperty("facing");
+            int size = count != null ? state.get(count) : controller == null ? 1 : controller.bottleCount();
+            Direction side = direction != null ? state.get(direction) : controller == null ? Direction.NORTH : controller.facing();
+            var shapes = bottles.get(side);
+            return shapes.get(Math.clamp(size, 1, shapes.size()) - 1);
+        }
         private Object outline(Object state,Object level,Object pos) {
             var custom=((DelegatingBlockState)state).blockState();
             if(facing!=null)return facing.get(custom.<Direction>get(custom.getProperty("facing")));
-            if(counts!=null) {
-                var countProp=custom.<Integer>getProperty("count");
-                if(countProp!=null)return counts[Math.clamp(custom.get(countProp),1,counts.length)-1];
-                int count=1;
-                if(level!=null&&pos!=null&&LevelProxy.CLASS.isInstance(level)) {
+            if(bottles!=null) {
+                if(dynamicBottles(custom)&&level!=null&&pos!=null&&LevelProxy.CLASS.isInstance(level)) {
                     World world=LevelProxy.INSTANCE.getWorld(level);
                     BlockPos blockPos=LocationUtils.fromBlockPos(pos);
                     if(world!=null&&world.isChunkLoaded(blockPos.x()>>4,blockPos.z()>>4)&&Bukkit.isOwnedByCurrentRegion(world,blockPos.x()>>4,blockPos.z()>>4)) {
                         var adapted=BukkitAdaptor.adapt(world);
                         var storage=adapted==null?null:adapted.storageWorld();
                         var entity=storage==null?null:storage.getBlockEntityAtIfLoaded(blockPos,false);
-                        var controller=entity==null?null:entity.controller.get(SeasoningBottleController.class,0);
-                        if(controller!=null)count=Math.clamp(controller.bottleCount(),1,counts.length);
+                        if (entity != null) return current(entity);
                     }
                 }
-                return counts[count-1];
+                return bottleShape(custom, null);
             }
             return outline;
         }
@@ -68,18 +83,23 @@ public final class GrillingShapes implements Listener,AutoCloseable {
         }
         @Override public Object getSupportShape(Object block,Object state,Object level,Object pos) {return collision==null?outline(state,level,pos):collision;}
     }
+    private static boolean dynamicBottles(ImmutableBlockState state) {
+        return state.getProperty("count") == null || state.getProperty("facing") == null;
+    }
     private record Binding(DelegatingBlock owner,List<Object> states,BlockShape previous,Shape installed,boolean collision,boolean dynamic) { }
     private final Map<DelegatingBlock,Binding> bindings=new IdentityHashMap<>();
     @EventHandler(priority=EventPriority.MONITOR) public synchronized void reload(CraftEngineReloadEvent event) {
         close();
         var grill=new EnumMap<Direction,Object>(Direction.class);var racks=new EnumMap<Direction,Object>(Direction.class);
+        var bottles = new EnumMap<Direction,List<Object>>(Direction.class);
         for(var facing:List.of(Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST)) {
-            var box=ApplianceShapes.grill(facing);grill.put(facing,box(box.x(),box.y(),box.z(),box.maxX(),box.maxY(),box.maxZ()));
+            bottles.put(facing, ApplianceShapes.BOTTLES.stream().map(b -> box(b.rotate(facing))).toList());
+            grill.put(facing, box(ApplianceShapes.grill(facing)));
             var rack=AdvancedRackRules.shape(facing);racks.put(facing,box(rack.x(),rack.y(),rack.z(),rack.maxX(),rack.maxY(),rack.maxZ()));
         }
-        Object[] bottles=ApplianceShapes.BOTTLES.stream().map(box->box(box.x(),box.y(),box.z(),box.maxX(),box.maxY(),box.maxZ())).toArray();var plate=ApplianceShapes.PLATE;
         var grillShape=new Shape(null,null,false,Map.copyOf(grill),null);var rackShape=new Shape(null,null,false,Map.copyOf(racks),null);
-        var bottlesShape=new Shape(null,null,false,null,bottles);var plateShape=new Shape(box(plate.x(),plate.y(),plate.z(),plate.maxX(),plate.maxY(),plate.maxZ()),null,false,null,null);
+        var bottlesShape = new Shape(null, null, false, null, Map.copyOf(bottles));
+        var plateShape = new Shape(box(ApplianceShapes.PLATE), null, false, null, null);
         // Keep the stock client's step height even though the selectable vessel is taller.
         var oilPot = new Shape(box(5,0,5,11,10,11), box(0,0,0,16,7,16), false, null, null);
         var leafShape=new Shape(box(0,0,0,16,16,16),box(0,15,0,16,16,16),true,null,null);var saplingShape=new Shape(box(2,0,2,14,12,14),EMPTY,false,null,null);
@@ -96,13 +116,14 @@ public final class GrillingShapes implements Listener,AutoCloseable {
                 bound.states.add(nativeState);ShapeStateCache.rebuildGeometry(nativeState);continue;
             }
             try {
-                boolean dynamic=leaves||(bottleBlock&&state.getProperty("count")==null);
+                boolean dynamic=leaves||(bottleBlock&&dynamicBottles(state));
                 bindings.put(owner,new Binding(owner,new ArrayList<>(List.of(nativeState)),owner.shapeDelegate().value(),shape,BlockBehaviourProxy.INSTANCE.hasCollision(owner),DYNAMIC.getBoolean(owner)));
                 owner.shapeDelegate().bindValue(shape);BlockBehaviourProxy.INSTANCE.setHasCollision(owner,!sapling);DYNAMIC.setBoolean(owner,dynamic);
                 ShapeStateCache.rebuildGeometry(nativeState);
             } catch(IllegalAccessException error) {throw new IllegalStateException("Pepper shape cache binding failed",error);}
         }
     }
+    private static Object box(ApplianceShapes.Box b) { return box(b.x(), b.y(), b.z(), b.maxX(), b.maxY(), b.maxZ()); }
     private static Object box(double x,double y,double z,double maxX,double maxY,double maxZ) {return ShapesProxy.INSTANCE.create(AABBProxy.INSTANCE.newInstance(x/16,y/16,z/16,maxX/16,maxY/16,maxZ/16));}
     @Override public synchronized void close() {
         for(var binding:bindings.values()) if(binding.owner.shapeDelegate().value()==binding.installed) {

@@ -112,10 +112,8 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         try {
             Class<?> compat = Class.forName(STORAGE_COMPAT);
             Constructor<?> ctor = compat.getConstructor(BiFunction.class);
-            BiFunction<String, Object[], Object> callback = (action, values) ->
-                    this.plugin.isEnabled() && this.plugin.getConfig().getBoolean("hot-food.smelted-food", false)
-                            ? handle(action, values)
-                            : null;
+            // Gate admission only. A click that already heated a slot must unwind even across a reload.
+            BiFunction<String, Object[], Object> callback = this::handle;
             this.bridge = (StorageBridge) ctor.newInstance(callback);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot install HotFoodStorageBridgeCompat", error);
@@ -387,6 +385,7 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
         ItemStack target = event.getCurrentItem();
         ItemStack carried = event.getCursor();
+        if (!HotFoodData.comparable(target, carried)) return;
         try {
             this.plugin.skewerVisuals().refresh(target);
             this.plugin.skewerVisuals().refresh(carried);
@@ -419,7 +418,7 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
             if (!action.equals("begin")) {
                 throw new IllegalArgumentException("Unknown furnace scope action");
             }
-            if (this.closed || !this.plugin.getConfig().getBoolean("hot-food.smelted-food", false)) {
+            if (this.closed || !this.plugin.isEnabled() || !this.plugin.getConfig().getBoolean("hot-food.smelted-food", false)) {
                 return null;
             }
             StorageBridge activeBridge = this.bridge;

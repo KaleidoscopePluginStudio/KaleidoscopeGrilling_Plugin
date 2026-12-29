@@ -44,7 +44,7 @@ public final class HotFoodData {
         if (!comparable(target, source)) return false;
         return compatible(target, source, expiry(target), expiry(source), world.getGameTime(), System.currentTimeMillis());
     }
-    private static boolean comparable(ItemStack target, ItemStack source) {
+    static boolean comparable(ItemStack target, ItemStack source) {
         return target != null && source != null && !target.isEmpty() && !source.isEmpty() && target.getType() == source.getType();
     }
     private static boolean compatible(ItemStack target, ItemStack source, Long left, Long right, long ticks, long millis) {

@@ -1,7 +1,13 @@
 package ict.minesunshineone.grilling.plugin;
 
 import ict.minesunshineone.grilling.GrillingKeys;
+import ict.minesunshineone.grilling.block.behavior.AdvancedRackBehavior;
+import ict.minesunshineone.grilling.block.behavior.GrillBehavior;
 import ict.minesunshineone.grilling.block.behavior.GrillingCropBehavior;
+import ict.minesunshineone.grilling.block.behavior.OilPotBehavior;
+import ict.minesunshineone.grilling.block.behavior.PepperSaplingBehavior;
+import ict.minesunshineone.grilling.block.behavior.SeasoningBottleBehavior;
+import ict.minesunshineone.grilling.block.behavior.SkewerPlateBehavior;
 import ict.minesunshineone.grilling.api.GrillAutomationApi;
 import ict.minesunshineone.grilling.block.entity.AdvancedRackController;
 import ict.minesunshineone.grilling.block.entity.BookSupportPhysics;
@@ -400,7 +406,8 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin implements net
         manage(vatFluids.shareOils());
         net.kaleidoscope.lib.plugin.IntegrationStatus.register(this, "共享油桶", vatFluids::sharingStatus);
         manage(net.kaleidoscope.lib.block.ClientShapes.instance().register(this,
-                GrillingCropBehavior.class, ict.minesunshineone.grilling.block.behavior.OilPotBehavior.class));
+                GrillingCropBehavior.class, OilPotBehavior.class, PepperSaplingBehavior.class,
+                SkewerPlateBehavior.class, GrillBehavior.class, AdvancedRackBehavior.class, SeasoningBottleBehavior.class));
         for (String crop : List.of("canola_crop", "houttuynia_crop", "onion_crop", "sweet_potato_crop")) {
             net.kaleidoscope.lib.block.CropRegistry.register(this, namespace() + ":" + crop,
                     GrillingCropBehavior::growthAge, 7, GrillingCropBehavior::resetAfterSickle);

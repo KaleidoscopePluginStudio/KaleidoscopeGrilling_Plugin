@@ -147,15 +147,16 @@ public final class SeasoningData {
         ItemStack display=(ItemStack)wrapped.platformItem();item.setItemMeta(display.getItemMeta());
         GrillingItemComponents.setCustomModelData(item,floats,previous==null?List.of():previous.flags(),previous==null?List.of():previous.strings(),modelColors);
         List<Component> generated = new ArrayList<>();
-        boolean isPending = bottleId.equals(PENDING);
         if (finished) {
             generated.add(Component.text("剩余调味次数：" + (SeasoningRules.MAX_USES - used) + "/16", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         } else {
             generated.add(Component.text("调料：" + ingredients.size() + "/8", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
             if (!ingredients.isEmpty()) {
                 boolean complete = ingredients.containsAll(plugin.seasonings().bases());
-                generated.add(Component.text(complete ? "拿起后持续右键4秒摇匀" : "需要青椒粉、花椒和洋葱粉三种基料",
-                        complete ? NamedTextColor.YELLOW : NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+                Component hint = complete
+                        ? Component.translatable("tooltip.kaleidoscope_grilling.seasoning.ready_to_shake", NamedTextColor.YELLOW)
+                        : Component.text("需要青椒粉、花椒和洋葱粉三种基料", NamedTextColor.RED);
+                generated.add(hint.decoration(TextDecoration.ITALIC, false));
             }
         }
         for (String id : ingredients) {
@@ -164,8 +165,7 @@ public final class SeasoningData {
                     .append(ingredient == null ? Component.text(id) : GrillingItemComponents.effectiveName(ingredient))
                     .decoration(TextDecoration.ITALIC, false));
         }
-        String placeKey = isPending ? PlacementTooltips.KEY_PLACEABLE_SNEAK : PlacementTooltips.KEY_PLACEABLE;
-        generated.add(Component.translatable(placeKey).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+        generated.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
         List<Component> combined = new ArrayList<>(generated);
         combined.addAll(custom);
         item.editMeta(meta -> meta.lore(combined));

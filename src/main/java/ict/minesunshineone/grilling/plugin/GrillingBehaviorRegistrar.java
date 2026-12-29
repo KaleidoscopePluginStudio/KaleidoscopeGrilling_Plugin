@@ -206,10 +206,10 @@ final class GrillingBehaviorRegistrar {
         BlockBehaviors.register(Key.of(GrillingKeys.OIL_POT), (block, section) -> new OilPotBehavior(block, plugin));
         BlockBehaviors.register(Key.of(GrillingKeys.PREFIX + "skewer_plate"), (block, section) -> new SkewerPlateBehavior(block, plugin));
         ItemBehaviors.register(Key.of(GrillingKeys.PREFIX + "skewer_plate"), (pack, path, id, section) ->
-                new SkewerPlateItemBehavior(plugin, section.getBoolean("packed", true)));
+                new SkewerPlateItemBehavior(plugin, id, section.getBoolean("packed", true)));
         BlockBehaviors.register(Key.of(GrillingKeys.PREFIX + "seasoning_bottle"), (block, section) -> new SeasoningBottleBehavior(block, plugin));
         ItemBehaviors.register(Key.of(GrillingKeys.PREFIX + "seasoning_bottle"), (pack, path, id, section) ->
-                new SeasoningItemBehavior(section.getNonNullIdentifier("block"), section.getBoolean("pending", false)));
+                new SeasoningItemBehavior(id, section.getNonNullIdentifier("block")));
     }
 
     private static void registerRecipesAndFood(KaleidoscopeGrillingPlugin plugin) {

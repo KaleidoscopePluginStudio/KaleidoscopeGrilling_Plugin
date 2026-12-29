@@ -44,6 +44,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -795,9 +796,17 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void begin(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         ItemStack item = event.getItem();
         if (event.useItemInHand() == Event.Result.DENY || item == null || item.isEmpty()) return;
         Key id = Items.key(item);
+        // CE handles devices and placement first. A rejected placement must not fall through
+        // to vanilla eating or shaking; leave the block's own interaction result untouched.
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK
+                && (SkewerData.intrinsic(id) || SkewerPlateData.PLATE.equals(id) || SeasoningData.PENDING.equals(id))) {
+            event.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
         if (!this.profiles.containsKey(id)) return;
         if (event.getHand() != null) {
             ItemStack held = event.getPlayer().getInventory().getItem(event.getHand());

@@ -58,8 +58,15 @@ public final class WeddingCandy extends RetainingSectionParser implements AutoCl
     private static WeddingCandyRules.Progress read(Player player){var data=player.getPersistentDataContainer();return new WeddingCandyRules.Progress(data.getOrDefault(TRACKING,PersistentDataType.STRING,""),Math.max(0,data.getOrDefault(SECONDS,PersistentDataType.INTEGER,0)),data.getOrDefault(CLAIMED,PersistentDataType.STRING,""));}
     private static void write(Player player,WeddingCandyRules.Progress state){var data=player.getPersistentDataContainer();data.set(TRACKING,PersistentDataType.STRING,state.tracking());data.set(SECONDS,PersistentDataType.INTEGER,state.seconds());data.set(CLAIMED,PersistentDataType.STRING,state.claimed());}
     public void tick(Player player){
-        Profile config=profile;if(config==null||!active(player,config)||player.getTicksLived()%20!=0)return;LocalDate day=date(config);if(!config.window.active(day))return;
-        UUID id=player.getUniqueId();Visit before=visits.put(id,new Visit(player,player.getTicksLived()));if(before!=null&&before.actor==player&&before.tick==player.getTicksLived()||!delivering.add(id))return;
+        Profile config = profile;
+        if (config == null || closed || !Bukkit.isOwnedByCurrentRegion(player)) return;
+        int tick = player.getTicksLived();
+        if (tick % 20 != 0) return;
+        LocalDate day = date(config);
+        if (!config.window.active(day) || !active(player, config)) return;
+        UUID id = player.getUniqueId();
+        Visit before = visits.put(id, new Visit(player, tick));
+        if (before != null && before.actor == player && before.tick == tick || !delivering.add(id)) return;
         try{
             var old=read(player);var state=config.window.second(day,old);if(state==old)return;write(player,state);
             if(config.window.due(day,state))deliver(player,config,day,state);

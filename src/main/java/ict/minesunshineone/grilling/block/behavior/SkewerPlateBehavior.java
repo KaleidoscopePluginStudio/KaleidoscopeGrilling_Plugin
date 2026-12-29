@@ -2,7 +2,7 @@ package ict.minesunshineone.grilling.block.behavior;
 
 import ict.minesunshineone.grilling.block.entity.SkewerPlateController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import net.momirealms.craftengine.bukkit.block.behavior.BukkitBlockBehavior;
+import net.kaleidoscope.lib.block.TabletopBehavior;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
 import net.momirealms.craftengine.core.block.*;
 import net.momirealms.craftengine.core.block.behavior.EntityBlock;
@@ -16,13 +16,13 @@ import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 
-public final class SkewerPlateBehavior extends BukkitBlockBehavior implements EntityBlock {
+public final class SkewerPlateBehavior extends TabletopBehavior implements EntityBlock {
     private final KaleidoscopeGrillingPlugin plugin;
     public SkewerPlateBehavior(BlockDefinition block, KaleidoscopeGrillingPlugin plugin) { super(block); this.plugin = plugin; }
     @Override public void initControllerId(int id) { }
     @Override public BlockEntityController createBlockEntityController(BlockEntity entity) { return new SkewerPlateController(entity, plugin); }
     @Override public ImmutableBlockState updateStateForPlacement(BlockPlaceContext context, ImmutableBlockState state) {
-        return context.getClickedFace() != Direction.UP ? null : state.with(state.<Direction>getProperty("facing"), context.getHorizontalDirection());
+        return state.with(state.<Direction>getProperty("facing"), context.getHorizontalDirection());
     }
     @Override public boolean canUseOnBlockIfSecondaryUseActive(UseOnContext context, ImmutableBlockState state) { return true; }
     @Override public InteractionResult useOnBlock(UseOnContext context, ImmutableBlockState state) {

@@ -20,22 +20,26 @@ blocks:
           default: south
       appearances:
         south:
-          state: minecraft:barrier
+          state: "minecraft:soul_campfire[facing=east,lit=false,signal_fire=true,waterlogged=false]"
+          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 0
         west:
-          state: minecraft:barrier
+          state: "minecraft:soul_campfire[facing=east,lit=false,signal_fire=true,waterlogged=false]"
+          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 90
         north:
-          state: minecraft:barrier
+          state: "minecraft:soul_campfire[facing=east,lit=false,signal_fire=true,waterlogged=false]"
+          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 180
         east:
-          state: minecraft:barrier
+          state: "minecraft:soul_campfire[facing=east,lit=false,signal_fire=true,waterlogged=false]"
+          transparent: true
           entity_renderer:
             item: kaleidoscope_grilling:skewer_plate_base
             yaw: 270

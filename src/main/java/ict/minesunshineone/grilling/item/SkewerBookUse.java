@@ -83,19 +83,16 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
                     && (matched == null || CraftingPolicy.allowedResult(matched.result()));
             if (!allowed.getAsBoolean()) return InteractionResult.FAIL;
             List<Integer> counts = slots.stream().map(ItemStack::getAmount).toList();
-            SkewerBookRules.Reservation reservation;
-            if (custom) {
-                reservation = SkewerBookRules.reserve(exact.size(), slots.size(), counts, selected, (ingredient, slot) ->
-                        matchesSecretIngredient(slots.get(slot), exact.get(ingredient)));
-            } else {
-                List<String> slotIds = slots.stream().map(Items::id).toList();
-                reservation = SkewerBookRules.reserve(ingredients.size(), slots.size(), counts, selected, (ingredient, slot) -> {
-                    ItemStack candidate = slots.get(slot);
-                    return !candidate.isEmpty()
-                            && !SkewerCompatApi.forbiddenIngredient(candidate)
-                            && ingredients.get(ingredient).contains(slotIds.get(slot));
-                });
-            }
+            // Resolve only visited storage slots. Rule checks and component comparisons are for matching IDs only.
+            String[] slotIds = new String[slots.size()];
+            var reservation = SkewerBookRules.reserve(ingredients.size(), slots.size(), counts, selected, (ingredient, slot) -> {
+                ItemStack candidate = slots.get(slot);
+                if (slotIds[slot] == null) slotIds[slot] = Items.id(candidate);
+                String idAtSlot = slotIds[slot];
+                if (!ingredients.get(ingredient).contains(idAtSlot) || SkewerCompatApi.forbiddenIngredient(candidate)) return false;
+                return !custom || !requiresExactMatch(exact.get(ingredient), idAtSlot)
+                        || candidate.isSimilar(exact.get(ingredient));
+            });
             if (!reservation.complete()) {
                 Component missing = Component.empty();
                 if (custom) {
@@ -152,20 +149,6 @@ public final class SkewerBookUse extends ItemBehavior implements FurnitureItem {
         if(!active.getAsBoolean()||!Bukkit.isOwnedByCurrentRegion(dropped)||!dropped.isValid()||!dropped.getItemStack().equals(excess))return false;
         var event=new PlayerDropItemEvent(player,dropped);if(!event.callEvent())return false;
         return Bukkit.isOwnedByCurrentRegion(dropped)&&dropped.isValid()&&dropped.getItemStack().equals(excess)&&active.getAsBoolean();
-    }
-    private static boolean matchesSecretIngredient(ItemStack candidate, ItemStack required) {
-        if (candidate == null || candidate.isEmpty() || required == null || required.isEmpty()
-                || SkewerCompatApi.forbiddenIngredient(candidate)) {
-            return false;
-        }
-        String requiredId = Items.id(required);
-        if (!Items.id(candidate).equals(requiredId)) {
-            return false;
-        }
-        if (requiresExactMatch(required, requiredId)) {
-            return candidate.isSimilar(required);
-        }
-        return true;
     }
     private static boolean requiresExactMatch(ItemStack required, String requiredId) {
         if ("minecraft:potion".equals(requiredId)

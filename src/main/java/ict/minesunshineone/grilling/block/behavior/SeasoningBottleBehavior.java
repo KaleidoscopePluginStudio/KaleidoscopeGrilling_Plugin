@@ -2,7 +2,7 @@ package ict.minesunshineone.grilling.block.behavior;
 
 import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import net.momirealms.craftengine.bukkit.block.behavior.BukkitBlockBehavior;
+import net.kaleidoscope.lib.block.TabletopBehavior;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
 import net.momirealms.craftengine.bukkit.util.*;
 import net.momirealms.craftengine.core.block.*;
@@ -13,30 +13,16 @@ import net.momirealms.craftengine.core.entity.player.InteractionResult;
 import net.momirealms.craftengine.core.util.Direction;
 import net.momirealms.craftengine.core.world.context.*;
 import net.momirealms.craftengine.libraries.antigrieflib.Flag;
-import net.momirealms.craftengine.proxy.minecraft.core.DirectionProxy;
-import net.momirealms.craftengine.proxy.minecraft.world.level.BlockGetterProxy;
-import net.momirealms.craftengine.proxy.minecraft.world.level.block.*;
-import net.momirealms.craftengine.proxy.minecraft.world.level.block.state.BlockBehaviourProxy;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 
-public final class SeasoningBottleBehavior extends BukkitBlockBehavior implements EntityBlock {
+public final class SeasoningBottleBehavior extends TabletopBehavior implements EntityBlock {
     private final KaleidoscopeGrillingPlugin plugin;
     public SeasoningBottleBehavior(BlockDefinition block, KaleidoscopeGrillingPlugin plugin) { super(block); this.plugin = plugin; }
     @Override public void initControllerId(int id) { }
     @Override public BlockEntityController createBlockEntityController(BlockEntity entity) { return new SeasoningBottleController(entity, plugin); }
-    @Override public boolean canSurvive(Object block, Object[] args) {
-        var below = LocationUtils.fromBlockPos(args[2]).below(); var pos = LocationUtils.toBlockPos(below);
-        var state = BlockGetterProxy.INSTANCE.getBlockState(args[1], pos);
-        return BlockBehaviourProxy.BlockStateBaseProxy.INSTANCE.isFaceSturdy(state, args[1], pos, DirectionProxy.UP, SupportTypeProxy.FULL);
-    }
-    @Override public Object updateShape(Object block, Object[] args) {
-        if (DirectionUtils.fromNMSDirection(args[updateShape$direction]) == Direction.DOWN && !canSurvive(block, new Object[]{args[0], args[updateShape$level], args[updateShape$blockPos]})) return BlocksProxy.AIR$defaultState;
-        return args[0];
-    }
     @Override public ImmutableBlockState updateStateForPlacement(BlockPlaceContext context, ImmutableBlockState state) {
-        if (context.getClickedFace() != Direction.UP) return null;
         var facing = state.<Direction>getProperty("facing");
         if (facing != null) state = state.with(facing, context.getHorizontalDirection().opposite());
         var count = state.<Integer>getProperty("count");

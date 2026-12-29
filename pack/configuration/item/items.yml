@@ -149,7 +149,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.dark_grilling.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/ported/skewer_gui/dark_grilling
     model:
@@ -3880,7 +3880,6 @@ items:
     behavior:
       type: kaleidoscope_grilling:seasoning_bottle
       block: kaleidoscope_grilling:seasoning_bottle
-      pending: false
   kaleidoscope_grilling:green_chili_powder:
     material: minecraft:paper
     data:
@@ -3938,7 +3937,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_beef_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_beef_skewer
     model:
@@ -4012,7 +4011,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_bun_slice_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_bun_slice_skewer
     model:
@@ -4074,7 +4073,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_caterpillar_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_caterpillar_skewer
     model:
@@ -4136,7 +4135,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_chicken_skin_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_chicken_skin_skewer
     model:
@@ -4210,7 +4209,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_ender_pearl_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_ender_pearl_skewer
     model:
@@ -4274,7 +4273,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_fish_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_fish_skewer
     model:
@@ -4336,7 +4335,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_fried_egg_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_fried_egg_skewer
     model:
@@ -4398,7 +4397,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_gluten_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_gluten_skewer
     model:
@@ -4485,7 +4484,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_golden_skewer
     model:
@@ -4565,7 +4564,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_lamb_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_lamb_skewer
     model:
@@ -4645,7 +4644,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_meat_and_bone_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_meat_and_bone_skewer
     model:
@@ -4725,7 +4724,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_meatball_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_meatball_skewer
     model:
@@ -4813,7 +4812,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_mid_wing_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_mid_wing_skewer
     model:
@@ -4893,7 +4892,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_mushroom_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_mushroom_skewer
     model:
@@ -4981,7 +4980,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_pork_belly_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_pork_belly_skewer
     model:
@@ -5047,7 +5046,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_potato_slice_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_potato_slice_skewer
     model:
@@ -5127,7 +5126,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_slime_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_slime_skewer
     model:
@@ -5189,7 +5188,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_squid_tentacle_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_squid_tentacle_skewer
     model:
@@ -5277,7 +5276,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.grilled_sweet_potato_sheet_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/grilled_sweet_potato_sheet_skewer
     model:
@@ -5382,7 +5381,7 @@ items:
             sound: minecraft:intentionally_empty
       lore:
         - <dark_gray><i><lang:tooltip.kaleidoscope_grilling.mysterious_skewer.maxim>
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/ported/skewer_gui/mysterious_skewer
     model:
@@ -8652,7 +8651,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/ordinary_skewer
     model:
@@ -8761,7 +8760,7 @@ items:
             can_always_eat: true
             eat_seconds: 4.0
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     model:
       type: range_dispatch
       property: custom_model_data
@@ -9246,7 +9245,6 @@ items:
     behavior:
       type: kaleidoscope_grilling:seasoning_bottle
       block: kaleidoscope_grilling:seasoning_bottle
-      pending: true
     events:
       - on: consume
         functions:
@@ -9345,7 +9343,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_beef_skewer
     model:
@@ -9412,7 +9410,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_bun_slice_skewer
     model:
@@ -9475,7 +9473,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_caterpillar_skewer
     model:
@@ -9538,7 +9536,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_chicken_skin_skewer
     model:
@@ -9605,7 +9603,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_ender_pearl_skewer
     model:
@@ -9670,7 +9668,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_fish_skewer
     model:
@@ -9733,7 +9731,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_fried_egg_skewer
     model:
@@ -9796,7 +9794,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_gluten_skewer
     model:
@@ -9877,7 +9875,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_golden_skewer
     model:
@@ -9958,7 +9956,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_lamb_skewer
     model:
@@ -10047,7 +10045,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_meat_and_bone_skewer
     model:
@@ -10128,7 +10126,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_meatball_skewer
     model:
@@ -10209,7 +10207,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_mid_wing_skewer
     model:
@@ -10290,7 +10288,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_mushroom_skewer
     model:
@@ -10371,7 +10369,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_pork_belly_skewer
     model:
@@ -10438,7 +10436,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_potato_slice_skewer
     model:
@@ -10519,7 +10517,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/skewer_states/state_21
     model:
@@ -16499,7 +16497,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_slime_skewer
     model:
@@ -16562,7 +16560,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_squid_tentacle_skewer
     model:
@@ -16653,7 +16651,7 @@ items:
           $$<26.4:
             sound: minecraft:intentionally_empty
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/raw_sweet_potato_sheet_skewer
     model:
@@ -16810,7 +16808,7 @@ items:
             sound: minecraft:intentionally_empty
         minecraft:max_stack_size: 64
       lore:
-        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable_sneak>
+        - <dark_gray><i><lang:tooltip.kaleidoscopecookery.placeable>
     legacy_model:
       path: kaleidoscope_grilling:item/skewer_states/state_21
     model:
@@ -23073,7 +23071,6 @@ items:
     behavior:
       type: kaleidoscope_grilling:seasoning_bottle
       block: kaleidoscope_grilling:seasoning_bottle
-      pending: false
   kaleidoscope_grilling:squid_tentacle:
     material: minecraft:paper
     data:

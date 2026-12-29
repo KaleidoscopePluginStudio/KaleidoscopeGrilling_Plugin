@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import java.util.*;
@@ -197,6 +198,23 @@ public final class SkewerData {
         updateFood(to);
         plugin.skewerVisuals().apply(to);
     }
+    // Migrate only the owned translation, without regenerating custom lore or the food body.
+    static boolean upgradePlacementHint(ItemStack stack) {
+        var meta = stack.getItemMeta();
+        var lore = meta.lore();
+        if (lore == null) return false;
+        List<Component> updated = null;
+        for (int i = 0; i < lore.size(); i++) {
+            if (lore.get(i) instanceof TranslatableComponent line && line.key().equals(PlacementTooltips.KEY_PLACEABLE_SNEAK)) {
+                if (updated == null) updated = new ArrayList<>(lore);
+                updated.set(i, line.key(PlacementTooltips.KEY_PLACEABLE));
+            }
+        }
+        if (updated == null) return false;
+        meta.lore(updated);
+        return stack.setItemMeta(meta);
+    }
+
     public static void updateFood(ItemStack stack) {
         Key id = Items.key(stack);
         if (!secretKey(id)) return;
@@ -216,7 +234,7 @@ public final class SkewerData {
         lore.add(Component.text("由 " + creator + " 亲手穿成的串", NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC));
         lore.add(Component.text(cooked(stack) ? "熟串" : "生串", cooked(stack) ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
         if (duplicate) lore.add(Component.text("食材重复，营养有所降低", NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
-        lore.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE_SNEAK).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
+        lore.add(Component.translatable(PlacementTooltips.KEY_PLACEABLE).color(NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, true));
         stack.editMeta(meta -> meta.lore(lore));
     }
     public static void stripMergeIgnored(ItemStack stack) {
@@ -225,7 +243,11 @@ public final class SkewerData {
     static void stripMergeIgnored(ItemStack stack, NamespacedKey heat) {
         var data = stack.getPersistentDataContainer();
         String creator = data.has(CREATOR, PersistentDataType.STRING) ? data.get(CREATOR, PersistentDataType.STRING) : "某个人";
-        int authorLine = secret(stack) ? raw(stack).size() : -1;
+        Key id = Items.key(stack);
+        int authorLine = secretKey(id) ? raw(stack).size() : -1;
+        // Threading rolls a cosmetic seed even for fixed models. Never strip ingredients or CMD.
+        boolean cosmetic = intrinsic(id) && data.has(STACKS, PersistentDataType.BYTE_ARRAY)
+                && data.has(VARIANTS, PersistentDataType.INTEGER_ARRAY) && variants(stack).length > 0;
         Component expected = Component.text("由 " + creator + " 亲手穿成的串", NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC);
         stack.editMeta(meta -> {
             var lore = meta.lore();
@@ -235,6 +257,7 @@ public final class SkewerData {
             var tags = meta.getPersistentDataContainer();
             tags.remove(CREATOR);
             tags.remove(CREATOR_UUID);
+            if (cosmetic) tags.remove(VARIANTS);
             if (heat != null) tags.remove(heat);
         });
     }

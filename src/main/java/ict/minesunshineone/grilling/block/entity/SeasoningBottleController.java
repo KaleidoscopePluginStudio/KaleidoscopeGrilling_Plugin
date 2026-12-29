@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.block.entity;
 
 import net.kaleidoscope.lib.recipe.CraftingPolicy;
+import net.kaleidoscope.lib.recipe.ItemPolicy;
 
 import ict.minesunshineone.grilling.GrillingKeys;
 import net.kaleidoscope.lib.block.WorkstationController;
@@ -117,7 +118,7 @@ public final class SeasoningBottleController extends WorkstationController {
             return true;
         }
         if (SeasoningData.bottle(held)) {
-            if (inputs.size() >= 4) return true;
+            if (inputs.size() >= 4 || !ItemPolicy.placeable(held)) return true;
             try { SeasoningData.ingredients(held); }
             catch (IllegalArgumentException invalid) { player.sendActionBar(Component.text("调料数据无效，已保留原物品")); return true; }
             ItemStack added=held.asOne(),remaining=player.getGameMode()==GameMode.CREATIVE?held:held.asQuantity(held.getAmount()-1);
