@@ -1,0 +1,13 @@
+{
+  "name": {
+    "en": "Kaleidoscope Grilling",
+    "zh-Hans": "森罗物语：烟火"
+  },
+  "author": "Kaleidoscope Plugin Studio",
+  "description": {
+    "en": "Skewers, grilling racks, oil pressing, and spices for Paper/Folia.",
+    "zh-Hans": "将森罗物语：烟火的烧烤架、烤串、榨油与调料玩法移植至服务端。"
+  },
+  "accent": "#d94f2b",
+  "qq": "713747443"
+}
