@@ -237,7 +237,7 @@ public final class KaleidoscopeGrillingPlugin extends AddonPlugin implements net
     }
 
     @Override
-    protected int requiredLibApiLevel() { return 14; }
+    protected int requiredLibApiLevel() { return 16; }
 
     @Override
     protected int bstatsPluginId() { return 36044; }

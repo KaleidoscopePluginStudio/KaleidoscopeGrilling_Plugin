@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
+import net.kaleidoscope.lib.compat.PacketTransport;
 import net.kaleidoscope.lib.scheduler.ClientTickService;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -117,13 +118,13 @@ public final class GrillAmbience implements AutoCloseable {
         void play(Source source, long now) {
             Playback clip = this.playing.get(source);
             if (clip == null) {
-                this.client.sendPackets(List.of(source.spawn, GrillAmbience.this.sounds.play(this.client, source.id)), false);
+                PacketTransport.sendAll(this.client, List.of(source.spawn, GrillAmbience.this.sounds.play(this.client, source.id)));
                 this.playing.put(source, new Playback(this.frame, now + LOOP_NANOS));
             } else {
                 // shortcut: vanilla sound packets have no looping flag; clip joins depend on client ticks and network timing.
                 clip.seen = this.frame;
                 if (now - clip.next >= 0) {
-                    this.client.sendPacket(GrillAmbience.this.sounds.play(this.client, source.id), false);
+                    PacketTransport.send(this.client, GrillAmbience.this.sounds.play(this.client, source.id));
                     clip.next = now + LOOP_NANOS;
                 }
             }
@@ -133,7 +134,7 @@ public final class GrillAmbience implements AutoCloseable {
             for (Iterator<Map.Entry<Source, Playback>> iterator = this.playing.entrySet().iterator(); iterator.hasNext(); ) {
                 Map.Entry<Source, Playback> entry = iterator.next();
                 if (entry.getValue().seen != this.frame) {
-                    this.client.sendPacket(entry.getKey().remove, false);
+                    PacketTransport.send(this.client, entry.getKey().remove);
                     iterator.remove();
                 }
             }
@@ -141,7 +142,7 @@ public final class GrillAmbience implements AutoCloseable {
 
         synchronized void stop() {
             for (Source source : this.playing.keySet()) {
-                this.client.sendPacket(source.remove, false);
+                PacketTransport.send(this.client, source.remove);
             }
             this.playing.clear();
         }

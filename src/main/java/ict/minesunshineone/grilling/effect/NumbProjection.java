@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.effect;
 
+import net.kaleidoscope.lib.compat.PacketTransport;
 import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
@@ -50,7 +51,7 @@ final class NumbProjection implements AutoCloseable {
     private static void send(Player actor, Object packet) {
         net.momirealms.craftengine.core.entity.player.Player adapted = BukkitAdaptor.adapt(actor);
         if (adapted != null) {
-            adapted.sendPacket(packet, false);
+            PacketTransport.send(adapted, packet);
         }
     }
 

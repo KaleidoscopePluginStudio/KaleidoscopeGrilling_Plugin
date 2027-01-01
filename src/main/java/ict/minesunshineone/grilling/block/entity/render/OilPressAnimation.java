@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
+import net.kaleidoscope.lib.compat.PacketTransport;
 import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import java.nio.ByteBuffer;
 import java.util.UUID;
@@ -50,7 +51,7 @@ public final class OilPressAnimation {
     private static void send(Player viewer, Object packet) {
         net.momirealms.craftengine.core.entity.player.Player adapted = BukkitAdaptor.adapt(viewer);
         if (adapted != null) {
-            adapted.sendPacket(packet, false);
+            PacketTransport.send(adapted, packet);
         }
     }
 }

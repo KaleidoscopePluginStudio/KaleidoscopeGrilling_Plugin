@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import net.kaleidoscope.lib.compat.PacketTransport;
 import ict.minesunshineone.grilling.block.entity.render.GrillSoundPackets;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerEatingProfile;
@@ -40,7 +41,7 @@ public final class SkewerEatingSound implements AutoCloseable {
         handler=hooks.start(actor);
         try{
             Object spawn=ClientboundAddEntityPacketProxy.INSTANCE.newInstance(id,UUID.randomUUID(),x,y,z,0,0,EntityTypesProxy.ITEM_DISPLAY,0,Vec3Proxy.ZERO,0);
-            client.sendPackets(List.of(spawn,play()),false);
+            PacketTransport.sendAll(client, List.of(spawn,play()));
         }catch(RuntimeException error){close();throw error;}
     }
     public synchronized void tick(){
@@ -49,10 +50,10 @@ public final class SkewerEatingSound implements AutoCloseable {
             x = position.getX();
             y = position.getY();
             z = position.getZ();
-            client.sendPacket(EntityPositionPackets.sync(id, x, y, z), false);
+            PacketTransport.send(client, EntityPositionPackets.sync(id, x, y, z));
         }
-        long now=System.nanoTime();if(now-next>=0){client.sendPacket(play(),false);next=now+length;}
+        long now=System.nanoTime();if(now-next>=0){PacketTransport.send(client, play());next=now+length;}
     }
     private Object play(){return packets.create(sound,SoundSourceProxy.PLAYERS,client.minecraftPlayer(),id,ThreadLocalRandom.current().nextLong(),1,1);}
-    @Override public synchronized void close(){if(closed)return;closed=true;hooks.stop(actor.getUniqueId(),handler);try{client.sendPacket(remove,false);}catch(RuntimeException error){plugin.getLogger().log(java.util.logging.Level.WARNING,"Could not remove skewer eating sound source",error);}}
+    @Override public synchronized void close(){if(closed)return;closed=true;hooks.stop(actor.getUniqueId(),handler);try{PacketTransport.send(client, remove);}catch(RuntimeException error){plugin.getLogger().log(java.util.logging.Level.WARNING,"Could not remove skewer eating sound source",error);}}
 }
