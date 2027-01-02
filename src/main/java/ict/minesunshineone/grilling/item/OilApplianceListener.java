@@ -3,16 +3,11 @@ package ict.minesunshineone.grilling.item;
 import ict.minesunshineone.grilling.api.OilPressApi;
 import ict.minesunshineone.grilling.block.entity.*;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import net.kaleidoscope.lib.scheduler.SafeScheduler;
-import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.event.CustomBlockAttemptPlaceEvent;
-import net.momirealms.craftengine.bukkit.util.BlockStateUtils;
-import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
 import net.momirealms.craftengine.libraries.antigrieflib.Flag;
 import org.bukkit.*;
 import org.bukkit.event.*;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 
@@ -39,20 +34,5 @@ public final class OilApplianceListener implements Listener {
     private boolean usesVat(org.bukkit.entity.Player player,Location clicked){
         return plugin.isEnabled()&&Bukkit.isOwnedByCurrentRegion(player)&&Bukkit.isOwnedByCurrentRegion(clicked)
                 &&player.getWorld()==clicked.getWorld()&&!player.isSneaking()&&OilPressApi.controller(clicked,VatController.class)!=null;
-    }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void breaking(BlockBreakEvent event) {
-        var location = event.getBlock().getLocation();
-        boolean suppress = !event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE;
-        var vat = OilPressApi.controller(location, VatController.class);
-        var press = OilPressApi.controller(location, OilPressController.class);
-        if (vat != null) {
-            var state=CraftEngineBlocks.getCustomBlockState(event.getBlock());
-            // The portable vat is produced by its controller, outside the normal CE loot table.
-            // Apply the same native tool check before that controller can return a filled item.
-            vat.suppressDrops(suppress||state==null||!BlockStateUtils.isCorrectTool(state,ItemStackUtils.wrap(event.getPlayer().getInventory().getItemInMainHand())));
-            SafeScheduler.runRegion(plugin, location, () -> vat.suppressDrops(false));
-        }
-        if (press != null) { press.suppressDrops(suppress); SafeScheduler.runRegion(plugin, location, () -> press.suppressDrops(false)); }
     }
 }

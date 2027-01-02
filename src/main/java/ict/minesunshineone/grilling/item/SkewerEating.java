@@ -7,6 +7,7 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerEatingProfile;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
 import io.papermc.paper.event.server.ServerResourcesReloadedEvent;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,7 +32,6 @@ import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.core.pack.Pack;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.plugin.config.ConfigSection;
-import net.momirealms.craftengine.core.plugin.config.ResourceException;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStage;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStages;
 import net.momirealms.craftengine.core.util.Key;
@@ -100,7 +100,6 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     private GrillSoundPackets.Binding soundPackets;
     private NativeSkewerSound soundHooks;
     private final LoadingStage stage = new LoadingStage("grilling eating profiles");
-    private boolean failed;
     private volatile boolean closed;
     private final AtomicBoolean externalSnapshotWarning = new AtomicBoolean();
 
@@ -110,7 +109,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     }
 
     public boolean animationsEnabled() {
-        return this.plugin.getConfig().getBoolean("skewers.eating-animations", true);
+        return this.plugin.parameters().eatingAnimations();
     }
 
     @Override
@@ -174,16 +173,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     @Override
     public void preProcess() {
         this.pending.clear();
-        this.failed = false;
         clearIdToPath();
-    }
-
-    @Override
-    public void setErrorHandler(Consumer<ResourceException> handler) {
-        super.setErrorHandler(error -> {
-            this.failed = true;
-            handler.accept(error);
-        });
     }
 
     @Override
@@ -199,7 +189,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
 
     @Override
     public void postProcess() {
-        if (!this.failed) {
+        if (!loadFailed()) {
             Map<Key, Definition> next = Map.copyOf(this.pending);
             this.profiles = next;
             boolean hasVanilla = false;
@@ -242,7 +232,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
     /** Remove derived external consumable fields as soon as a CE profile is removed. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void resourcesReloaded(ServerResourcesReloadedEvent event) {
-        if (this.closed || this.failed || CraftEngine.instance().isReloading()) {
+        if (this.closed || loadFailed() || CraftEngine.instance().isReloading()) {
             return;
         }
         restoreTracked();
@@ -250,7 +240,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void craftEngineReloaded(CraftEngineReloadEvent event) {
-        if (this.closed || this.failed) {
+        if (this.closed || loadFailed()) {
             return;
         }
         restoreTracked();
@@ -305,6 +295,10 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         return stack == null || stack.isEmpty()
                 ? null
                 : stack.getPersistentDataContainer().get(TOKEN, PersistentDataType.STRING);
+    }
+
+    static boolean hasToken(PersistentDataContainerView data) {
+        return data.has(TOKEN);
     }
 
     public String itemToken(ItemStack stack) {
@@ -373,7 +367,7 @@ public final class SkewerEating extends RetainingSectionParser implements Listen
         SkewerEatingProfile profile = definition.animation;
         boolean intrinsic = SkewerData.intrinsic(id);
         Boolean canAlwaysEat = GrillingItemComponents.canAlwaysEat(stack);
-        boolean full = this.plugin.getConfig().getBoolean("skewers.allow-full-hunger", true)
+        boolean full = this.plugin.parameters().allowFullHunger()
                 || id.equals(ORDINARY);
         if (intrinsic && canAlwaysEat != null && canAlwaysEat != full) {
             GrillingItemComponents.setCanAlwaysEat(stack, full);

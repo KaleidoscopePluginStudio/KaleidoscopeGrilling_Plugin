@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.fluid.compat;
 
 import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
+import it.unimi.dsi.fastutil.objects.Object2DoubleMaps;
 import java.lang.invoke.MethodHandle;
 import java.util.Map;
 import java.util.Set;
@@ -31,8 +32,7 @@ public final class NativeOilMotionBridgeLegacy {
         return anyInOil.get() && inOil.contains(((Entity) actor).getUUID());
     }
 
-    private static double depth(Object actor) throws Throwable {
-        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
+    private static double depth(Object2DoubleMap<Object> heights) {
         double result = 0.0d;
         for (Object tag : oils) {
             double value = heights.getDouble(tag);
@@ -43,10 +43,13 @@ public final class NativeOilMotionBridgeLegacy {
         return result;
     }
 
-    private static double maximum(Object actor) throws Throwable {
-        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
+    private static double depth(Object actor) throws Throwable {
+        return depth(NativeOilEntityBridgeLegacy.heights(actor));
+    }
+
+    private static double maximum(Object2DoubleMap<Object> heights) {
         double result = 0.0d;
-        for (Object2DoubleMap.Entry<Object> entry : heights.object2DoubleEntrySet()) {
+        for (Object2DoubleMap.Entry<Object> entry : Object2DoubleMaps.fastIterable(heights)) {
             double value = entry.getDoubleValue();
             if (value > result) {
                 result = value;
@@ -55,13 +58,13 @@ public final class NativeOilMotionBridgeLegacy {
         return result;
     }
 
-    private static boolean eligible(LivingEntity actor, FluidState state) throws Throwable {
+    private static boolean eligible(LivingEntity actor, FluidState state, Object2DoubleMap<Object> heights) throws Throwable {
         Object tag = types.get(state.getType().builtInRegistryHolder());
         if (tag == null || !actor.isAffectedByFluids() || actor.canStandOnFluid(state)) {
             return false;
         }
-        Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
-        return heights.getDouble(tag) > 0.0d;
+        Object2DoubleMap<Object> map = heights != null ? heights : NativeOilEntityBridgeLegacy.heights(actor);
+        return map.getDouble(tag) > 0.0d;
     }
 
     public static boolean should(boolean original, Object actor, Object state) {
@@ -69,7 +72,7 @@ public final class NativeOilMotionBridgeLegacy {
             return original;
         }
         try {
-            return eligible((LivingEntity) actor, (FluidState) state);
+            return eligible((LivingEntity) actor, (FluidState) state, null);
         } catch (Throwable error) {
             stop(error);
             return original;
@@ -81,7 +84,8 @@ public final class NativeOilMotionBridgeLegacy {
             return original;
         }
         try {
-            if (!(depth(actor) > 0.0d)) {
+            Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
+            if (!(depth(heights) > 0.0d)) {
                 return false;
             }
             LivingEntity living = (LivingEntity) actor;
@@ -91,7 +95,7 @@ public final class NativeOilMotionBridgeLegacy {
             if (!level.hasChunk(x >> 4, z >> 4) || !Bukkit.isOwnedByCurrentRegion(level.getWorld(), x >> 4, z >> 4)) {
                 return false;
             }
-            return eligible(living, level.getFluidState(living.blockPosition()));
+            return eligible(living, level.getFluidState(living.blockPosition()), heights);
         } catch (Throwable error) {
             stop(error);
             return original;
@@ -143,7 +147,8 @@ public final class NativeOilMotionBridgeLegacy {
             return original;
         }
         try {
-            return depth(actor) > 0.0d ? maximum(actor) : original;
+            Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
+            return depth(heights) > 0.0d ? maximum(heights) : original;
         } catch (Throwable error) {
             stop(error);
             return original;
@@ -155,7 +160,8 @@ public final class NativeOilMotionBridgeLegacy {
             return original;
         }
         try {
-            return depth(actor) > 0.0d ? maximum(actor) <= ((Entity) actor).getFluidJumpThreshold() : original;
+            Object2DoubleMap<Object> heights = NativeOilEntityBridgeLegacy.heights(actor);
+            return depth(heights) > 0.0d ? maximum(heights) <= ((Entity) actor).getFluidJumpThreshold() : original;
         } catch (Throwable error) {
             stop(error);
             return original;

@@ -355,7 +355,7 @@ kaleidoscope_grilling:oils:
 | --- | --- |
 | `GrillAutomationApi` | 烧烤架自动化控制：`acquire`/`heartbeat`/`release`/`forceUnlock`/`forceUnlockAll` 租约管理，`snapshot`，以及 `insertSkewer`、`brushOil`、`flip`、`season`、`extract`、`ignite`、`extinguish`（均支持 `simulate` 与 `consume` 参数）。 |
 | `OilPressApi` | 查询榨油器需求进度 `requiredProgress()`（`16`）、推进压榨 `addProgress(location, amount)`、检测等待容器状态 `inspectForContainer(location)` 及泛型获取已加载控制器 `controller(location, type)`。 |
-| `OilPressContainerApi` | 注册自定义接油容器 `register(NamespacedKey, Handler)` / `unregister`（实现 `probe` 与原子 `insert`），以及 `probeNearby` / `inspectNearby` / `insertNearby`。内置优先匹配 `kaleidoscope_grilling:big_vat`。 |
+| `OilPressContainerApi` | 注册自定义接油容器 `register(NamespacedKey, Handler)` / `unregister`（实现 `probe` 与原子 `insert`），以及 `probeNearby` / `inspectNearby` / `insertNearby`。在榨油器周围 9 × 5 × 9 范围内优先查找可接收整批的大缸，再按 Z、Y、X 坐标从小到大逐格检查：同一位置先按注册顺序尝试外部处理器，再尝试 `FluidPort.Storage`。处理器的 `probe` 必须无副作用，`insert` 必须整批成功或完全不写入；每桶 1,000 mB。跳过未加载区块，范围内已加载区块不归当前区域线程时返回 `REGION_UNAVAILABLE`。 |
 | `AdvancedRackApi` | `borrow(location, predicate, simulate)` 与 `returnBorrowed(world, receipt, returned, simulate)`，允许外部自动化/插件向高级厨具架安全借出与归还调料瓶或厨具。 |
 | `SkewerCompatApi` | 注册自定义穿串判定规则 `registerIngredientRule(Key, IngredientRule)`（返回 `ALLOW`/`DENY`/`PASS`）与自定义烤熟映射 `registerCookingRule(Key, CookingRule)`；导出内置标签常量 `SKEWERABLE_INGREDIENTS`、`UNSKEWERABLE_INGREDIENTS`、`RAW_SKEWERS`、`GRILLED_SKEWERS`。 |
 

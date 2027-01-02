@@ -8,7 +8,6 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import java.lang.reflect.Constructor;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -17,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.logging.Level;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.text.Component;
 import net.kaleidoscope.lib.item.Items;
@@ -26,7 +26,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
@@ -53,7 +52,6 @@ import org.bukkit.inventory.ItemStack;
 /** Expiry runs on entity regions; player maintenance shares the shared ClientTickService. */
 public final class HotFoodMaintenance implements Listener, AutoCloseable {
     private static final String STORAGE_COMPAT = "ict.minesunshineone.grilling.item.compat.HotFoodStorageBridgeCompat";
-    private static final String GRILLING_NAMESPACE = "kaleidoscope_grilling";
 
     private static final class ItemWatch {
         final Item entity;
@@ -109,15 +107,9 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
     }
 
     public void install() {
-        try {
-            Class<?> compat = Class.forName(STORAGE_COMPAT);
-            Constructor<?> ctor = compat.getConstructor(BiFunction.class);
-            // Gate admission only. A click that already heated a slot must unwind even across a reload.
-            BiFunction<String, Object[], Object> callback = this::handle;
-            this.bridge = (StorageBridge) ctor.newInstance(callback);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install HotFoodStorageBridgeCompat", error);
-        }
+        // Gate admission only. A click that already heated a slot must unwind even across a reload.
+        BiFunction<String, Object[], Object> callback = this::handle;
+        this.bridge = CompatLoader.create(STORAGE_COMPAT, StorageBridge.class, BiFunction.class, callback);
         this.badge = new HotFoodBadge(this.plugin);
         Bukkit.getPluginManager().registerEvents(this, this.plugin);
         this.playerTickHandle = ClientTickService.register(
@@ -211,18 +203,6 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
     }
 
-    private static boolean hasGrillingPdc(PersistentDataContainerView pdc) {
-        if (pdc.isEmpty()) {
-            return false;
-        }
-        for (NamespacedKey key : pdc.getKeys()) {
-            if (GRILLING_NAMESPACE.equals(key.getNamespace())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private void clear(Inventory inventory, World world) {
         for (int index = 0; index < inventory.getSize(); index++) {
             ItemStack stack = inventory.getItem(index);
@@ -232,12 +212,24 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
         }
     }
 
-    // Paper can materialize the entire CraftMetaItem for hasItemMeta(). Read only the PDC view
-    // and CE identity on the common path (e.g. thousands of unrelated crop drops).
+    // Paper can materialize the entire CraftMetaItem for hasItemMeta(). Check exact grilling PDC
+    // keys directly (avoiding pdc.getKeys() HashSet allocation) and CE identity on the common path.
     private boolean maintain(ItemStack stack, World world, Inventory inventory, int index) {
         var eating = plugin.skewerEating();
-        var data = stack.getPersistentDataContainer();
-        if (!hasGrillingPdc(data)) {
+        PersistentDataContainerView data = stack.getPersistentDataContainer();
+        boolean hasHeat = false;
+        boolean hasGrillToken = false;
+        boolean hasEatingToken = false;
+        boolean hasSnapshot = false;
+        boolean hasVisual = false;
+        if (!data.isEmpty()) {
+            hasHeat = HotFoodData.hasHeat(data);
+            hasGrillToken = GrillActions.hasToken(data);
+            hasEatingToken = SkewerEating.hasToken(data);
+            hasSnapshot = ExternalEatingComponents.hasSnapshot(data);
+            hasVisual = SkewerData.hasVisualData(data);
+        }
+        if (!hasHeat && !hasGrillToken && !hasEatingToken && !hasSnapshot && !hasVisual) {
             var id = Items.key(stack);
             boolean changed = OilBucketItems.isBucket(id) && OilBucketItems.repair(stack);
             boolean profile = eating.hasProfileKey(id);
@@ -256,13 +248,15 @@ public final class HotFoodMaintenance implements Listener, AutoCloseable {
             return changed;
         }
         // Legacy, external-profile snapshots and timed food may have any material or namespace.
-        if (inventory != null && eating.live(stack, inventory, index)) return false;
-        boolean changed = HotFoodData.clearExpired(stack, world, data);
+        if (hasEatingToken && inventory != null && eating.live(stack, inventory, index)) return false;
+        boolean changed = false;
+        if (hasHeat) changed |= HotFoodData.clearExpired(stack, world, data);
         changed |= OilBucketItems.repair(stack);
-        changed |= plugin.grillActions().repair(stack);
-        changed |= eating.repair(stack);
-        changed |= eating.hydrate(stack, false);
-        changed |= plugin.skewerVisuals().refresh(stack);
+        if (hasGrillToken) changed |= plugin.grillActions().repair(stack);
+        if (hasEatingToken) changed |= eating.repair(stack);
+        var id = Items.key(stack);
+        if (hasSnapshot || eating.hasProfileKey(id)) changed |= eating.hydrate(stack, false);
+        if (hasVisual || SkewerPlateData.PLATE.equals(id)) changed |= plugin.skewerVisuals().refresh(stack);
         return changed;
     }
 

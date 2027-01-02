@@ -12,13 +12,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 import net.momirealms.craftengine.core.pack.Pack;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.plugin.config.ConfigSection;
-import net.momirealms.craftengine.core.plugin.config.ResourceException;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStage;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStages;
 import net.momirealms.craftengine.core.util.Key;
@@ -50,8 +48,8 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
     private final Map<String, NamespacedKey> keys = new ConcurrentHashMap<>();
     private final Set<UUID> dirty = ConcurrentHashMap.newKeySet();
     private volatile GrillingAdvancementRules rules;
+    private volatile Set<String> trackedInventoryItems = Set.of();
     private GrillingAdvancementRules pending;
-    private boolean failed;
     private volatile boolean closed;
 
     public GrillingAdvancements(KaleidoscopeGrillingPlugin plugin) {
@@ -86,16 +84,7 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
     @Override
     public void preProcess() {
         this.pending = null;
-        this.failed = false;
         clearIdToPath();
-    }
-
-    @Override
-    public void setErrorHandler(Consumer<ResourceException> handler) {
-        super.setErrorHandler(error -> {
-            this.failed = true;
-            handler.accept(error);
-        });
     }
 
     private static String own(String value) {
@@ -140,8 +129,17 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
 
     @Override
     public void postProcess() {
-        if (!this.failed) {
+        if (!loadFailed()) {
             this.rules = this.pending;
+            if (this.pending == null) {
+                this.trackedInventoryItems = Set.of();
+            } else {
+                Set<String> all = new HashSet<>();
+                for (var rule : this.pending.inventory()) {
+                    all.addAll(rule.items());
+                }
+                this.trackedInventoryItems = Set.copyOf(all);
+            }
             for (Player player : Bukkit.getOnlinePlayers()) {
                 this.dirty.add(player.getUniqueId());
             }
@@ -173,12 +171,8 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
             return;
         }
         // All inventory selectors are positive item IDs. Unrelated durability/lore updates cannot match.
-        String id = Items.id(next);
-        for (var rule : current.inventory()) {
-            if (rule.items().contains(id)) {
-                this.dirty.add(player);
-                return;
-            }
+        if (this.trackedInventoryItems.contains(Items.id(next))) {
+            this.dirty.add(player);
         }
     }
 
@@ -209,11 +203,18 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
         return ((Player) actor).getAdvancementProgress(advancement).awardCriteria("event");
     }
 
-    private static Set<String> held(Player player) {
+    private Set<String> held(Player player) {
+        Set<String> tracked = this.trackedInventoryItems;
+        if (tracked.isEmpty()) {
+            return Set.of();
+        }
         Set<String> result = new HashSet<>();
         for (ItemStack item : player.getInventory().getContents()) {
-            if (item != null && !item.isEmpty() && item.hasItemMeta()) {
-                result.add(Items.id(item));
+            if (item != null && !item.isEmpty()) {
+                String id = Items.id(item);
+                if (tracked.contains(id)) {
+                    result.add(id);
+                }
             }
         }
         return result;
@@ -307,6 +308,7 @@ public final class GrillingAdvancements extends RetainingSectionParser implement
     public void close() {
         this.closed = true;
         this.rules = null;
+        this.trackedInventoryItems = Set.of();
         this.keys.clear();
         this.dirty.clear();
         HandlerList.unregisterAll(this);

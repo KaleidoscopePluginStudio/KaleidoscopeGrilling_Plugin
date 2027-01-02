@@ -38,7 +38,7 @@ public final class SkewerPlateItemBehavior extends GuardedBlockItemBehavior {
             Boolean always = GrillingItemComponents.canAlwaysEat(held);
             return always == null || !always && player.getFoodLevel() >= 20 ? InteractionResult.FAIL : InteractionResult.PASS;
         }
-        if (!plugin.getConfig().getBoolean("skewers.allow-full-hunger", true) && player.getFoodLevel() >= 20)
+        if (!plugin.parameters().allowFullHunger() && player.getFoodLevel() >= 20)
             return InteractionResult.FAIL;
         try {
             if (SkewerPlateData.read(held, plugin).isEmpty()) return InteractionResult.FAIL;
@@ -51,7 +51,7 @@ public final class SkewerPlateItemBehavior extends GuardedBlockItemBehavior {
 
     @Override public InteractionResult place(BlockPlaceContext context) {
         if (!plugin.isEnabled()) return InteractionResult.FAIL;
-        if (!plugin.getConfig().getBoolean("skewers.intercept-kitchen-table", true)) {
+        if (!plugin.parameters().interceptKitchenTable()) {
             var pos = context.getAgainstPos();
             var world = (org.bukkit.World) context.getLevel().platformWorld();
             if (!net.kaleidoscope.lib.block.BlockControllers.owned(world, pos)) return InteractionResult.FAIL;

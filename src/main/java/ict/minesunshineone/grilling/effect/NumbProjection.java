@@ -1,14 +1,12 @@
 package ict.minesunshineone.grilling.effect;
 
-import net.kaleidoscope.lib.compat.PacketTransport;
-import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.kaleidoscope.lib.compat.IdentifierCompat;
+import net.kaleidoscope.lib.compat.PacketTransport;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
-import net.momirealms.craftengine.proxy.minecraft.network.protocol.common.ClientboundCustomPayloadPacketProxy;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -36,23 +34,11 @@ final class NumbProjection implements AutoCloseable {
                 .putLong(id.getLeastSignificantBits())
                 .put((byte) (on ? 1 : 0))
                 .array();
-        send(actor, createPacket(data));
+        PacketTransport.sendCustomPayload(BukkitAdaptor.adapt(actor), CHANNEL, data);
     }
 
     synchronized void departed(Player actor) {
         this.active.remove(actor.getUniqueId(), actor);
-    }
-
-    private static Object createPacket(byte[] data) {
-        Object payload = GrillingItemComponents.discardedPayload(CHANNEL, data);
-        return ClientboundCustomPayloadPacketProxy.INSTANCE.newInstance(payload);
-    }
-
-    private static void send(Player actor, Object packet) {
-        net.momirealms.craftengine.core.entity.player.Player adapted = BukkitAdaptor.adapt(actor);
-        if (adapted != null) {
-            PacketTransport.send(adapted, packet);
-        }
     }
 
     @Override
@@ -61,9 +47,14 @@ final class NumbProjection implements AutoCloseable {
             return;
         }
         this.closed = true;
-        Object reset = createPacket(new byte[0]);
-        for (Player actor : this.active.values()) {
-            send(actor, reset);
+        Object reset = PacketTransport.customPayloadPacket(CHANNEL, new byte[0]);
+        if (reset != null) {
+            for (Player actor : this.active.values()) {
+                var adapted = BukkitAdaptor.adapt(actor);
+                if (adapted != null) {
+                    PacketTransport.send(adapted, reset);
+                }
+            }
         }
         this.active.clear();
     }

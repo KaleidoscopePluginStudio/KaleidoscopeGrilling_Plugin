@@ -7,7 +7,7 @@ public final class VatTank {
     public String fluid() { return fluid; }
     public int amount() { return amount; }
     public static void validate(String fluid) {
-        if (fluid.length() > 256 || !fluid.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) throw new IllegalArgumentException("Invalid vat fluid ID");
+        if (!net.kaleidoscope.lib.fluid.FluidTank.validId(fluid)) throw new IllegalArgumentException("Invalid vat fluid ID");
     }
     public int fill(String fluid, int quantity, boolean simulate) {
         validate(fluid);

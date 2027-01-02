@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -16,14 +15,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 import java.util.random.RandomGenerator;
 import net.kaleidoscope.lib.block.DisplayTickSampling;
 import net.momirealms.craftengine.core.world.BlockPos;
 import net.momirealms.craftengine.core.world.ChunkPos;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
 
@@ -44,7 +41,7 @@ public final class NativeOilParticles implements AutoCloseable {
 
         final Long2ObjectOpenHashMap<BlockPos[]> sections;
         final LongOpenHashSet chunks;
-        final ObjectOpenHashSet<BlockPos> densePositions;
+        final LongOpenHashSet densePositions;
         final int minCx;
         final int maxCx;
         final int minCz;
@@ -53,7 +50,7 @@ public final class NativeOilParticles implements AutoCloseable {
         Snapshot(
                 Long2ObjectOpenHashMap<BlockPos[]> sections,
                 LongOpenHashSet chunks,
-                ObjectOpenHashSet<BlockPos> densePositions,
+                LongOpenHashSet densePositions,
                 int minCx,
                 int maxCx,
                 int minCz,
@@ -188,31 +185,34 @@ public final class NativeOilParticles implements AutoCloseable {
                 maxCz = cz;
             }
         }
-        ObjectOpenHashSet<BlockPos> dense = null;
+        LongOpenHashSet dense = null;
         if (total > 1334) {
-            dense = new ObjectOpenHashSet<>(total);
+            dense = new LongOpenHashSet(total);
             ObjectIterator<Long2ObjectMap.Entry<BlockPos[]>> snapIt = sections.long2ObjectEntrySet().fastIterator();
             while (snapIt.hasNext()) {
                 for (BlockPos pos : snapIt.next().getValue()) {
-                    dense.add(pos);
+                    dense.add(pos.asLong());
                 }
             }
         }
         return new Snapshot(sections, chunks, dense, minCx, maxCx, minCz, maxCz);
     }
 
-    record Burst(double x, double y, double z, boolean flame) { }
+    @FunctionalInterface
+    interface BurstConsumer {
+        void accept(double x, double y, double z, boolean flame);
+    }
 
-    private static Burst burst(BlockPos pos, RandomGenerator random) {
-        return new Burst(
-                pos.x() + 0.15 + random.nextDouble() * 0.7,
-                pos.y() + 0.75 + random.nextDouble() * 0.2,
-                pos.z() + 0.15 + random.nextDouble() * 0.7,
+    private static void emitBurst(int px, int py, int pz, RandomGenerator random, BurstConsumer emit) {
+        emit.accept(
+                px + 0.15 + random.nextDouble() * 0.7,
+                py + 0.75 + random.nextDouble() * 0.2,
+                pz + 0.15 + random.nextDouble() * 0.7,
                 random.nextBoolean()
         );
     }
 
-    void visit(UUID world, int x, int y, int z, LongPredicate sent, RandomGenerator random, Consumer<Burst> emit) {
+    void visit(UUID world, int x, int y, int z, LongPredicate sent, RandomGenerator random, BurstConsumer emit) {
         if (this.closed) {
             return;
         }
@@ -266,7 +266,7 @@ public final class NativeOilParticles implements AutoCloseable {
                 for (BlockPos pos : positions) {
                     int visits = DisplayTickSampling.sample(pos.x() - x, pos.y() - y, pos.z() - z, 0.2, random);
                     for (int i = 0; i < visits && !this.closed; i++) {
-                        emit.accept(burst(pos, random));
+                        emitBurst(pos.x(), pos.y(), pos.z(), random, emit);
                     }
                     if (this.closed) {
                         return;
@@ -275,7 +275,7 @@ public final class NativeOilParticles implements AutoCloseable {
             }
         } else {
             // Dense pools use vanilla's bounded 667 trials per radius rather than scanning every oil cell.
-            ObjectOpenHashSet<BlockPos> dense = snap.densePositions;
+            LongOpenHashSet dense = snap.densePositions;
             for (int range : DENSE_RANGES) {
                 for (int i = 0; i < 667 && !this.closed; i++) {
                     if (random.nextInt(5) != 0) {
@@ -288,9 +288,8 @@ public final class NativeOilParticles implements AutoCloseable {
                     if (!snap.chunks.contains(cKey) || !sent.test(cKey)) {
                         continue;
                     }
-                    BlockPos pos = new BlockPos(px, py, pz);
-                    if (dense != null && dense.contains(pos)) {
-                        emit.accept(burst(pos, random));
+                    if (dense != null && dense.contains(BlockPos.asLong(px, py, pz))) {
+                        emitBurst(px, py, pz, random, emit);
                     }
                 }
             }
@@ -306,12 +305,11 @@ public final class NativeOilParticles implements AutoCloseable {
         if (state == null || snapshot(state).sections.isEmpty()) {
             return;
         }
-        Location point = player.getLocation();
-        visit(player.getWorld().getUID(), point.getBlockX(), point.getBlockY(), point.getBlockZ(),
-                player::isChunkSent, ThreadLocalRandom.current(), burst -> {
-                    player.spawnParticle(Particle.LAVA, burst.x, burst.y, burst.z, 0, 0, 0.05, 0, 1);
-                    if (burst.flame) {
-                        player.spawnParticle(Particle.FLAME, burst.x, burst.y, burst.z, 0, 0, 0.035, 0, 1);
+        visit(player.getWorld().getUID(), (int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()),
+                player::isChunkSent, ThreadLocalRandom.current(), (bx, by, bz, flame) -> {
+                    player.spawnParticle(Particle.LAVA, bx, by, bz, 0, 0, 0.05, 0, 1);
+                    if (flame) {
+                        player.spawnParticle(Particle.FLAME, bx, by, bz, 0, 0, 0.035, 0, 1);
                     }
                 });
     }

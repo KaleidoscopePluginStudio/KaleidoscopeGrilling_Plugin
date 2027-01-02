@@ -10,7 +10,6 @@ import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kaleidoscope.lib.util.PreparedPlayerOutput;
 import net.momirealms.craftengine.bukkit.api.*;
 import net.momirealms.craftengine.bukkit.api.event.CustomBlockInteractEvent;
-import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.bukkit.api.event.CustomBlockAttemptPlaceEvent;
 import net.momirealms.craftengine.bukkit.item.behavior.BlockItemBehavior;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
@@ -32,7 +31,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.*;
 import java.util.logging.Level;
 
@@ -42,14 +40,20 @@ public final class OilPotListener implements Listener {
     // Intercept before CE's HIGH air / HIGHEST block dispatch, preserving its block-use-before-item order.
     @EventHandler(priority = EventPriority.NORMAL)
     public void interact(PlayerInteractEvent event) {
-        if (event.getHand() == null || event.useItemInHand() == Event.Result.DENY
+        Action action = event.getAction();
+        if ((action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK)
+                || event.getHand() == null || event.useItemInHand() == Event.Result.DENY
                 || event.getPlayer().getGameMode() == GameMode.SPECTATOR || event.getPlayer().getGameMode() == GameMode.ADVENTURE) return;
         Player player = event.getPlayer();
         ItemStack held = player.getInventory().getItem(event.getHand());
-        ItemStack expected = held.clone();
-        var profile = plugin.oils().bucket(Items.id(held));
+        if (held.isEmpty()) return;
+        String heldId = Items.id(held);
+        var profile = plugin.oils().bucket(heldId);
+        if (profile == null && (!OilPotData.FILLED.equals(heldId) || !OilPotData.typed(held))) return;
         try {
-            if (event.getAction() == Action.RIGHT_CLICK_AIR && event.getHand() == EquipmentSlot.HAND && profile != null && OilPotData.pot(player.getInventory().getItemInOffHand())) {
+            if (action == Action.RIGHT_CLICK_AIR) {
+                if (event.getHand() != EquipmentSlot.HAND || profile == null || !OilPotData.pot(player.getInventory().getItemInOffHand())) return;
+                ItemStack expected = held.clone();
                 event.setCancelled(true);
                 ItemStack pot = player.getInventory().getItemInOffHand().clone();
                 var state = OilPotData.read(pot);
@@ -62,12 +66,13 @@ public final class OilPotListener implements Listener {
                 }
                 return;
             }
-            if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null || event.useInteractedBlock() == Event.Result.DENY) return;
+            if (event.getClickedBlock() == null || event.useInteractedBlock() == Event.Result.DENY) return;
             var clicked = event.getClickedBlock(); var location = clicked.getLocation();
             if (!Bukkit.isOwnedByCurrentRegion(player) || !Bukkit.isOwnedByCurrentRegion(location)) return;
             var state = CraftEngineBlocks.getCustomBlockState(clicked);
             boolean kitchenFill = profile != null && event.getHand() == EquipmentSlot.HAND && state != null && state.owner().value().id().asString().equals(OilPotData.FILLED);
-            if (!kitchenFill && (!OilPotData.typed(held) || !Items.id(held).equals(OilPotData.FILLED))) return;
+            if (!kitchenFill && (!OilPotData.FILLED.equals(heldId) || !OilPotData.typed(held))) return;
+            ItemStack expected = held.clone();
             var adapter = BukkitAdaptor.adapt(player);
             if (adapter == null) return;
             if (adapter.hasInteractionInThisTick()) { event.setCancelled(true); return; }
@@ -163,8 +168,6 @@ public final class OilPotListener implements Listener {
             } catch (IllegalArgumentException invalid) { plugin.getLogger().warning("Invalid oil pot data retained in slot " + slot + " for " + player.getUniqueId()); }
         }
     }
-    @EventHandler public void join(PlayerJoinEvent event) { SafeScheduler.runEntity(plugin, event.getPlayer(), () -> hydrate(event.getPlayer())); }
-    @EventHandler public void reload(CraftEngineReloadEvent event) { for (var player : Bukkit.getOnlinePlayers()) SafeScheduler.runEntity(plugin, player, () -> hydrate(player)); }
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void placing(CustomBlockAttemptPlaceEvent event) {
         if (!event.customBlock().id().asString().equals(OilPotData.FALLBACK)) return;
@@ -173,15 +176,4 @@ public final class OilPotListener implements Listener {
         OilPotController.placing(event.location(), plugin);
     }
     private void mismatch(Player player) { player.sendActionBar(net.kyori.adventure.text.Component.translatable("message.kaleidoscope_grilling.oil_type_mismatch")); }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void drops(BlockBreakEvent event) {
-        var block = event.getBlock(); var state = CraftEngineBlocks.getCustomBlockState(block);
-        if (state == null || !state.owner().value().id().asString().equals(OilPotData.FALLBACK)) return;
-        var entity = BukkitAdaptor.adapt(block.getWorld()).storageWorld().getBlockEntityAtIfLoaded(new BlockPos(block.getX(), block.getY(), block.getZ()));
-        var controller = entity == null ? null : entity.controller.get(OilPotController.class, 0);
-        if (controller != null) {
-            controller.suppressDrops(!event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE);
-            SafeScheduler.runRegion(plugin, block.getLocation(), () -> controller.suppressDrops(false));
-        }
-    }
 }

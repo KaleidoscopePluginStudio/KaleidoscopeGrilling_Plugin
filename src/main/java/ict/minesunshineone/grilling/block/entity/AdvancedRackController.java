@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.block.LoadedControllers;
 import ict.minesunshineone.grilling.item.AdvancedRackData;
 import ict.minesunshineone.grilling.item.AdvancedRackFeedback;
 import ict.minesunshineone.grilling.item.AdvancedRackItemBehavior;
@@ -32,8 +33,8 @@ public final class AdvancedRackController extends BlockEntityController implemen
     private static final String DATA="grilling_advanced_rack";
     private static final int[] ALL_SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     private static final int[] NO_SLOTS = {};
-    private static final Set<AdvancedRackController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    public static void wakeAll() { LOADED.forEach(c -> c.ticker.wakeUp()); }
+    private static final LoadedControllers<AdvancedRackController> LOADED = new LoadedControllers<>();
+    public static void wakeAll() { LOADED.onRegions(c -> c.ticker.wakeUp()); }
     public static void clearLoaded() { LOADED.clear(); }
     private final KaleidoscopeGrillingPlugin plugin;
     private final SleepingBlockEntityTicker<AdvancedRackController> ticker =
@@ -164,7 +165,11 @@ public final class AdvancedRackController extends BlockEntityController implemen
         }
         this.generation = currentGen;
         this.dirty = false;
-        int level = AdvancedRackRules.spiceLevel(Arrays.stream(this.items).map(item -> !item.isEmpty()).toList());
+        List<Boolean> occupied = new ArrayList<>(this.items.length);
+        for (ItemStack item : this.items) {
+            occupied.add(!item.isEmpty());
+        }
+        int level = AdvancedRackRules.spiceLevel(occupied);
         var state = this.blockEntity.blockState;
         var property = state.<Integer>getProperty("spice_level");
         if (state.get(property) != level) {
@@ -200,13 +205,19 @@ public final class AdvancedRackController extends BlockEntityController implemen
             this.ticker.sleep();
         }
     }
-    @Override public void onLoad(){initialized=initialized||!AdvancedRackItemBehavior.placing(blockEntity);loaded=true;LOADED.add(this);display.activate();plugin.rackShortcuts().register(this,true);dirty=true;ticker.wakeUp();tick();}
+    @Override public void onLoad(){initialized=initialized||!AdvancedRackItemBehavior.placing(blockEntity);loaded=true;LOADED.add(this, plugin);display.activate();plugin.rackShortcuts().register(this,true);dirty=true;ticker.wakeUp();tick();}
     public void closeViews(){var owner=net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine.instance().javaPlugin();for(var viewer:List.copyOf(viewers))if(viewer instanceof Player player)SafeScheduler.runEntity(owner,player,()->{if(isInventory(player.getOpenInventory().getTopInventory()))player.closeInventory();});}
     @Override public void onUnload(){loaded=false;LOADED.remove(this);for(var watched:soundMenus.values())AdvancedRackFeedback.forget(watched.menu);soundMenus.clear();display.deactivate();plugin.rackShortcuts().register(this,false);closeViews();viewers.clear();}
     @Override public void onRemove(){if(destroyed)return;destroyed=true;onUnload();if(initialized&&!suppressDrops&&blockEntity.world!=null&&net.kaleidoscope.lib.compat.GameRuleCompat.blockDrops(location().getWorld())){var base=template==null?Items.create(AdvancedRackData.ID,1):template;if(base!=null)location().getWorld().dropItem(location(),AdvancedRackData.write(base,contents()));else for(var item:items)if(!item.isEmpty())location().getWorld().dropItem(location(),item.clone());}initialized=false;Arrays.fill(items,ItemStack.empty());}
     private final class RackContainer implements BukkitContainer,WorldlyContainer {
         @Override public int containerSize(){return 9;}
-        @Override public boolean isEmpty(){return !valid()||Arrays.stream(items).allMatch(ItemStack::isEmpty);}
+        @Override public boolean isEmpty(){
+            if (!valid()) return true;
+            for (ItemStack item : items) {
+                if (!item.isEmpty()) return false;
+            }
+            return true;
+        }
         @Override public Item getItem(int slot){return valid()&&slot>=0&&slot<9&&!items[slot].isEmpty()?ItemStackUtils.wrap(items[slot]):Item.empty();}
         @Override public Item removeItem(int slot,int amount){if(!valid()||slot<0||slot>=9||amount<=0||items[slot].isEmpty())return Item.empty();var before=items[slot].clone();int count=Math.min(amount,before.getAmount());items[slot]=count==before.getAmount()?ItemStack.empty():craft(before.asQuantity(before.getAmount()-count));removed[slot]=before;hasRemoved=true;changed();return ItemStackUtils.wrap(before.asQuantity(count));}
         @Override public Item removeItemNoUpdate(int slot){return removeItem(slot,Integer.MAX_VALUE);}

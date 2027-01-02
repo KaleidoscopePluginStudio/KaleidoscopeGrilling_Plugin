@@ -16,7 +16,6 @@ import ict.minesunshineone.grilling.recipe.VatTank;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import net.kaleidoscope.lib.effect.EffectHud;
 import net.kaleidoscope.lib.hud.BlockHudProvider;
@@ -26,6 +25,7 @@ import net.kaleidoscope.lib.item.Items;
 import net.momirealms.craftengine.bukkit.api.CraftEngineFurniture;
 import net.momirealms.craftengine.bukkit.entity.furniture.BukkitFurniture;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.BlockEntityController;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -71,32 +71,26 @@ public final class GrillingBlockHud implements BlockHudProvider {
         if (access == null) return null;
         BlockEntity entity = access.entity();
         if (entity != null) {
-            GrillController grill = entity.controller.get(GrillController.class, 0);
-            if (grill != null) {
+            BlockEntityController controller = hudController(entity.controller);
+            if (controller instanceof GrillController grill) {
                 return buildGrill(player, grill);
             }
-            OilPressController press = entity.controller.get(OilPressController.class, 0);
-            if (press != null) {
+            if (controller instanceof OilPressController press) {
                 return buildOilPress(player, press);
             }
-            VatController vat = entity.controller.get(VatController.class, 0);
-            if (vat != null && vat.owned()) {
+            if (controller instanceof VatController vat && vat.owned()) {
                 return buildVat(player, vat);
             }
-            OilPotController oilPot = entity.controller.get(OilPotController.class, 0);
-            if (oilPot != null) {
+            if (controller instanceof OilPotController oilPot) {
                 return buildOilPot(player, oilPot);
             }
-            SeasoningBottleController bottle = entity.controller.get(SeasoningBottleController.class, 0);
-            if (bottle != null) {
+            if (controller instanceof SeasoningBottleController bottle) {
                 return buildSeasoningBottle(player, bottle);
             }
-            AdvancedRackController rack = entity.controller.get(AdvancedRackController.class, 0);
-            if (rack != null && rack.valid()) {
+            if (controller instanceof AdvancedRackController rack && rack.valid()) {
                 return buildAdvancedRack(player, rack);
             }
-            SkewerPlateController plate = entity.controller.get(SkewerPlateController.class, 0);
-            if (plate != null) {
+            if (controller instanceof SkewerPlateController plate) {
                 return buildSkewerPlate(player, plate);
             }
         }
@@ -108,6 +102,29 @@ public final class GrillingBlockHud implements BlockHudProvider {
             }
         }
         return null;
+    }
+
+    private static BlockEntityController hudController(BlockEntityController controllers) {
+        BlockEntityController best = null;
+        int priority = Integer.MAX_VALUE;
+        for (int i = 0; ; i++) {
+            BlockEntityController candidate = controllers.getAt(BlockEntityController.class, i);
+            if (candidate == null) return best;
+            if (candidate == controllers || candidate instanceof GrillController) return candidate;
+            int rank = switch (candidate) {
+                case OilPressController ignored -> 1;
+                case VatController ignored -> 2;
+                case OilPotController ignored -> 3;
+                case SeasoningBottleController ignored -> 4;
+                case AdvancedRackController ignored -> 5;
+                case SkewerPlateController ignored -> 6;
+                default -> Integer.MAX_VALUE;
+            };
+            if (rank < priority) {
+                best = candidate;
+                priority = rank;
+            }
+        }
     }
 
     private BlockHudSnapshot buildGrill(Player player, GrillController grill) {
@@ -436,7 +453,9 @@ public final class GrillingBlockHud implements BlockHudProvider {
             return null;
         }
         Location eye = player.getEyeLocation();
+        double ex = eye.getX(), ey = eye.getY(), ez = eye.getZ();
         Vector rayDir = eye.getDirection().normalize();
+        double rx = rayDir.getX(), ry = rayDir.getY(), rz = rayDir.getZ();
         double hitDist = eye.distance(hitLocation);
         SkewerBookController best = null;
         double bestDistSq = 0.30; // ~0.55 block radius around ray/hit point
@@ -452,13 +471,17 @@ public final class GrillingBlockHud implements BlockHudProvider {
             if (!BlockHudAccess.canView(player, center) || !entity.isValid() || !furniture.isValid()) continue;
             SkewerBookController controller = furniture.controller.get(SkewerBookController.class, 0);
             if (controller == null) continue;
-            Vector toCenter = center.toVector().subtract(eye.toVector());
-            double along = toCenter.dot(rayDir);
+            double dx = center.getX() - ex;
+            double dy = center.getY() - ey;
+            double dz = center.getZ() - ez;
+            double along = dx * rx + dy * ry + dz * rz;
             if (along < 0.0 || along > hitDist + 0.5) {
                 continue;
             }
-            Vector closest = eye.toVector().add(rayDir.clone().multiply(along));
-            double perpSq = closest.distanceSquared(center.toVector());
+            double px = rx * along - dx;
+            double py = ry * along - dy;
+            double pz = rz * along - dz;
+            double perpSq = px * px + py * py + pz * pz;
             if (perpSq < bestDistSq) {
                 bestDistSq = perpSq;
                 best = controller;
@@ -530,7 +553,6 @@ public final class GrillingBlockHud implements BlockHudProvider {
     }
 
     private static boolean isChinese(Player player) {
-        Locale locale = player == null ? null : player.locale();
-        return locale == null || "zh".equalsIgnoreCase(locale.getLanguage());
+        return BlockHudSnapshot.isChinese(player);
     }
 }

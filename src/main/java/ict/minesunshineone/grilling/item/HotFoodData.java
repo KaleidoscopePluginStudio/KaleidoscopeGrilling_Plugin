@@ -17,6 +17,9 @@ public final class HotFoodData {
     public static Long expiry(ItemStack item) {
         return item == null || item.isEmpty() ? null : readExpiry(item.getPersistentDataContainer());
     }
+    static boolean hasHeat(PersistentDataContainerView data) {
+        return data.has(HEAT);
+    }
     static Long readExpiry(PersistentDataContainerView data) {
         return data.has(HEAT, PersistentDataType.LONG) ? data.get(HEAT, PersistentDataType.LONG) : null;
     }

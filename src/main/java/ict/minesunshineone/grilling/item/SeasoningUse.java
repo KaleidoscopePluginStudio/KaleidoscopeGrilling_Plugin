@@ -5,20 +5,16 @@ import net.kaleidoscope.lib.recipe.CraftingPolicy;
 
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.block.entity.render.GrillSoundPackets;
+import ict.minesunshineone.grilling.block.entity.render.VirtualSoundEmitter;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SeasoningShakeModels;
-import net.kaleidoscope.lib.compat.EntityPositionPackets;
 import net.kaleidoscope.lib.item.Items;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.util.*;
 import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.util.VersionHelper;
-import net.momirealms.craftengine.proxy.minecraft.network.protocol.game.*;
 import net.momirealms.craftengine.proxy.minecraft.sounds.SoundSourceProxy;
-import net.momirealms.craftengine.proxy.minecraft.world.entity.*;
-import net.momirealms.craftengine.proxy.minecraft.world.phys.Vec3Proxy;
 import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
@@ -36,19 +32,32 @@ public final class SeasoningUse implements AutoCloseable {
     private final Object sound=SoundUtils.getOrCreateSoundHolder(Key.of("kaleidoscope_grilling:shake_seasoning"));
     private volatile boolean closed;
     private final class Use {
-        final Player actor;final UUID world;final int entity=EntityUtils.ENTITY_COUNTER.incrementAndGet();final Object remove;
+        final Player actor;final UUID world;final int entity=VirtualSoundEmitter.nextEntityId();final Object remove;
         final Map<UUID,net.momirealms.craftengine.core.entity.player.Player> viewers=new HashMap<>();boolean ended;double x,y,z;
-        Use(Player actor){this.actor=actor;world=actor.getWorld().getUID();var ids=new IntArrayList();ids.add(entity);remove=ClientboundRemoveEntitiesPacketProxy.INSTANCE.newInstance(ids);}
+        Use(Player actor){this.actor=actor;world=actor.getWorld().getUID();remove=VirtualSoundEmitter.removePacket(entity);}
         synchronized void start(){
-            if(ended)return;var point=actor.getLocation();x=point.getX();y=point.getY()+1;z=point.getZ();var targets=new HashSet<Player>(actor.getTrackedBy());targets.add(actor);Object nativeActor=BukkitAdaptor.adapt(actor).minecraftPlayer();
-            try{for(var target:targets){if(ended)break;var client=BukkitAdaptor.adapt(target);if(client==null)continue;viewers.put(target.getUniqueId(),client);Object spawn=ClientboundAddEntityPacketProxy.INSTANCE.newInstance(entity,UUID.randomUUID(),x,y,z,0,0,EntityTypesProxy.ITEM_DISPLAY,0,Vec3Proxy.ZERO,0);
-                PacketTransport.sendAll(client, List.of(spawn,packets.create(sound,SoundSourceProxy.PLAYERS,nativeActor,entity,ThreadLocalRandom.current().nextLong(),.8f,1)));}}
+            if(ended)return;x=actor.getX();y=actor.getY()+1;z=actor.getZ();var targets=new HashSet<Player>(actor.getTrackedBy());targets.add(actor);Object nativeActor=BukkitAdaptor.adapt(actor).minecraftPlayer();
+            try{for(var target:targets){if(ended)break;var client=BukkitAdaptor.adapt(target);if(client==null)continue;viewers.put(target.getUniqueId(),client);Object spawn=VirtualSoundEmitter.spawnPacket(entity,x,y,z);
+                PacketTransport.sendAll(client, List.of(spawn,VirtualSoundEmitter.soundPacket(packets,sound,SoundSourceProxy.PLAYERS,nativeActor,entity,.8f,1)));}}
             catch(RuntimeException failure){end();throw failure;}
         }
         synchronized void tick(){
-            if(ended)return;var tracked=new HashSet<UUID>();for(var player:actor.getTrackedBy())tracked.add(player.getUniqueId());for(var entry:List.copyOf(viewers.entrySet()))if(!entry.getKey().equals(actor.getUniqueId())&&!tracked.contains(entry.getKey())){PacketTransport.send(entry.getValue(), remove);viewers.remove(entry.getKey());}
-            var point=actor.getLocation();double nx=point.getX(),ny=point.getY()+1,nz=point.getZ();if(x==nx&&y==ny&&z==nz)return;x=nx;y=ny;z=nz;
-            Object move = EntityPositionPackets.sync(entity, x, y, z);
+            if(ended)return;
+            if(viewers.size()>1){
+                UUID selfId=actor.getUniqueId();
+                var trackedPlayers=actor.getTrackedBy();
+                Set<UUID> tracked=trackedPlayers.isEmpty()?Set.of():new HashSet<>(trackedPlayers.size());
+                for(var player:trackedPlayers)tracked.add(player.getUniqueId());
+                for(var it=viewers.entrySet().iterator();it.hasNext();){
+                    var entry=it.next();
+                    if(!entry.getKey().equals(selfId)&&!tracked.contains(entry.getKey())){
+                        PacketTransport.send(entry.getValue(), remove);
+                        it.remove();
+                    }
+                }
+            }
+            double nx=actor.getX(),ny=actor.getY()+1,nz=actor.getZ();if(x==nx&&y==ny&&z==nz)return;x=nx;y=ny;z=nz;
+            Object move = VirtualSoundEmitter.movePacket(entity, x, y, z);
             for (var client : viewers.values()) PacketTransport.send(client, move);
         }
         synchronized void end(){if(ended)return;ended=true;for(var client:viewers.values())try{PacketTransport.send(client, remove);}catch(RuntimeException failure){report(failure);}viewers.clear();}

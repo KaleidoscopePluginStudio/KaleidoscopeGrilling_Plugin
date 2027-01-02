@@ -1,12 +1,11 @@
 package ict.minesunshineone.grilling.recipe;
 
-import net.kaleidoscope.lib.plugin.ContentInstaller;
+import net.kaleidoscope.lib.util.AtomicFiles;
 import org.yaml.snakeyaml.*;
 import org.yaml.snakeyaml.nodes.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.security.*;
 import java.util.*;
 import java.util.zip.*;
 
@@ -33,11 +32,8 @@ public final class ClearSeasoningMigration {
             if(!changes.isEmpty())try(var zip=new ZipInputStream(input)){for(ZipEntry entry;(entry=zip.getNextEntry())!=null;)if(entry.getName().equals(ENTRY)){defaults=yaml.compose(new StringReader(new String(zip.readAllBytes(),StandardCharsets.UTF_8)));break;}}
             for(int index=0;index<recipes.getValue().size();index++){NodeTuple entry=recipes.getValue().get(index);String key=text(entry.getKeyNode());if(!changes.containsKey(key))continue;Node replacement=at(at(defaults,"recipes"),key);if(!"shapeless_transform".equals(text(at(replacement,"type")))||!(at(replacement,"transform_processors") instanceof SequenceNode))throw new IOException("Incomplete clear recipe transform template");recipes.getValue().set(index,new NodeTuple(entry.getKeyNode(),replacement));}
             StringWriter output=new StringWriter();yaml.serialize(tree,output);byte[] next=output.toString().getBytes(StandardCharsets.UTF_8);yaml.load(output.toString());
-            if(!Arrays.equals(original,Files.readAllBytes(file)))throw new IOException("Clear recipe configuration changed while preparing upgrade");
-            String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)).substring(0,12);}catch(NoSuchAlgorithmException impossible){throw new AssertionError(impossible);}
-            Path backup=file.resolveSibling(file.getFileName()+".pre-clear-seasoning-"+hash);if(Files.isSymbolicLink(backup))throw new IOException("Clear recipe backup is a link");if(Files.exists(backup)){if(!Arrays.equals(original,Files.readAllBytes(backup)))throw new IOException("Clear recipe backup differs");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
-            Path temporary=Files.createTempFile(file.getParent(),"clear-seasoning-",".tmp");try{Files.write(temporary,next);if(!Arrays.equals(original,Files.readAllBytes(file)))throw new IOException("Clear recipe configuration changed before commit");Files.move(temporary,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(temporary);}
-            ContentInstaller.recordMigration(root,file,original,next,ApplianceMigration.stockHashes());
+            if(AtomicFiles.migrateFile(root,file,original,next,"pre-clear-seasoning",ApplianceMigration.stockHashes())==null)
+                throw new IOException("Clear recipe configuration changed before commit");
             return changes.size()+removed.size();
         }
     }

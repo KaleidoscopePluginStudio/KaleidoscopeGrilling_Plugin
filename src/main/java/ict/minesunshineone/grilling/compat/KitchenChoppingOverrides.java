@@ -20,21 +20,19 @@ public final class KitchenChoppingOverrides extends RetainingSectionParser {
             .mapToObj(stage->"cb:block/custom/cook/block/chopping_board/raw_cow_offal/"+stage).toList();
     private final Map<Key,Profile> pending=new HashMap<>();
     private volatile Map<Key,Profile> profiles=Map.of();
-    private boolean failed;
     @Override public Key type(){return Key.of("kaleidoscope_grilling:kitchen_chopping_overrides");}
     @Override public String[] sectionId(){return new String[]{type().asString()};}
     private final LoadingStage stage=new LoadingStage("grilling kitchen chopping rules");
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return List.of();}
     @Override public int count(){return pending.size();}
-    @Override public void preProcess(){pending.clear();clearIdToPath();failed=false;}
-    @Override public void setErrorHandler(java.util.function.Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending.clear();clearIdToPath();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data){
         int count=data.getInt("count",2),stage=data.getInt("stage",5),expectedStage=data.getInt("expected_stage",5);if(count<1||count>64||stage<1||stage>64||expectedStage<1||expectedStage>64)throw new IllegalArgumentException("Invalid kitchen chopping override bounds");
         var value=new Profile(data.getNonNullIdentifier("target"),data.getNonNullIdentifier("input"),data.getNonNullIdentifier("expected"),data.getNonNullIdentifier("result"),count,stage,expectedStage);if(pending.putIfAbsent(value.target,value)!=null)throw new IllegalArgumentException("Duplicate kitchen chopping target: "+value.target);
     }
-    @Override public void postProcess(){if(!failed)profiles=Map.copyOf(pending);}
-    public void clearProfiles(){pending.clear();profiles=Map.of();failed=false;}
+    @Override public void postProcess(){if(!loadFailed())profiles=Map.copyOf(pending);}
+    public void clearProfiles(){pending.clear();profiles=Map.of();}
     /** Keep rule publication and recipe construction in the kitchen's one loading task. */
     public ChoppingWrapper before(ConfigParser delegate){
         return new ChoppingWrapper(this, delegate);

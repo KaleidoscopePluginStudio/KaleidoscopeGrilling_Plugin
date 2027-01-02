@@ -32,6 +32,7 @@ import ict.minesunshineone.grilling.item.GrillActions;
 import ict.minesunshineone.grilling.item.GrillingAdvancements;
 import ict.minesunshineone.grilling.item.GrillingBlockHud;
 import ict.minesunshineone.grilling.item.GrillingFoodTooltips;
+import ict.minesunshineone.grilling.item.GrillingLifecycleListener;
 import ict.minesunshineone.grilling.item.GrillingListener;
 import ict.minesunshineone.grilling.item.HotFoodConsumption;
 import ict.minesunshineone.grilling.item.HotFoodMaintenance;
@@ -65,9 +66,9 @@ import ict.minesunshineone.grilling.recipe.TransformRecipeBrowser;
 import ict.minesunshineone.grilling.recipe.VatFluids;
 import ict.minesunshineone.grilling.worldgen.FortressWartReplacement;
 import ict.minesunshineone.grilling.worldgen.PepperWorldgen;
-import java.lang.reflect.Constructor;
 import java.util.List;
 import java.util.function.Function;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.consumption.ConsumptionService;
 import net.kaleidoscope.lib.hud.BlockHudService;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
@@ -241,10 +242,6 @@ final class GrillingBehaviorRegistrar {
         pm.registerEvents(seasoningListener, plugin);
         OilPotListener oilListener = new OilPotListener(plugin);
         pm.registerEvents(oilListener, plugin);
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            SafeScheduler.runEntity(plugin, player, () -> oilListener.hydrate(player));
-            SafeScheduler.runEntity(plugin, player, () -> seasoningListener.hydrate(player));
-        }
 
         plugin.setFoodReturns(plugin.manageResource(new DeferredItemReturns(plugin, plugin.getDataFolder().toPath().resolve("pending-food-containers-v1.tsv"))));
         GrillingListener listener = new GrillingListener(plugin);
@@ -279,8 +276,10 @@ final class GrillingBehaviorRegistrar {
 
         SkewerPlateListener plateListener = new SkewerPlateListener(plugin);
         pm.registerEvents(plateListener, plugin);
+        GrillingLifecycleListener lifecycleListener = new GrillingLifecycleListener(plugin);
+        pm.registerEvents(lifecycleListener, plugin);
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            SafeScheduler.runEntity(plugin, player, () -> plateListener.hydrate(player));
+            SafeScheduler.runEntity(plugin, player, () -> lifecycleListener.hydrateAll(player));
         }
     }
 
@@ -302,12 +301,10 @@ final class GrillingBehaviorRegistrar {
     }
 
     private static AutoCloseable installBookRemainders(Function<Object, Object> handler) {
-        try {
-            Class<?> compat = Class.forName("ict.minesunshineone.grilling.recipe.compat.NativeSkewerBookRemainderCompat");
-            Constructor<?> ctor = compat.getConstructor(Function.class);
-            return (AutoCloseable) ctor.newInstance(handler);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install NativeSkewerBookRemainderCompat", error);
-        }
+        return CompatLoader.createFrom(GrillingBehaviorRegistrar.class,
+                "ict.minesunshineone.grilling.recipe.compat.NativeSkewerBookRemainderCompat",
+                AutoCloseable.class,
+                Function.class,
+                handler);
     }
 }

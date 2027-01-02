@@ -1,7 +1,6 @@
 package ict.minesunshineone.grilling.item.compat;
 
 import ict.minesunshineone.grilling.item.GrillingItemComponents;
-import java.util.List;
 import net.kaleidoscope.lib.compat.ItemCompat;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,16 +14,6 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class GrillingComponentsCompat implements GrillingItemComponents.Compat {
     public GrillingComponentsCompat() { }
-
-    @Override
-    public List<ItemStack> getContainer(ItemStack stack) {
-        return GrillingItemComponents.getContainer(stack);
-    }
-
-    @Override
-    public void setContainer(ItemStack stack, List<ItemStack> items) {
-        GrillingItemComponents.setContainer(stack, items);
-    }
 
     @Override
     public ItemStack finishUsingItem(org.bukkit.entity.LivingEntity actor, ItemStack food) {

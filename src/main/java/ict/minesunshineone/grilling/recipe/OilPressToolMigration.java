@@ -1,11 +1,11 @@
 package ict.minesunshineone.grilling.recipe;
 
+import net.kaleidoscope.lib.util.AtomicFiles;
 import org.yaml.snakeyaml.*;
 import org.yaml.snakeyaml.nodes.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.security.*;
 import java.util.*;
 
 /** Only the five literal defaults are upgraded; customized and explicitly empty lists remain authoritative. */
@@ -33,13 +33,8 @@ public final class OilPressToolMigration {
         var upgraded=new SequenceNode(Tag.SEQ,List.of(replacement),list.getFlowStyle());upgraded.setBlockComments(list.getBlockComments());upgraded.setInLineComments(list.getInLineComments());upgraded.setEndComments(list.getEndComments());
         for(int i=0;i<map.getValue().size();i++){var entry=map.getValue().get(i);if(entry.getKeyNode() instanceof ScalarNode key&&key.getValue().equals("press-stones"))map.getValue().set(i,new NodeTuple(entry.getKeyNode(),upgraded));}
         var output=new StringWriter();yaml.serialize(root,output);
-        String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)).substring(0,16);}catch(NoSuchAlgorithmException error){throw new IllegalStateException(error);}
-        Path backup=file.resolveSibling(file.getFileName()+".pre-press-tags-"+hash+".bak");
-        if(Files.exists(backup)){if(!Arrays.equals(Files.readAllBytes(backup),original))throw new IOException("Conflicting oil press configuration backup");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
-        Path temporary=Files.createTempFile(file.toAbsolutePath().getParent(),"press-tools-",".tmp");
-        try{Files.writeString(temporary,output.toString(),StandardCharsets.UTF_8);if(!Arrays.equals(Files.readAllBytes(file),original))throw new IOException("Oil press configuration changed during migration");
-            try{Files.move(temporary,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException error){Files.move(temporary,file,StandardCopyOption.REPLACE_EXISTING);}
-        }finally{Files.deleteIfExists(temporary);}
+        if(AtomicFiles.migrateFile(null,file.toAbsolutePath(),original,output.toString().getBytes(StandardCharsets.UTF_8),"pre-press-tags")==null)
+            throw new IOException("Oil press configuration changed during migration");
         return true;
     }
 }

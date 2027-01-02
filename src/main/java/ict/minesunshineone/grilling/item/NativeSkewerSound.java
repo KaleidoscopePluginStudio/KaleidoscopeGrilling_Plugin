@@ -1,9 +1,9 @@
 package ict.minesunshineone.grilling.item;
 
-import java.lang.reflect.Constructor;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import org.bukkit.entity.Player;
 
 /** Main facade delegating skewer sound hooks to NativeSkewerSoundCompat. */
@@ -17,13 +17,11 @@ public final class NativeSkewerSound implements AutoCloseable {
     private final Handle delegate;
 
     public NativeSkewerSound(Consumer<Throwable> errors) {
-        try {
-            Class<?> compat = Class.forName("ict.minesunshineone.grilling.item.compat.NativeSkewerSoundCompat");
-            Constructor<?> ctor = compat.getConstructor(Consumer.class);
-            this.delegate = (Handle) ctor.newInstance(errors);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install NativeSkewerSoundCompat", error);
-        }
+        this.delegate = CompatLoader.create(
+                "ict.minesunshineone.grilling.item.compat.NativeSkewerSoundCompat",
+                Handle.class,
+                Consumer.class,
+                errors);
     }
 
     public BiFunction<Object, Object, Object> start(Player actor) {

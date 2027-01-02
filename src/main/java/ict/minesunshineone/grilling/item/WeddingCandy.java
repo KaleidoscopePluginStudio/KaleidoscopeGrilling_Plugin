@@ -21,7 +21,6 @@ import java.nio.file.Path;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 /** Reuses player maintenance; no extra player timers or offline-time credit. */
 public final class WeddingCandy extends RetainingSectionParser implements AutoCloseable {
@@ -37,7 +36,6 @@ public final class WeddingCandy extends RetainingSectionParser implements AutoCl
     private volatile Profile profile;
     private volatile Today today;
     private Profile pending;
-    private boolean failed;
     private volatile boolean closed;
     public WeddingCandy(KaleidoscopeGrillingPlugin plugin){this.plugin=plugin;}
     @Override public Key type(){return Key.of(ID);}
@@ -45,14 +43,13 @@ public final class WeddingCandy extends RetainingSectionParser implements AutoCl
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return List.of(LoadingStages.ITEM);}
     @Override public int count(){return pending==null?0:1;}
-    @Override public void preProcess(){pending=null;failed=false;clearIdToPath();}
-    @Override public void setErrorHandler(Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending=null;clearIdToPath();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data){
         if(!id.equals(type())||pending!=null)throw new IllegalArgumentException("Expected one wedding candy event profile");
         String reward=data.getNonNullIdentifier("reward").asString();
         pending=new Profile(new WeddingCandyRules.Window(LocalDate.parse(data.getNonEmptyString("start_date")),LocalDate.parse(data.getNonEmptyString("end_date")),ZoneId.of(data.getNonEmptyString("time_zone"))),reward);
     }
-    @Override public void postProcess(){if(!failed){profile=pending;today=null;}else plugin.getLogger().warning("Wedding candy configuration failed; retaining previous event profile.");}
+    @Override public void postProcess(){if(!loadFailed()){profile=pending;today=null;}else plugin.getLogger().warning("Wedding candy configuration failed; retaining previous event profile.");}
     private boolean active(Player player,Profile expected){return !closed&&plugin.isEnabled()&&profile==expected&&!CraftEngine.instance().isReloading()&&Bukkit.isOwnedByCurrentRegion(player)&&Bukkit.getPlayer(player.getUniqueId())==player;}
     private LocalDate date(Profile config){long second=Instant.now().getEpochSecond();Today cached=today;if(cached!=null&&cached.profile==config&&cached.second==second)return cached.date;LocalDate date=Instant.ofEpochSecond(second).atZone(config.window.zone()).toLocalDate();today=new Today(config,second,date);return date;}
     private static WeddingCandyRules.Progress read(Player player){var data=player.getPersistentDataContainer();return new WeddingCandyRules.Progress(data.getOrDefault(TRACKING,PersistentDataType.STRING,""),Math.max(0,data.getOrDefault(SECONDS,PersistentDataType.INTEGER,0)),data.getOrDefault(CLAIMED,PersistentDataType.STRING,""));}

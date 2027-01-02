@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.item;
 
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kaleidoscope.lib.item.Items;
 import ict.minesunshineone.grilling.item.GrillingItemComponents.ConsumableSnapshot;
 import org.bukkit.NamespacedKey;
@@ -17,6 +18,8 @@ final class ExternalEatingComponents {
     }
     private record Saved(String id,int mask,Values original,Values applied) { }
     private static NamespacedKey key(String name){return new NamespacedKey("kaleidoscope_grilling",name);}
+
+    static boolean hasSnapshot(PersistentDataContainerView data){return data.has(SNAPSHOT);}
 
     static void record(ItemStack stack,ConsumableSnapshot before,ConsumableSnapshot after){
         String id=Items.id(stack);Values current=Values.of(before),next=Values.of(after);Saved saved=read(stack);

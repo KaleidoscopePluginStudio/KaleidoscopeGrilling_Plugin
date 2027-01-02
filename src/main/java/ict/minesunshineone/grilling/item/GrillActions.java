@@ -3,6 +3,7 @@ package ict.minesunshineone.grilling.item;
 import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.GrillActionModels;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.core.item.*;
@@ -116,6 +117,7 @@ public final class GrillActions implements NetworkItemProcessor,Listener,AutoClo
             use.snapshot = held.clone();
         }
     }
+    static boolean hasToken(PersistentDataContainerView data){return data.has(TOKEN);}
     public boolean repair(ItemStack stack){
         if(stack==null||stack.isEmpty())return false;String token=stack.getPersistentDataContainer().get(TOKEN,PersistentDataType.STRING);if(token==null)return false;var use=tokens.get(token);if(!closed&&use!=null&&use.active)return false;
         GrillingItemComponents.editPdc(stack,tags->{tags.remove(TOKEN);tags.remove(TICK);});return true;

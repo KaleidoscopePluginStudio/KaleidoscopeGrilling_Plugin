@@ -94,7 +94,7 @@ public final class OilPressController extends WorkstationController {
     }
     private ItemStack prepareCake(ItemStack item){return !owned()||!pressAllowed()||!Items.id(item).equals(CAKE)||cakes()>=OilPressProcess.CAPACITY?null:Items.create(CAKE,cakes()+1);}
     private int power(ItemStack held) {
-        return ict.minesunshineone.grilling.item.OilPressTools.progress(held,plugin.getConfig().getStringList("press-stones"));
+        return ict.minesunshineone.grilling.item.OilPressTools.progress(held, grilling().parameters().pressStones());
     }
     @Override public void interact(Player player) { interact(player, EquipmentSlot.HAND); }
     public void interact(Player player, EquipmentSlot hand) {

@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -134,12 +135,8 @@ public final class NativeTreeCapture {
     private static Compat compat() {
         Compat instance = compat;
         if (instance == null) {
-            try {
-                instance = (Compat) Class.forName(COMPAT_CLASS).getConstructor().newInstance();
-                compat = instance;
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot initialize NativeTreeCaptureCompat", error);
-            }
+            instance = CompatLoader.create(COMPAT_CLASS, Compat.class);
+            compat = instance;
         }
         return instance;
     }

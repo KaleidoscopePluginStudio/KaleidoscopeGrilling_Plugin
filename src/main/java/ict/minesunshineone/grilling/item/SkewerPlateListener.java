@@ -1,55 +1,20 @@
 package ict.minesunshineone.grilling.item;
 
-import ict.minesunshineone.grilling.block.entity.SkewerPlateController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import net.kaleidoscope.lib.item.Items;
-import net.kaleidoscope.lib.scheduler.SafeScheduler;
-import net.momirealms.craftengine.bukkit.api.*;
-import net.momirealms.craftengine.bukkit.api.event.*;
+import net.momirealms.craftengine.bukkit.api.event.CustomBlockAttemptPlaceEvent;
 import net.momirealms.craftengine.bukkit.plugin.BukkitCraftEngine;
-import net.momirealms.craftengine.core.world.BlockPos;
 import net.momirealms.craftengine.libraries.antigrieflib.Flag;
-import org.bukkit.*;
-import org.bukkit.event.*;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.player.*;
-import org.bukkit.inventory.ItemStack;
+import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 
 public final class SkewerPlateListener implements Listener {
     private final KaleidoscopeGrillingPlugin plugin;
     public SkewerPlateListener(KaleidoscopeGrillingPlugin plugin) { this.plugin = plugin; }
-    public void hydrate(org.bukkit.entity.Player player) {
-        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
-            ItemStack item = player.getInventory().getItem(slot);
-            if (item == null || item.isEmpty()) continue;
-            var id = Items.key(item);
-            if (!SkewerPlateData.PLATE.equals(id)) {
-                if (SkewerData.intrinsic(id) && SkewerData.upgradePlacementHint(item)) player.getInventory().setItem(slot, item);
-                continue;
-            }
-            try {
-                ItemStack updated = SkewerPlateData.write(item, SkewerPlateData.read(item, plugin), plugin);
-                if (updated != null && !updated.equals(item)) player.getInventory().setItem(slot, updated);
-            }
-            catch (IllegalArgumentException invalid) { plugin.getLogger().warning("Invalid packed plate retained for " + player.getUniqueId()); }
-        }
-    }
-    @EventHandler public void join(PlayerJoinEvent event) { SafeScheduler.runEntity(plugin, event.getPlayer(), () -> hydrate(event.getPlayer())); }
-    @EventHandler public void reload(CraftEngineReloadEvent event) { for (var player : Bukkit.getOnlinePlayers()) SafeScheduler.runEntity(plugin, player, () -> hydrate(player)); }
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void place(CustomBlockAttemptPlaceEvent event) {
         if (event.customBlock().id().asString().equals(SkewerPlateData.ID) && (!Bukkit.isOwnedByCurrentRegion(event.player()) || !Bukkit.isOwnedByCurrentRegion(event.location())
                 || !BukkitCraftEngine.instance().antiGriefProvider().test(event.player(), Flag.PLACE, event.location()))) event.setCancelled(true);
-    }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void breaking(BlockBreakEvent event) {
-        var block = event.getBlock(); var state = CraftEngineBlocks.getCustomBlockState(block);
-        if (state == null || !state.owner().value().id().asString().equals(SkewerPlateData.ID)) return;
-        var entity = BukkitAdaptor.adapt(block.getWorld()).storageWorld().getBlockEntityAtIfLoaded(new BlockPos(block.getX(), block.getY(), block.getZ()));
-        var controller = entity == null ? null : entity.controller.get(SkewerPlateController.class, 0);
-        if (controller != null) {
-            controller.suppressDrops(!event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE);
-            SafeScheduler.runRegion(plugin, block.getLocation(), () -> controller.suppressDrops(false));
-        }
     }
 }

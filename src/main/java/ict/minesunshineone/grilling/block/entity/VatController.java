@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.block.LoadedControllers;
 import ict.minesunshineone.grilling.item.*;
 import ict.minesunshineone.grilling.recipe.*;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
@@ -26,15 +27,17 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import java.util.*;
 
-public final class VatController extends WorkstationController {
-    private static final Set<VatController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    public static void wakeAll() { LOADED.forEach(v -> v.ticker.wakeUp()); }
+public final class VatController extends WorkstationController implements net.kaleidoscope.lib.fluid.FluidPort.Storage {
+    private static final LoadedControllers<VatController> LOADED = new LoadedControllers<>();
+    public static void wakeAll() { LOADED.onRegions(v -> v.ticker.wakeUp()); }
     public static void clearLoaded() { LOADED.clear(); }
     private final SleepingBlockEntityTicker<VatController> ticker =
             new SleepingBlockEntityTicker<>((level, pos, state, controller) -> controller.tick());
     private final VatTank tank = new VatTank();
     private final ItemDisplaySlots display;
     private ItemStack template;
+    private String encodedTemplate;
+    private int shownLevel = -1;
     private boolean dirty = true, suppressDrops, initialized;
     private long generation = Long.MIN_VALUE;
     private VatFluids.Container shownProfile;
@@ -50,7 +53,19 @@ public final class VatController extends WorkstationController {
     public int amount() { return tank.amount(); }
     public int fill(String fluid, int amount, boolean simulate) { if (!owned() || template == null || !initialized) return 0; int result = tank.fill(fluid, amount, true); if (simulate || result==0) return result; changed(); return tank.fill(fluid,result,false); }
     public int drain(String fluid, int amount, boolean simulate) { if (!owned()) return 0; int result = tank.drain(fluid, amount, true); if (simulate || result==0) return result; changed(); return tank.drain(fluid,result,false); }
-    public boolean insertExact(String fluid, int amount) { if (amount <= 0 || fill(fluid, amount, true) != amount) return false; return fill(fluid, amount, false) == amount; }
+    @Override public int capacity() { return VatTank.CAPACITY; }
+    @Override public boolean insertExact(String id, int volume, boolean simulate) {
+        if (volume <= 0 || !owned() || !initialized || template == null || CraftEngine.instance().isReloading()
+                || grilling().vatFluids().fluid(id) == null || tank.fill(id, volume, true) != volume) return false;
+        if (!simulate) { tank.fill(id, volume, false); changed(); }
+        return true;
+    }
+    @Override public boolean extractExact(String id, int volume, boolean simulate) {
+        if (volume <= 0 || !owned() || CraftEngine.instance().isReloading() || tank.drain(id, volume, true) != volume) return false;
+        if (!simulate) { tank.drain(id, volume, false); changed(); }
+        return true;
+    }
+    public boolean insertExact(String fluid, int amount) { return insertExact(fluid, amount, false); }
     @Override public void interact(Player player) { interact(player, EquipmentSlot.HAND); }
     public void interact(Player player, EquipmentSlot hand) {
         if (!owned() || !Bukkit.isOwnedByCurrentRegion(player) || CraftEngine.instance().isReloading()) return;
@@ -130,7 +145,7 @@ public final class VatController extends WorkstationController {
     @Override public void onLoad() {
         initialized = initialized || !OilApplianceItemBehavior.placing(blockEntity);
         if (initialized && template == null) template = Items.create(VatData.ID, 1);
-        LOADED.add(this);
+        LOADED.add(this, plugin);
         display.activate(); dirty = true; ticker.wakeUp(); tick();
     }
     @Override public void onUnload() { LOADED.remove(this); display.deactivate(); }
@@ -151,14 +166,17 @@ public final class VatController extends WorkstationController {
             }
         }
         VatFluids.Container profile = grilling().vatFluids().fluid(this.tank.fluid());
-        this.generation = currentGen;
-        if (!this.dirty && profile == this.shownProfile) {
+        int level = tank.level();
+        if (this.generation == currentGen && profile == this.shownProfile && level == shownLevel) {
+            this.dirty = false;
             if (!this.initialized || this.template != null) {
                 this.ticker.sleep();
             }
             return;
         }
+        this.generation = currentGen;
         this.shownProfile = profile;
+        shownLevel = level;
         this.dirty = false;
         ItemStack surface = profile == null || this.tank.amount() == 0 ? null : Items.create(profile.surface(), 1);
         this.display.publish(surface == null
@@ -179,7 +197,7 @@ public final class VatController extends WorkstationController {
     }
     @Override public void loadCustomDataFromItem(Item item) {
         ItemStack stack = (ItemStack) item.platformItem(); VatTank saved = VatData.read(stack.asOne());
-        template = stack.asOne(); tank.restore(saved.fluid(), saved.amount()); initialized = true; changed();
+        template = stack.asOne(); encodedTemplate = null; tank.restore(saved.fluid(), saved.amount()); initialized = true; changed();
     }
     public void suppressDrops(boolean value) { suppressDrops = value; }
     @Override public void onRemove() {
@@ -194,12 +212,16 @@ public final class VatController extends WorkstationController {
     }
     @Override protected void saveProcess(CompoundTag data) {
         data.putString("fluid", tank.fluid()); data.putInt("fluid_amount", tank.amount());
-        if (template != null) data.putString("vat_template", Items.encodeBytes(template));
+        if (template != null) {
+            if (encodedTemplate == null) encodedTemplate = Items.encodeBytes(template);
+            data.putString("vat_template", encodedTemplate);
+        }
     }
     @Override protected void loadProcess(CompoundTag data) {
         boolean legacy = !data.containsKey("fluid_amount"); String fluid = data.getString("fluid", "");
         tank.restore(legacy ? VatData.legacyFluid(fluid) : fluid, legacy ? Math.clamp(data.getInt("buckets", 0), 0, 8) * 1000 : data.getInt("fluid_amount", 0));
-        if (data.containsKey("vat_template")) { template = Items.decodeBytes(data.getString("vat_template")); VatData.read(template); }
+        encodedTemplate = data.getString("vat_template", null);
+        if (encodedTemplate != null) { template = Items.decodeBytes(encodedTemplate); VatData.read(template); }
         initialized = true; dirty = true; ticker.wakeUp();
     }
 }

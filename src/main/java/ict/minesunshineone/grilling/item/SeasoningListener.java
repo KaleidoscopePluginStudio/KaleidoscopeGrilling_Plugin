@@ -3,13 +3,9 @@ package ict.minesunshineone.grilling.item;
 import net.kaleidoscope.lib.recipe.CraftingPolicy;
 
 import ict.minesunshineone.grilling.GrillingKeys;
-import ict.minesunshineone.grilling.block.entity.SeasoningBottleController;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import net.kaleidoscope.lib.item.Items;
-import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.bukkit.api.*;
-import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
-import net.momirealms.craftengine.core.world.BlockPos;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.core.item.ItemBuildContext;
 import net.momirealms.craftengine.core.item.recipe.CustomCraftingTableRecipe;
@@ -20,7 +16,6 @@ import net.momirealms.craftengine.core.util.Key;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.block.*;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
@@ -44,8 +39,6 @@ public final class SeasoningListener implements Listener {
             }
         }
     }
-    @EventHandler public void reload(CraftEngineReloadEvent event) { for (var player : Bukkit.getOnlinePlayers()) SafeScheduler.runEntity(plugin, player, () -> hydrate(player)); }
-    @EventHandler public void join(PlayerJoinEvent event) { SafeScheduler.runEntity(plugin, event.getPlayer(), () -> hydrate(event.getPlayer())); }
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void finish(PlayerItemConsumeEvent event) {
         var item = event.getItem();
@@ -56,17 +49,6 @@ public final class SeasoningListener implements Listener {
             if (!CraftingPolicy.allowedResult(GrillingKeys.SPECIAL_SEASONING)
                     || Items.create(GrillingKeys.SPECIAL_SEASONING, 1) == null) event.setCancelled(true);
         } catch (IllegalArgumentException invalid) { event.setCancelled(true); event.getPlayer().sendMessage("调料数据无效，已保留原物品"); }
-    }
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void drops(BlockBreakEvent event) {
-        var block = event.getBlock(); var state = CraftEngineBlocks.getCustomBlockState(block);
-        if (state == null || !state.owner().value().id().asString().equals("kaleidoscope_grilling:seasoning_bottle")) return;
-        var entity = BukkitAdaptor.adapt(block.getWorld()).storageWorld().getBlockEntityAtIfLoaded(new BlockPos(block.getX(), block.getY(), block.getZ()));
-        var controller = entity == null ? null : entity.controller.get(SeasoningBottleController.class, 0);
-        if (controller != null) {
-            controller.suppressDrops(!event.isDropItems() || event.getPlayer().getGameMode() == GameMode.CREATIVE);
-            SafeScheduler.runRegion(plugin, block.getLocation(), () -> controller.suppressDrops(false));
-        }
     }
     @EventHandler(priority = EventPriority.HIGHEST)
     public void clearRecipe(PrepareItemCraftEvent event) {

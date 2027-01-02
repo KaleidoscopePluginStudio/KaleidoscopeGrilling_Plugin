@@ -3,14 +3,13 @@ package ict.minesunshineone.grilling.effect;
 import ict.minesunshineone.grilling.plugin.GrillingParameters;
 
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
-import java.lang.reflect.Constructor;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.compat.RegistryCompat;
 import net.kaleidoscope.lib.effect.EffectCategory;
 import net.kaleidoscope.lib.effect.LivingEffects;
@@ -50,8 +49,10 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     private static final String NUMB = PREFIX + "numb";
     private static final String INVINCIBLE = PREFIX + "invincible";
     private static final Set<String> IDS = Set.of(HEAVY_METAL, HEAVY_METAL_POISONING, DRAGON_BLOOD, NUMB, INVINCIBLE);
+    private static final Set<String> FULL_IDS = Set.of(HEAVY_METAL, HEAVY_METAL_POISONING, DRAGON_BLOOD, INVINCIBLE);
     private static final Set<String> COOLDOWN_ONLY = Set.of(HEAVY_METAL_POISONING);
     private static final Set<String> HEAT_EXCLUSIONS = Set.of(INVINCIBLE, HEAVY_METAL_POISONING);
+    private static final NamespacedKey ORDINARY_SKEWER_DAMAGE = new NamespacedKey("kaleidoscope_grilling", "ordinary_skewer");
     private static final NamespacedKey DRAGON_BONUS = new NamespacedKey("kaleidoscope_grilling", "dragon_blood_health");
     private static final NamespacedKey HEALED = new NamespacedKey("kaleidoscope_grilling", "dragon_healed");
     private static final NamespacedKey HEALTH_ON_QUIT = new NamespacedKey("kaleidoscope_grilling", "dragon_quit_health");
@@ -80,13 +81,11 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     }
 
     private static AutoCloseable installHealthSave(Function<LivingEntity, Runnable> callback) {
-        try {
-            Class<?> compat = Class.forName("ict.minesunshineone.grilling.effect.compat.NativeDragonHealthSaveCompat");
-            Constructor<?> ctor = compat.getConstructor(Function.class);
-            return (AutoCloseable) ctor.newInstance(callback);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install NativeDragonHealthSaveCompat", error);
-        }
+        return CompatLoader.createFrom(GrillingEffects.class,
+                "ict.minesunshineone.grilling.effect.compat.NativeDragonHealthSaveCompat",
+                AutoCloseable.class,
+                Function.class,
+                callback);
     }
 
     @Override
@@ -96,7 +95,7 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
 
     @Override
     public Set<String> fullySupportedIds() {
-        return IDS.stream().filter(id -> !id.equals(NUMB)).collect(Collectors.toUnmodifiableSet());
+        return FULL_IDS;
     }
 
     @Override
@@ -143,13 +142,13 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
 
     public boolean cursedSkewerSupported() {
         if (parameters().ordinaryDamage() == 0) return true;
-        return Registry.DAMAGE_TYPE.get(new NamespacedKey("kaleidoscope_grilling", "ordinary_skewer")) != null;
+        return Registry.DAMAGE_TYPE.get(ORDINARY_SKEWER_DAMAGE) != null;
     }
 
     public void cursedSkewer(LivingEntity eater) {
         var settings = parameters();
         if (settings.ordinaryDamage() == 0) return;
-        DamageType type = Registry.DAMAGE_TYPE.get(new NamespacedKey("kaleidoscope_grilling", "ordinary_skewer"));
+        DamageType type = Registry.DAMAGE_TYPE.get(ORDINARY_SKEWER_DAMAGE);
         if (type == null) {
             throw new IllegalStateException("The Grilling server datapack is not loaded: ordinary_skewer damage type is missing");
         }
@@ -180,13 +179,18 @@ public final class GrillingEffects extends LivingEffects implements AutoCloseabl
     }
 
     public void goldenSkewer(LivingEntity eater) {
-        eater.getWorld().playSound(eater.getLocation().toBlockLocation().add(0.5, 0.5, 0.5),
+        World world = eater.getWorld();
+        Location base = eater.getLocation();
+        world.playSound(base.toBlockLocation().add(0.5, 0.5, 0.5),
                 "minecraft:block.beacon.power_select", SoundCategory.PLAYERS, 0.8f, 1.15f);
         int sparks = parameters().goldenSparks();
+        double bx = base.getX();
+        double by = base.getY();
+        double bz = base.getZ();
         for (int i = 0; i < sparks; i++) {
             double angle = Math.PI * 2 * i / sparks;
-            eater.getWorld().spawnParticle(Particle.ELECTRIC_SPARK,
-                    eater.getLocation().add(Math.cos(angle) * 0.65, 0.25 + i * 0.06, Math.sin(angle) * 0.65),
+            world.spawnParticle(Particle.ELECTRIC_SPARK,
+                    bx + Math.cos(angle) * 0.65, by + 0.25 + i * 0.06, bz + Math.sin(angle) * 0.65,
                     1, 0, 0.02, 0, 0.02);
         }
     }

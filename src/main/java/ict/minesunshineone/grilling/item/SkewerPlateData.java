@@ -59,7 +59,7 @@ public final class SkewerPlateData {
         int selected = highest(values); var food = selected < 0 ? null : SkewerDataFood.food(values.get(selected));
         var item = ItemStackUtils.wrap(result);
         GrillingItemComponents.setNutrition(item, food == null ? 1 : food.nutrition(), food == null ? 0 : food.saturation(),
-                plugin.getConfig().getBoolean("skewers.allow-full-hunger", true));
+                plugin.parameters().allowFullHunger());
         result = (ItemStack) item.platformItem();
         var previous=GrillingItemComponents.getCustomModelData(result);var data=plugin.skewerVisuals().plateData(values,generation);
         GrillingItemComponents.setCustomModelData(result,

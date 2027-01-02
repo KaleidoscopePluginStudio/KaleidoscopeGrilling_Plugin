@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Consumer;
 import net.kaleidoscope.lib.compat.EquipmentChangeCompat;
 import net.kaleidoscope.lib.compat.GameRuleCompat;
 import net.kaleidoscope.lib.item.Items;
@@ -23,7 +22,6 @@ import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
 import net.momirealms.craftengine.core.pack.Pack;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.plugin.config.ConfigSection;
-import net.momirealms.craftengine.core.plugin.config.ResourceException;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStage;
 import net.momirealms.craftengine.core.plugin.config.lifecycle.LoadingStages;
 import net.momirealms.craftengine.core.util.Key;
@@ -116,7 +114,6 @@ public final class KnifeSources extends RetainingSectionParser implements Listen
     private final Listener equipmentListener;
     private volatile Profile profile;
     private Profile pending;
-    private boolean failed;
     private volatile boolean closed;
 
     public KnifeSources(AddonPlugin plugin) {
@@ -161,16 +158,7 @@ public final class KnifeSources extends RetainingSectionParser implements Listen
     @Override
     public void preProcess() {
         this.pending = null;
-        this.failed = false;
         clearIdToPath();
-    }
-
-    @Override
-    public void setErrorHandler(Consumer<ResourceException> handler) {
-        super.setErrorHandler(error -> {
-            this.failed = true;
-            handler.accept(error);
-        });
     }
 
     private static KnifeSourceRules.Drop drop(ConfigSection data) {
@@ -220,13 +208,13 @@ public final class KnifeSources extends RetainingSectionParser implements Listen
 
     @Override
     public void postProcess() {
-        if (!this.closed && !this.failed) {
+        if (!this.closed && !loadFailed()) {
             this.profile = this.pending;
             this.hands.clear();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 SafeScheduler.runEntity(this.plugin, player, () -> publish(player));
             }
-        } else if (this.failed) {
+        } else if (loadFailed()) {
             this.plugin.getLogger().warning("Knife acquisition reload failed; retaining previous source rules.");
         }
     }
@@ -362,13 +350,17 @@ public final class KnifeSources extends RetainingSectionParser implements Listen
                 || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
-        ItemStack held = player.getInventory().getItem(hand).clone();
-        if (block.getType() != rules.egg.block || !knife(rules, held)) {
+        if (block.getType() != rules.egg.block) {
+            return;
+        }
+        ItemStack liveHeld = player.getInventory().getItem(hand);
+        if (!knife(rules, liveHeld)) {
             return;
         }
         if (hand == EquipmentSlot.OFF_HAND && knife(rules, player.getInventory().getItemInMainHand())) {
             return;
         }
+        ItemStack held = liveHeld.clone();
         if (!this.grinding.add(player.getUniqueId())) {
             return;
         }

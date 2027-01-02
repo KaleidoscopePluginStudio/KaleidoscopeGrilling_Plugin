@@ -1,6 +1,5 @@
 package ict.minesunshineone.grilling.item;
 
-import ict.minesunshineone.grilling.api.OilPressApi;
 import ict.minesunshineone.grilling.block.entity.AdvancedRackController;
 import ict.minesunshineone.grilling.block.entity.AdvancedRackMenuView;
 import ict.minesunshineone.grilling.block.entity.AdvancedRackTransactions;
@@ -14,7 +13,6 @@ import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.inventory.*;
@@ -69,11 +67,5 @@ public final class AdvancedRackListener implements Listener {
         for (Block block : event.getBlocks()) {
             if (isRack(block)) { event.setCancelled(true); return; }
         }
-    }
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void breaking(BlockBreakEvent event) {
-        var block=event.getBlock();var state=CraftEngineBlocks.getCustomBlockState(block);if(state==null||!state.owner().value().id().asString().equals(AdvancedRackData.ID))return;
-        var rack=OilPressApi.controller(block.getLocation(),AdvancedRackController.class);if(rack==null)return;
-        rack.suppressDrops(!event.isDropItems()||event.getPlayer().getGameMode()==GameMode.CREATIVE);
-        SafeScheduler.runRegion(plugin,block.getLocation(),()->rack.suppressDrops(false));
     }
 }

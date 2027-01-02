@@ -19,15 +19,13 @@ public final class SeasoningIngredients extends RetainingSectionParser {
     private final LoadingStage stage = new LoadingStage("grilling seasoning ingredients");
     private final Map<String, Ingredient> pending = new LinkedHashMap<>();
     private volatile Snapshot snapshot = new Snapshot(Map.of(), Set.of(), 0);
-    private boolean failed;
     public SeasoningIngredients(AddonPlugin plugin) { this.plugin = plugin; }
     @Override public Key type() { return Key.of("kaleidoscope_grilling:seasoning_ingredients"); }
     @Override public String[] sectionId() { return new String[]{type().asString()}; }
     @Override public LoadingStage loadingStage() { return stage; }
     @Override public List<LoadingStage> dependencies() { return List.of(LoadingStages.ITEM); }
     @Override public int count() { return pending.size(); }
-    @Override public void preProcess() { pending.clear(); clearIdToPath(); failed = false; }
-    @Override public void setErrorHandler(Consumer<ResourceException> handler) { super.setErrorHandler(error -> { failed = true; handler.accept(error); }); }
+    @Override public void preProcess() { pending.clear(); clearIdToPath(); }
     @Override protected void parseSection(Pack pack, Path path, Key id, ConfigSection data) {
 
         String kind = data.getString("kind", "none");
@@ -38,8 +36,7 @@ public final class SeasoningIngredients extends RetainingSectionParser {
     }
     @Override public void postProcess() {
         Set<String> bases = new LinkedHashSet<>(); pending.forEach((id, ingredient) -> { if (ingredient.base) bases.add(id); });
-        if (bases.isEmpty() || bases.size() > SeasoningRules.CAPACITY) failed = true;
-        if (!failed) snapshot = new Snapshot(Map.copyOf(pending), Set.copyOf(bases), snapshot.revision + 1);
+        if (!loadFailed() && !bases.isEmpty() && bases.size() <= SeasoningRules.CAPACITY) snapshot = new Snapshot(Map.copyOf(pending), Set.copyOf(bases), snapshot.revision + 1);
         else plugin.getLogger().warning("CE seasoning reload failed; retaining previous ingredient/base snapshot.");
     }
     public boolean accepts(String item) { return snapshot.items.containsKey(item); }

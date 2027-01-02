@@ -20,7 +20,6 @@ import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import org.bukkit.persistence.PersistentDataType;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.function.Consumer;
 
 /** CE owns model selection; renderers request an immutable public visual only when their input changes. */
 public final class SkewerVisuals extends RetainingSectionParser {
@@ -40,7 +39,7 @@ public final class SkewerVisuals extends RetainingSectionParser {
     private final LoadingStage stage=new LoadingStage("grilling skewer visuals");
     private View pending;
     private volatile View view;
-    private boolean failed,reported;
+    private boolean reported;
     private static final int[] FALLBACK=new int[16];
     static {Arrays.fill(FALLBACK,SkewerPalette.FALLBACK);}
     public SkewerVisuals(KaleidoscopeGrillingPlugin plugin){this.plugin=plugin;}
@@ -49,8 +48,7 @@ public final class SkewerVisuals extends RetainingSectionParser {
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return List.of(LoadingStages.ITEM);}
     @Override public int count(){return pending==null?0:1;}
-    @Override public void preProcess(){pending=null;failed=false;clearIdToPath();}
-    @Override public void setErrorHandler(Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending=null;clearIdToPath();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data) {
         if(pending!=null)throw new IllegalArgumentException("Duplicate skewer visual profile");
         var fixed=new HashMap<String,List<Key>>();var models=data.getNonNullSection("fixed");
@@ -65,7 +63,7 @@ public final class SkewerVisuals extends RetainingSectionParser {
     }
     private static String revision(ConfigSection data){try{return "held-2:"+HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(data.toValue().value().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(java.security.NoSuchAlgorithmException error){throw new IllegalStateException(error);}}
     private static String cache(View view,long generation){return view.revision+"@"+generation;}
-    @Override public void postProcess(){if(!failed&&pending!=null)view=pending;else plugin.getLogger().warning("Skewer visual reload failed; retaining previous source models and palettes.");}
+    @Override public void postProcess(){if(!loadFailed()&&pending!=null)view=pending;else plugin.getLogger().warning("Skewer visual reload failed; retaining previous source models and palettes.");}
     public boolean refresh(ItemStack stack){
         View current=view;if(current==null||stack==null||stack.isEmpty())return false;
         boolean plate=GrillingItemComponents.hasContainer(stack)&&SkewerPlateData.plate(stack);

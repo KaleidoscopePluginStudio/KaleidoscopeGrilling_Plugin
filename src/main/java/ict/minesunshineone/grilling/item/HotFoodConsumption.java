@@ -2,7 +2,6 @@ package ict.minesunshineone.grilling.item;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
-import java.lang.reflect.Constructor;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -15,6 +14,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.logging.Level;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.effect.EffectService;
 import net.kaleidoscope.lib.effect.HotFoodRules;
 import net.kaleidoscope.lib.item.Items;
@@ -72,14 +72,12 @@ public final class HotFoodConsumption implements Listener, AutoCloseable {
     }
 
     public void install() {
-        try {
-            Class<?> compat = Class.forName("ict.minesunshineone.grilling.item.compat.HotFoodUseBridgeCompat");
-            Constructor<?> ctor = compat.getConstructor(BiFunction.class);
-            BiFunction<String, Object[], Object> callback = this::handle;
-            this.bridge = (BridgeHandle) ctor.newInstance(callback);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install HotFoodUseBridgeCompat", error);
-        }
+        BiFunction<String, Object[], Object> callback = this::handle;
+        this.bridge = CompatLoader.create(
+                "ict.minesunshineone.grilling.item.compat.HotFoodUseBridgeCompat",
+                BridgeHandle.class,
+                BiFunction.class,
+                callback);
         this.plugin.skewerEating().bindClock(this.bridge.clock());
         this.bridge.setHasVanillaProfiles(this.plugin.skewerEating().hasVanillaProfiles());
         this.plugin.skewerEating().bindVanillaProfileListener(this.bridge::setHasVanillaProfiles);

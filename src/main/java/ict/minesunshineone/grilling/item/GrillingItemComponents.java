@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.compat.DataComponentCompat;
 import net.kaleidoscope.lib.compat.ItemCompat;
 import net.kyori.adventure.text.Component;
@@ -17,12 +18,9 @@ import net.momirealms.craftengine.core.item.Item;
 import net.momirealms.craftengine.core.item.component.DataComponentKeys;
 import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.util.VersionHelper;
-import net.momirealms.craftengine.proxy.minecraft.network.protocol.common.custom.DiscardedPayloadProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.item.ItemStackProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.item.ItemStackTemplateProxy;
 import net.momirealms.craftengine.proxy.minecraft.world.item.component.ItemContainerContentsProxy;
-import org.bukkit.Bukkit;
-import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -47,10 +45,6 @@ public final class GrillingItemComponents {
     ) { }
 
     public interface Compat {
-        List<ItemStack> getContainer(ItemStack stack);
-
-        void setContainer(ItemStack stack, List<ItemStack> items);
-
         ItemStack finishUsingItem(LivingEntity actor, ItemStack food);
 
         ItemStack damageAutomationTool(ItemStack item, LivingEntity actor, org.bukkit.inventory.EquipmentSlot slot);
@@ -63,7 +57,6 @@ public final class GrillingItemComponents {
     private static volatile Compat compat;
     private static final Object SHADOW_NONE;
     private static final MethodHandle SHADOW_SETTER;
-    private static final MethodHandle WRAP_BUFFER;
 
     private static Compat compat() {
         Compat instance = compat;
@@ -71,12 +64,8 @@ public final class GrillingItemComponents {
             synchronized (COMPAT_LOCK) {
                 instance = compat;
                 if (instance == null) {
-                    try {
-                        instance = (Compat) Class.forName(COMPAT_CLASS).getConstructor().newInstance();
-                        compat = instance;
-                    } catch (ReflectiveOperationException error) {
-                        throw new IllegalStateException("Cannot initialize GrillingComponentsCompat", error);
-                    }
+                    instance = CompatLoader.create(COMPAT_CLASS, Compat.class);
+                    compat = instance;
                 }
             }
         }
@@ -96,16 +85,6 @@ public final class GrillingItemComponents {
         }
         SHADOW_NONE = none;
         SHADOW_SETTER = setter;
-        MethodHandle wrap = null;
-        if (!DiscardedPayloadProxy.PAPER_PATCH) {
-            try {
-                Class<?> unpooled = Class.forName("io.netty.buffer.Unpooled");
-                wrap = MethodHandles.lookup().unreflect(unpooled.getMethod("wrappedBuffer", byte[].class));
-            } catch (Throwable ignored) {
-                // Only needed when DiscardedPayload uses ByteBuf on Paper 1.21.1-1.21.3.
-            }
-        }
-        WRAP_BUFFER = wrap;
     }
 
     private GrillingItemComponents() { }
@@ -144,28 +123,6 @@ public final class GrillingItemComponents {
             return (Component) SHADOW_SETTER.invoke(component, SHADOW_NONE);
         } catch (Throwable ignored) {
             return component;
-        }
-    }
-
-    public static boolean isRegionOwned(World world, int minChunkX, int minChunkZ, int maxChunkX, int maxChunkZ) {
-        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
-            for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
-                if (!Bukkit.isOwnedByCurrentRegion(world, cx, cz)) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    public static Object discardedPayload(Object channel, byte[] data) {
-        try {
-            Object body = DiscardedPayloadProxy.PAPER_PATCH
-                    ? data
-                    : WRAP_BUFFER.invoke(data);
-            return DiscardedPayloadProxy.CONSTRUCTOR.newInstance(channel, body);
-        } catch (Throwable error) {
-            throw new IllegalStateException("Cannot create discarded custom payload", error);
         }
     }
 

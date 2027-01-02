@@ -64,6 +64,11 @@ public final class VatFluids extends RetainingSectionParser {
                     case SECRET_CHILI -> "秘制红油";
                     case PREMIUM_CHILI -> "特级红油";
                     default -> c.fluid;
+                }, switch (c.oil) {
+                    case CANOLA -> 0xE3B62E;
+                    case SECRET_CHILI -> 0xB73013;
+                    case PREMIUM_CHILI -> 0xFF5C16;
+                    default -> 0x80B8D4;
                 })).toList();
     }
 

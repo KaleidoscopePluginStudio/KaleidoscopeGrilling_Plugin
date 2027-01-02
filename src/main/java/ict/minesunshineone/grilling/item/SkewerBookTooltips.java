@@ -41,7 +41,6 @@ public final class SkewerBookTooltips extends RetainingSectionParser implements 
     private volatile Map<String,Component> configuredIcons=Map.of();
     private volatile io.papermc.paper.threadedregions.scheduler.ScheduledTask rebuildTask;
     private Map<String,Component> pending;
-    private boolean failed;
     private volatile boolean closed;
     public SkewerBookTooltips(KaleidoscopeGrillingPlugin plugin){
         NativeRecipeMenu.verify();
@@ -57,8 +56,7 @@ public final class SkewerBookTooltips extends RetainingSectionParser implements 
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return List.of(plugin.skewers().loadingStage(),plugin.skewerEating().loadingStage());}
     @Override public int count(){return pending==null?0:pending.size();}
-    @Override public void preProcess(){pending=null;failed=false;clearIdToPath();}
-    @Override public void setErrorHandler(java.util.function.Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending=null;clearIdToPath();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data){
         if(!id.equals(KEY)||pending!=null)throw new IllegalArgumentException("Expected one recipe tooltip atlas");
         var next=new HashMap<String,Component>();var icons=data.getNonNullSection("icons");
@@ -70,7 +68,7 @@ public final class SkewerBookTooltips extends RetainingSectionParser implements 
         pending=Map.copyOf(next);
     }
     @Override public void postProcess(){
-        if(!failed&&pending!=null)configuredIcons=pending;
+        if(!loadFailed()&&pending!=null)configuredIcons=pending;
     }
     private void rebuild(){
         if(closed)return;var icons=configuredIcons;var recipes=new HashMap<String,Recipe>();

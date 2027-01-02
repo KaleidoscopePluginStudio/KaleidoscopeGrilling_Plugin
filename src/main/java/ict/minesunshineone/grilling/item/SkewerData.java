@@ -4,6 +4,7 @@ import ict.minesunshineone.grilling.GrillingKeys;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.SkewerDataFood;
 import ict.minesunshineone.grilling.recipe.SkewerNutrition;
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.item.PlacementTooltips;
 import net.momirealms.craftengine.bukkit.util.ItemStackUtils;
@@ -48,10 +49,11 @@ public final class SkewerData {
     public static boolean failedId(String id) {
         return GrillingKeys.MYSTERIOUS_SKEWER.equals(id) || GrillingKeys.DARK_GRILLING.equals(id);
     }
-    public static boolean visualData(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        var data = stack.getPersistentDataContainer();
+    static boolean hasVisualData(PersistentDataContainerView data) {
         return data.has(STACKS) || data.has(COOKED_STACKS) || data.has(LEGACY) || data.has(FAILED_SOURCE);
+    }
+    public static boolean visualData(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && hasVisualData(stack.getPersistentDataContainer());
     }
     public static boolean isForbiddenIngredient(Key id, ItemStack stack) {
         if (id != null) {

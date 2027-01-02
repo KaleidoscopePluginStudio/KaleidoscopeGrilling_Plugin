@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.plugin.RetainingSectionParser;
 import net.momirealms.craftengine.bukkit.api.CraftEngineBlocks;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
@@ -92,7 +93,6 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
     private final BiFunction<String, Object[], Boolean> nativeHandler = this::nativePlace;
     private volatile boolean ready;
     private volatile boolean closed;
-    private boolean failed;
     private AutoCloseable hook;
 
     public PepperWorldgen(KaleidoscopeGrillingPlugin plugin, Consumer<Object[]> beforeDecoration) {
@@ -102,12 +102,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
     }
 
     private static Compat loadCompat() {
-        try {
-            Class<?> impl = Class.forName("ict.minesunshineone.grilling.worldgen.compat.PepperWorldgenCompatImpl");
-            return (Compat) impl.getConstructor().newInstance();
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot initialize PepperWorldgenCompatImpl", error);
-        }
+        return CompatLoader.create("ict.minesunshineone.grilling.worldgen.compat.PepperWorldgenCompatImpl", Compat.class);
     }
 
     public void install() {
@@ -164,15 +159,6 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
         this.ready = false;
         this.pending.clear();
         clearIdToPath();
-        this.failed = false;
-    }
-
-    @Override
-    public void setErrorHandler(Consumer<ResourceException> handler) {
-        super.setErrorHandler(error -> {
-            this.failed = true;
-            handler.accept(error);
-        });
     }
 
     @Override
@@ -188,7 +174,7 @@ public final class PepperWorldgen extends RetainingSectionParser implements List
 
     @Override
     public void postProcess() {
-        if (!this.failed) {
+        if (!loadFailed()) {
             this.profiles = Collections.unmodifiableMap(new LinkedHashMap<>(this.pending));
         } else {
             this.plugin.getLogger().warning("Pepper worldgen configuration failed; retaining previous profiles.");

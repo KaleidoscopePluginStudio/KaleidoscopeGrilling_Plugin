@@ -29,18 +29,16 @@ public final class AdvancedRackItems extends RetainingSectionParser {
     private final LoadingStage stage=new LoadingStage("grilling rack items");
     private Profile pending;
     private volatile Profile profile;
-    private boolean failed;
     public AdvancedRackItems(AddonPlugin plugin){this.plugin=plugin;}
     @Override public Key type(){return Key.of("kaleidoscope_grilling:rack_items");}
     @Override public String[] sectionId(){return new String[]{type().asString()};}
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return List.of(LoadingStages.ITEM);}
     @Override public int count(){return pending==null?0:1;}
-    @Override public void preProcess(){pending=null;failed=false;clearIdToPath();}
-    @Override public void setErrorHandler(Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending=null;clearIdToPath();}
     private static List<Selector> selectors(List<String> values){return values.stream().map(id->new Selector(Key.of(id.startsWith("#")?id.substring(1):id),id.startsWith("#"))).toList();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data){if(pending!=null)throw new IllegalArgumentException("Only one rack item profile is supported");pending=new Profile(selectors(data.getStringList("seasonings")),selectors(data.getStringList("tools")));}
-    @Override public void postProcess(){if(!failed&&pending!=null)profile=pending;else plugin.getLogger().warning("Rack item reload failed; retaining previous rules.");}
+    @Override public void postProcess(){if(!loadFailed()&&pending!=null)profile=pending;else plugin.getLogger().warning("Rack item reload failed; retaining previous rules.");}
     public boolean accepts(int slot,ItemStack stack) {
         Profile value=profile;if(value==null||stack==null||stack.isEmpty())return false;
         Item item=ItemStackUtils.wrap(stack);return AdvancedRackRules.accepts(slot,value.seasonings.stream().anyMatch(rule->rule.matches(item)),value.tools.stream().anyMatch(rule->rule.matches(item)));

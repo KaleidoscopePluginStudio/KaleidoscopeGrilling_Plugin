@@ -5,6 +5,7 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import io.papermc.paper.event.block.BlockPreDispenseEvent;
 import java.util.Arrays;
 import java.util.Set;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.item.Items;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kaleidoscope.lib.util.OwnedEntityCleanup;
@@ -79,12 +80,8 @@ public final class OilDispenser implements Listener {
     private static Compat compat() {
         Compat instance = compat;
         if (instance == null) {
-            try {
-                instance = (Compat) Class.forName(COMPAT_CLASS).getConstructor().newInstance();
-                compat = instance;
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot initialize OilDispenserCompat", error);
-            }
+            instance = CompatLoader.create(COMPAT_CLASS, Compat.class);
+            compat = instance;
         }
         return instance;
     }

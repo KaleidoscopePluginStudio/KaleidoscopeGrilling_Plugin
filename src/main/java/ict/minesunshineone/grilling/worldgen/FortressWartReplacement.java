@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 
 /** Observe generation without writing its region; commit CE blocks later on the loaded chunk's owner. */
 public final class FortressWartReplacement extends RetainingSectionParser implements Listener,AutoCloseable {
@@ -49,7 +48,6 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     private final ThreadLocal<FortressWartRules.Budget> budget=ThreadLocal.withInitial(FortressWartRules.Budget::new);
     private volatile Rules rules;
     private Rules pending;
-    private boolean failed;
     private volatile boolean closed;
     private final java.util.concurrent.atomic.AtomicBoolean boundsFailure=new java.util.concurrent.atomic.AtomicBoolean();
     public FortressWartReplacement(AddonPlugin plugin) {
@@ -63,8 +61,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     @Override public LoadingStage loadingStage(){return stage;}
     @Override public List<LoadingStage> dependencies(){return closed?List.of():DEPENDENCIES;}
     @Override public int count(){return pending==null?0:1;}
-    @Override public void preProcess(){pending=null;failed=false;clearIdToPath();}
-    @Override public void setErrorHandler(Consumer<ResourceException> handler){super.setErrorHandler(error->{failed=true;handler.accept(error);});}
+    @Override public void preProcess(){pending=null;clearIdToPath();}
     @Override protected void parseSection(Pack pack,Path path,Key id,ConfigSection data) {
         if(closed)return;if(pending!=null)throw new IllegalArgumentException("Expected one fortress replacement profile");
         var ages=data.getList("age_mapping",value->value.getAsInt());int percentage=data.getInt("percentage",25),limit=data.getInt("blocks_per_tick",2048);
@@ -74,7 +71,7 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
     }
     @Override public void postProcess() {
         if(closed)return;
-        if(failed){plugin.getLogger().warning("Fortress replacement reload failed; retaining previous rules.");return;}
+        if(loadFailed()){plugin.getLogger().warning("Fortress replacement reload failed; retaining previous rules.");return;}
         rules=pending;
         if(rules==null){for(Job job:jobs.values())job.stop();return;}
         resumePending();
@@ -143,7 +140,16 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
         if (world.getEnvironment() != World.Environment.NETHER) {
             return;
         }
-        queue(world, event.getChunk().getX(), event.getChunk().getZ());
+        Chunk chunk = event.getChunk();
+        int x = chunk.getX();
+        int z = chunk.getZ();
+        // Fast-exit on normal Nether chunks that have neither a persisted record nor an observed generation batch.
+        if (Bukkit.isOwnedByCurrentRegion(world, x, z)
+                && !chunk.getPersistentDataContainer().has(RECORD)
+                && (observed.isEmpty() || !observed.containsKey(new ChunkKey(world.getUID(), x, z)))) {
+            return;
+        }
+        queue(world, x, z);
     }
 
     private void queue(World world, int x, int z) {
@@ -222,15 +228,18 @@ public final class FortressWartReplacement extends RetainingSectionParser implem
             if(CraftEngine.instance().isReloading()||CraftEngine.instance().isEnabling())return;
             int count=budget.get().take(currentRules.budget,plan.size()-cursor,()->(int)world.getGameTime());
             if(count==0&&cursor<plan.size())return;
-            var data=world.getChunkAt(key.x,key.z).getPersistentDataContainer();
+            Chunk chunk=world.getChunkAt(key.x,key.z);
+            var data=chunk.getPersistentDataContainer();
             int before=cursor;
             try {
                 var replacements=resolveStates();
-                for(int checked=0;checked<count&&enabled()&&owned(world,key.x,key.z)&&!CraftEngine.instance().isReloading();checked++) {
+                for(int checked=0;checked<count;checked++) {
+                    if((checked&63)==0&&(!enabled()||!owned(world,key.x,key.z)||CraftEngine.instance().isReloading()))break;
                     var pos=plan.position(cursor);
                     if(!plan.selected(pos)){cursor++;continue;}
-                    var block=world.getBlockAt(pos.x(),pos.y(),pos.z());
+                    var block=chunk.getBlock(pos.x()&15,pos.y(),pos.z()&15);
                     if(block.getType()==Material.NETHER_WART&&block.getBlockData() instanceof Ageable age) {
+                        if(!enabled()||!owned(world,key.x,key.z)||CraftEngine.instance().isReloading())break;
                         // Source flag 2 updates clients without cascading neighbor physics; CE owns chunk persistence.
                         if(!CraftEngineBlocks.place(block.getLocation(),replacements[age.getAge()],2,false,false)) {
                             if(reported.add(key))plugin.getLogger().warning("CE refused fortress replacement; retaining pending chunk batch at "+key.x+","+key.z);

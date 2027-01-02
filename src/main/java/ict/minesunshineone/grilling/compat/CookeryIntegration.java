@@ -87,7 +87,7 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
     }
 
     private boolean enabled() {
-        return this.plugin.isEnabled() && this.plugin.getConfig().getBoolean("hot-food.cookery-integration", true);
+        return this.plugin.isEnabled() && this.plugin.parameters().cookeryIntegration();
     }
 
     private Key choppingSound(net.momirealms.craftengine.core.world.World world, Vec3d center, Key defaultSound) {
@@ -222,7 +222,8 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
 
             @Override
             public void onTick(PotController controller) {
-                tickPot(controller);
+                tickKitchen(controller, controller.getExtensionData(DATA_KEY, CompanionData.class),
+                        !controller.result().isEmpty(), controller::markDirty);
             }
 
             @Override
@@ -314,7 +315,8 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
 
             @Override
             public void onTick(StockpotController controller) {
-                tickStockpot(controller);
+                tickKitchen(controller, controller.getExtensionData(DATA_KEY, CompanionData.class),
+                        !controller.result().isEmpty(), controller::markDirty);
             }
 
             @Override
@@ -471,39 +473,18 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
         }
     }
 
-    private void tickPot(PotController pot) {
-        CompanionData data = pot.getExtensionData(DATA_KEY, CompanionData.class);
-        boolean hasResult = !pot.result().isEmpty();
+    private void tickKitchen(BlockEntityController controller, CompanionData data, boolean hasResult, Runnable markDirty) {
         if (data == null) {
             if (hasResult) {
-                dataOf(pot).hadDish = true;
+                dataOf(controller).hadDish = true;
             }
             return;
         }
         if (data.hadDish && !hasResult) {
             data.state.resetPot();
             data.hadDish = false;
-            syncPreserved(pot, data);
-            pot.markDirty();
-            return;
-        }
-        data.hadDish = hasResult;
-    }
-
-    private void tickStockpot(StockpotController stockpot) {
-        CompanionData data = stockpot.getExtensionData(DATA_KEY, CompanionData.class);
-        boolean hasResult = !stockpot.result().isEmpty();
-        if (data == null) {
-            if (hasResult) {
-                dataOf(stockpot).hadDish = true;
-            }
-            return;
-        }
-        if (data.hadDish && !hasResult) {
-            data.state.resetPot();
-            data.hadDish = false;
-            syncPreserved(stockpot, data);
-            stockpot.markDirty();
+            syncPreserved(controller, data);
+            markDirty.run();
             return;
         }
         data.hadDish = hasResult;
@@ -665,7 +646,7 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
             return false;
         }
         if (CraftEngine.instance().isReloading()
-                || !this.plugin.getConfig().getBoolean("hot-food.cookery-integration", true)) {
+                || !this.plugin.parameters().cookeryIntegration()) {
             return false;
         }
         if (!Bukkit.isOwnedByCurrentRegion(player) || !player.isValid() || player.isDead() || player.getGameMode() != mode) {
@@ -686,8 +667,8 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
         if (!Bukkit.isOwnedByCurrentRegion(player)) {
             return;
         }
-        ItemStack held = player.getInventory().getItemInMainHand().clone();
-        if (!SeasoningData.finished(held)) {
+        ItemStack liveHeld = player.getInventory().getItemInMainHand();
+        if (!SeasoningData.finished(liveHeld)) {
             return;
         }
         Location location = event.location();
@@ -695,11 +676,12 @@ public final class CookeryIntegration implements Listener, AutoCloseable {
         if (controller == null) {
             return;
         }
+        ItemStack held = liveHeld.clone();
         event.setCancelled(true);
         if (player.getGameMode() == GameMode.SPECTATOR || player.getGameMode() == GameMode.ADVENTURE) {
             return;
         }
-        if (!this.plugin.getConfig().getBoolean("hot-food.cookery-integration", true)) {
+        if (!this.plugin.parameters().cookeryIntegration()) {
             player.sendActionBar(Component.translatable("message.kaleidoscope_grilling.cookery_integration_disabled"));
             return;
         }

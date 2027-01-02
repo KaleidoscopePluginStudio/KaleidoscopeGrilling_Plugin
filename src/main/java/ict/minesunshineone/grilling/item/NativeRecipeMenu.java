@@ -2,6 +2,7 @@ package ict.minesunshineone.grilling.item;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -23,12 +24,8 @@ public final class NativeRecipeMenu {
     private static Compat compat() {
         Compat instance = compat;
         if (instance == null) {
-            try {
-                instance = (Compat) Class.forName(COMPAT_CLASS).getConstructor().newInstance();
-                compat = instance;
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Unsupported native recipe menu synchronizer", error);
-            }
+            instance = CompatLoader.create(COMPAT_CLASS, Compat.class);
+            compat = instance;
         }
         return instance;
     }

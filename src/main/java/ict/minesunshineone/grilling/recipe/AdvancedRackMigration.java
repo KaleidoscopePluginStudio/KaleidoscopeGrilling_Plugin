@@ -1,13 +1,11 @@
 package ict.minesunshineone.grilling.recipe;
 
 import ict.minesunshineone.grilling.item.AdvancedRackData;
-import net.kaleidoscope.lib.plugin.ContentInstaller;
+import net.kaleidoscope.lib.util.AtomicFiles;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.security.*;
 import java.util.*;
 
 /** Preserve the old GUI and its data key; only new placement uses nine classified cells. */
@@ -23,15 +21,9 @@ public final class AdvancedRackMigration {
         String target="furniture."+AdvancedRackData.ID;
         if(yaml.contains(target)&&!Objects.equals(value(yaml.get(target)),value(furniture)))throw new IOException("Conflicting old rack furniture; original retained");
         yaml.set(target,value(furniture));yaml.set(item+".behavior",Map.of("type",AdvancedRackData.ID));
-        String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)).substring(0,16);}catch(NoSuchAlgorithmException error){throw new IllegalStateException(error);}
-        Path backup=file.resolveSibling(file.getFileName()+".pre-advanced-rack-"+hash+".bak");
-        if(Files.exists(backup)){if(!Arrays.equals(Files.readAllBytes(backup),original))throw new IOException("Conflicting rack backup");}else Files.write(backup,original,StandardOpenOption.CREATE_NEW);
         byte[] next=yaml.saveToString().getBytes(StandardCharsets.UTF_8);
-        Path temp=Files.createTempFile(file.getParent(),"advanced-rack-",".tmp");try{Files.write(temp,next);
-            if(!Arrays.equals(Files.readAllBytes(file),original))throw new IOException("Rack configuration changed during migration");
-            try{Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException unavailable){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}
-        }finally{Files.deleteIfExists(temp);}
-        ContentInstaller.recordMigration(root,file,original,next,ApplianceMigration.stockHashes());
+        if(AtomicFiles.migrateFile(root,file,original,next,"pre-advanced-rack",ApplianceMigration.stockHashes())==null)
+            throw new IOException("Rack configuration changed during migration");
         return 1;
     }
     private static boolean type(String value,String expected){return value.equals(expected)||value.equals("craftengine:"+expected);}

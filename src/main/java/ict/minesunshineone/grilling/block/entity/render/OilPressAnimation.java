@@ -1,12 +1,11 @@
 package ict.minesunshineone.grilling.block.entity.render;
 
-import net.kaleidoscope.lib.compat.PacketTransport;
 import ict.minesunshineone.grilling.item.GrillingItemComponents;
 import java.nio.ByteBuffer;
 import java.util.UUID;
 import net.kaleidoscope.lib.compat.IdentifierCompat;
+import net.kaleidoscope.lib.compat.PacketTransport;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
-import net.momirealms.craftengine.proxy.minecraft.network.protocol.common.ClientboundCustomPayloadPacketProxy;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -32,12 +31,13 @@ public final class OilPressAnimation {
                 .putInt(actor.getTicksLived())
                 .putInt(toolId)
                 .array();
-        Object packet = ClientboundCustomPayloadPacketProxy.INSTANCE.newInstance(
-                GrillingItemComponents.discardedPayload(CHANNEL, body));
-        send(actor, packet);
-        for (Player observer : actor.getTrackedBy()) {
-            if (observer != actor) {
-                send(observer, packet);
+        Object packet = PacketTransport.customPayloadPacket(CHANNEL, body);
+        if (packet != null) {
+            send(actor, packet);
+            for (Player observer : actor.getTrackedBy()) {
+                if (observer != actor) {
+                    send(observer, packet);
+                }
             }
         }
         // Vanilla clients discard the cue and still see the ordinary swing.

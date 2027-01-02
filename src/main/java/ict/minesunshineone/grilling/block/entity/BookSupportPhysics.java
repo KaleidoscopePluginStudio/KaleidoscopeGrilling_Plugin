@@ -1,6 +1,7 @@
 package ict.minesunshineone.grilling.block.entity;
 
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.bukkit.api.event.CraftEngineReloadEvent;
 import net.momirealms.craftengine.core.world.BlockPos;
@@ -19,12 +20,11 @@ public final class BookSupportPhysics implements Listener,AutoCloseable {
     private final BookSupportIndex index=new BookSupportIndex();
     private final AutoCloseable hook;
     public BookSupportPhysics(KaleidoscopeGrillingPlugin plugin) {
-        try {
-            Class<?> compat = Class.forName("ict.minesunshineone.grilling.block.entity.compat.NativeBookSupportCompat");
-            this.hook = (AutoCloseable) compat.getConstructor(BookSupportIndex.class).newInstance(this.index);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot install NativeBookSupportCompat", error);
-        }
+        this.hook = CompatLoader.createFrom(BookSupportPhysics.class,
+                "ict.minesunshineone.grilling.block.entity.compat.NativeBookSupportCompat",
+                AutoCloseable.class,
+                BookSupportIndex.class,
+                this.index);
     }
     public static Address address(double x,double y,double z,float yaw){
         if(!Double.isFinite(x)||!Double.isFinite(y)||!Double.isFinite(z)||!Float.isFinite(yaw)||Math.abs(x)>=33_554_431||Math.abs(z)>=33_554_431||y< -2048||y>=2048)throw new IllegalArgumentException("Invalid book support anchor");

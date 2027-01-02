@@ -51,7 +51,7 @@ public final class GrillingRecipeHub {
                         "kaleidoscope_grilling:oil_press",
                         List.of("放入 4 块油饼，用压榨石或铁砧压榨出菜籽油", "菜籽油自动输出至附近大油缸，副产油渣"),
                         RecipeHub.indexed(() -> plugin.recipes() == null ? null : List.of(
-                                plugin.recipes().forStation("oil_press"), plugin.getConfig().getStringList("press-stones")),
+                                plugin.recipes().forStation("oil_press"), plugin.parameters().pressStones()),
                                 () -> oilPressRecipes(plugin))
                 ),
                 RecipeHub.Station.of(
@@ -436,7 +436,7 @@ public final class GrillingRecipeHub {
     }
 
     private static List<String> resolvePressTools(KaleidoscopeGrillingPlugin plugin) {
-        List<String> configured = plugin.getConfig().getStringList("press-stones");
+        List<String> configured = plugin.parameters().pressStones();
         Set<String> resolved = new LinkedHashSet<>();
         for (String entry : configured) {
             if (entry == null || entry.isBlank()) {

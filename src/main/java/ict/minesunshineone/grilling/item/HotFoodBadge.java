@@ -6,6 +6,7 @@ import net.kaleidoscope.cookery.api.KaleidoscopeCookeryAPI;
 import net.kaleidoscope.cookery.recipe.ApplianceType;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import ict.minesunshineone.grilling.recipe.HotFoodBadgeModels;
+import net.kaleidoscope.lib.compat.CompatLoader;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.momirealms.craftengine.core.item.*;
 import net.momirealms.craftengine.core.item.component.DataComponentKeys;
@@ -80,12 +81,11 @@ public final class HotFoodBadge implements NetworkItemProcessor,AutoCloseable {
                     throw new UncheckedIOException(error);
                 }
             };
-            pack = (AutoCloseable) Class.forName("ict.minesunshineone.grilling.item.compat.NativeHotFoodPackCompat")
-                    .getConstructor(java.util.function.Consumer.class)
-                    .newInstance(packCallback);
-        } catch (ReflectiveOperationException error) {
-            items.unregisterGlobalNetworkItemProcessor(ID);
-            throw new IllegalStateException("Cannot install NativeHotFoodPackCompat", error);
+            pack = CompatLoader.createFrom(HotFoodBadge.class,
+                    "ict.minesunshineone.grilling.item.compat.NativeHotFoodPackCompat",
+                    AutoCloseable.class,
+                    java.util.function.Consumer.class,
+                    packCallback);
         } catch (RuntimeException | Error failure) {
             items.unregisterGlobalNetworkItemProcessor(ID);
             throw failure;

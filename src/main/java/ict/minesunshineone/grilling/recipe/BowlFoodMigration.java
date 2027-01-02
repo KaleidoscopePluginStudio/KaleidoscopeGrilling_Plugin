@@ -1,13 +1,11 @@
 package ict.minesunshineone.grilling.recipe;
 
 import ict.minesunshineone.grilling.item.BowlFoods;
-import net.kaleidoscope.lib.plugin.ContentInstaller;
+import net.kaleidoscope.lib.util.AtomicFiles;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.security.*;
 import java.util.*;
 
 /** Patch owned legacy recipe files before CE reads them, retaining byte-exact backups. */
@@ -66,18 +64,10 @@ public final class BowlFoodMigration {
                 if (!"minecraft:air".equals(yaml.getString(pepperPath))) { yaml.set(pepperPath, "minecraft:air"); update = true; }
             }
             if (!update) continue;
-            Path backup = file.resolveSibling(file.getFileName() + ".pre-bowl-fix-" + digest(original) + ".bak");
-            if (Files.exists(backup)) {
-                if (!Arrays.equals(Files.readAllBytes(backup), original)) throw new IOException("Conflicting bowl migration backup: " + backup);
-            } else Files.write(backup, original, StandardOpenOption.CREATE_NEW);
             byte[] next = yaml.saveToString().getBytes(StandardCharsets.UTF_8);
-            Path temp = Files.createTempFile(file.getParent(), "grilling-bowl-", ".tmp");
-            try {
-                Files.write(temp, next);
-                try { Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
-                catch (AtomicMoveNotSupportedException unsupported) { Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING); }
-            } finally { Files.deleteIfExists(temp); }
-            ContentInstaller.recordMigration(root, file, original, next, ApplianceMigration.stockHashes());
+            if (AtomicFiles.migrateFile(root, file, original, next, "pre-bowl-fix", ApplianceMigration.stockHashes()) == null) {
+                throw new IOException("Bowl migration target changed concurrently: " + file);
+            }
             changed++;
         }
         return changed;
@@ -90,9 +80,5 @@ public final class BowlFoodMigration {
         if ("minecraft:bowl".equals(ingredient)) return true;
         if (!(ingredient instanceof Map<?,?> map)) return false;
         return "minecraft:bowl".equals(map.get("item")) || List.of("minecraft:bowl").equals(map.get("items"));
-    }
-    private static String digest(byte[] value) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value)).substring(0, 16); }
-        catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 }

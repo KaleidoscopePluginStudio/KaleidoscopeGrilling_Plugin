@@ -7,6 +7,8 @@ import ict.minesunshineone.grilling.block.entity.VatController;
 import ict.minesunshineone.grilling.compat.CookeryHudData;
 import ict.minesunshineone.grilling.compat.CookeryIntegration;
 import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
+import net.kaleidoscope.lib.compat.CompatLoader;
+import net.kaleidoscope.lib.hud.BlockHudAccess;
 import net.kaleidoscope.lib.hud.ClientEnhancedHandshake;
 import net.kaleidoscope.lib.scheduler.SafeScheduler;
 import net.kyori.adventure.bossbar.BossBar;
@@ -14,6 +16,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.momirealms.craftengine.bukkit.api.BukkitAdaptor;
 import net.momirealms.craftengine.core.block.entity.BlockEntity;
+import net.momirealms.craftengine.core.block.entity.BlockEntityController;
 import net.momirealms.craftengine.core.plugin.CraftEngine;
 import net.momirealms.craftengine.core.util.Key;
 import net.momirealms.craftengine.core.world.BlockPos;
@@ -210,12 +213,8 @@ public final class MachineHud implements AutoCloseable {
     private static Compat compat() {
         Compat instance = compat;
         if (instance == null) {
-            try {
-                instance = (Compat) Class.forName(COMPAT_CLASS).getConstructor().newInstance();
-                compat = instance;
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot initialize MachineHudCompat", error);
-            }
+            instance = CompatLoader.create(COMPAT_CLASS, Compat.class);
+            compat = instance;
         }
         return instance;
     }
@@ -230,21 +229,13 @@ public final class MachineHud implements AutoCloseable {
         }
         Location eye = player.getEyeLocation();
         Vector direction = eye.getDirection();
-        Location end = eye.clone().add(direction.clone().multiply(range));
+        double endX = eye.getX() + direction.getX() * range;
+        double endZ = eye.getZ() + direction.getZ() * range;
         World world = player.getWorld();
-        int minX = (int) Math.floor(Math.min(eye.getX(), end.getX()) - 1) >> 4;
-        int maxX = (int) Math.floor(Math.max(eye.getX(), end.getX()) + 1) >> 4;
-        int minZ = (int) Math.floor(Math.min(eye.getZ(), end.getZ()) - 1) >> 4;
-        int maxZ = (int) Math.floor(Math.max(eye.getZ(), end.getZ()) + 1) >> 4;
-        if (!GrillingItemComponents.isRegionOwned(world, minX, minZ, maxX, maxZ)) {
+        if (!BlockHudAccess.ownedSearchArea(world,
+                Math.min(eye.getX(), endX), Math.min(eye.getZ(), endZ),
+                Math.max(eye.getX(), endX), Math.max(eye.getZ(), endZ))) {
             return null;
-        }
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                if (!world.isChunkLoaded(x, z)) {
-                    return null;
-                }
-            }
         }
         RayTraceResult hit = world.rayTraceBlocks(eye, direction, blocks, FluidCollisionMode.NEVER, false);
         if (hit == null || hit.getHitBlock() == null) {
@@ -280,8 +271,26 @@ public final class MachineHud implements AutoCloseable {
     }
 
     private MachineHudText.Frame resolveControllerFrame(BlockEntity be) {
-        OilPressController press = be.controller.get(OilPressController.class, 0);
-        if (press != null) {
+        BlockEntityController best = null;
+        int priority = Integer.MAX_VALUE;
+        for (int i = 0; ; i++) {
+            BlockEntityController candidate = be.controller.getAt(BlockEntityController.class, i);
+            if (candidate == null) break;
+            int rank = switch (candidate) {
+                case OilPressController ignored -> 0;
+                case GrillController ignored -> 1;
+                case VatController ignored -> 2;
+                case OilPotController ignored -> 4;
+                default -> Integer.MAX_VALUE;
+            };
+            if (rank < priority) {
+                best = candidate;
+                priority = rank;
+                if (rank == 0) break;
+            }
+            if (candidate == be.controller) break;
+        }
+        if (best instanceof OilPressController press) {
             OilPressController.HudData data = press.hudData();
             if (data == null) {
                 return null;
@@ -289,25 +298,25 @@ public final class MachineHud implements AutoCloseable {
             OilPressController.HudTarget container = press.hudContainer();
             return MachineHudText.press(data, container.result(), container.amount(), cake());
         }
-        GrillController grill = be.controller.get(GrillController.class, 0);
-        if (grill != null) {
+        if (best instanceof GrillController grill) {
             GrillController.HudData data = grill.hudData();
             return data == null ? null : MachineHudText.grill(data);
         }
-        VatController vat = be.controller.get(VatController.class, 0);
-        if (vat != null && vat.owned()) {
+        if (best instanceof VatController vat && vat.owned()) {
             return MachineHudText.vat(vat.fluid(), vat.amount());
         }
-        if (Bukkit.getPluginManager().getPlugin("KaleidoscopeCookeryPlugin") != null) {
-            CookeryIntegration integration = this.plugin.cookery();
-            CookeryHudData state = integration == null ? null : integration.hudData(be);
+        CookeryIntegration integration = this.plugin.cookery();
+        if (integration != null) {
+            CookeryHudData state = integration.hudData(be);
             if (state != null) {
                 return MachineHudText.cooking(state);
             }
         }
-        OilPotController pot = be.controller.get(OilPotController.class, 0);
-        OilPotController.HudData data = pot == null ? null : pot.hudData();
-        return data == null ? null : MachineHudText.pot(data);
+        if (best instanceof OilPotController pot) {
+            OilPotController.HudData data = pot.hudData();
+            return data == null ? null : MachineHudText.pot(data);
+        }
+        return null;
     }
 
     private Component cake() {

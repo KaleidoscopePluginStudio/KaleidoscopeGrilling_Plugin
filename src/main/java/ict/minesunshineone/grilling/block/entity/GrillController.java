@@ -1,5 +1,6 @@
 package ict.minesunshineone.grilling.block.entity;
 
+import net.kaleidoscope.lib.block.LoadedControllers;
 import static ict.minesunshineone.grilling.api.GrillAutomationApi.Status.*;
 
 import ict.minesunshineone.grilling.GrillingKeys;
@@ -16,7 +17,6 @@ import ict.minesunshineone.grilling.plugin.KaleidoscopeGrillingPlugin;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
@@ -62,8 +62,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 public final class GrillController extends WorkstationController {
-    private static final Set<GrillController> LOADED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    public static void wakeAll() { LOADED.forEach(g -> g.ticker.wakeUp()); }
+    private static final LoadedControllers<GrillController> LOADED = new LoadedControllers<>();
+    public static void wakeAll() { LOADED.onRegions(g -> g.ticker.wakeUp()); }
     public static void clearLoaded() { LOADED.clear(); }
 
     private final SleepingBlockEntityTicker<GrillController> ticker =
@@ -476,7 +476,8 @@ public final class GrillController extends WorkstationController {
 
     private void sound(String id, float volume, float pitch) {
         if (owned()) {
-            location().getWorld().playSound(location(), id, volume, pitch);
+            Location at = location();
+            at.getWorld().playSound(at, id, volume, pitch);
         }
     }
 
@@ -523,7 +524,7 @@ public final class GrillController extends WorkstationController {
 
     @Override
     public void onLoad() {
-        LOADED.add(this);
+        LOADED.add(this, plugin);
         this.refreshState = true;
         this.visualCookedChecked = false;
         this.renderDirty = true;
